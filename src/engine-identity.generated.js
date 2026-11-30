@@ -53,9 +53,9 @@ export const ENGINE_IDENTITY = {
     },
     {
       "path": "src/version.js",
-      "bytes": 350,
-      "sha256": "5f22e7eeca60cfebb955830b30163dc199e937ed6db48879f23f07e1239c481c"
+      "bytes": 342,
+      "sha256": "cd7554ba984f7863d4e55bb717f571eac611e2c0e6e35e706cf63ef740b1bdc5"
     }
   ],
-  "digest": "8071e28abffb788865bf9945b151151b1b4ef6783bcf5a7d425312e2a50daeba"
+  "digest": "db641f3c2afd798749191f6a818af0823361ffe7fc329a1e29a8eefe346931c0"
 };
