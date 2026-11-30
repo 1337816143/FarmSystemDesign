@@ -9,6 +9,7 @@ const ORIGINAL_TEXT = new WeakMap();
 const ORIGINAL_ATTRIBUTES = new WeakMap();
 const ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'alt'];
 const SOURCE_PAIRS={
+  '案例村观测与规划':['案例村观测与规划','Village observation and planning'],
   '批量情景实验':['批量情景实验','Batch scenario experiments'],
   '更新方案管理信息':['更新方案管理信息','Update plan label and notes'],
   '添加反馈记录':['添加反馈记录','Add feedback record'],

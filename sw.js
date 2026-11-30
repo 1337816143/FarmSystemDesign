@@ -1,9 +1,11 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.3.26';
+const VERSION='0.4.0';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
+const FARMSTEPS_SHELL=['./farmsteps.css','./src/farmsteps/ui.js','./src/farmsteps/model.js','./src/farmsteps/worker.js','./src/farmsteps/identity.generated.js','./src/farmsteps/fixtures.js','./docs/FARMSTEPS.md'];
 const SHELL=['./','./index.html','./styles.css','./studio.css','./research.css','./language.css','./version.json','./vendor/leaflet.js','./vendor/leaflet.css','./src/version.js','./src/research.js','./src/hainan-atlas.js','./src/regional-data.js','./data/hainan/landcover-preview.png','./data/hainan/landcover-main-island-summary.json','./data/hainan/soil-ph-preview.png','./data/hainan/soil-ph-values.png','./data/hainan/soil-soc-preview.png','./data/hainan/soil-soc-values.png','./data/hainan/county-reference-2017.geojson','./src/i18n.js','./src/translations.generated.js','./src/evidence.generated.js','./icon.svg','./manifest.webmanifest','./src/app.js','./src/data.js','./src/model.js','./src/results.js','./src/frozen-run.js','./src/metric-contracts.js','./src/engine-identity.generated.js','./src/release-state.js','./src/provenance-ui.js','./src/map.js','./src/charts.js','./src/utils.js','./src/optimizer.worker.js'];
+SHELL.push(...FARMSTEPS_SHELL,'./src/twin/model.js','./src/twin/ui.js','./docs/research/CASE_VILLAGE_DIGITAL_TWIN.md');
 SHELL.push('./src/study-records.js','./src/study-ui.js','./src/working-context.js','./src/scenario-batch.js','./src/scenario-batch-ui.js','./src/study-worker.js');
 SHELL.push(...LANGUAGE_SHELL,'./src/spatial-inputs.js','./data/derived/spatial-inputs-2025.json','./src/atlas-status.js','./src/local-classification.js','./src/coverage-panel.js','./src/cover-summary.js','./src/landcover-layer.js','./src/regional-raster.js','./src/regional-atlas-layers.js','./vendor/geotiff.js','./vendor/proj4.js');
 SHELL.push('./route-b/index.html','./route-b/src/app.js','./route-b/src/build.generated.js','./route-b/src/dated-contract.js','./route-b/src/dated-errors.js','./route-b/src/dated-events.mjs','./route-b/src/dated-ui.en.js','./route-b/src/dated-ui.js','./route-b/src/engine.js','./route-b/src/fixture.js','./route-b/src/i18n.js','./route-b/src/np-interface.js','./route-b/src/recovery.js','./route-b/src/research.en.js','./route-b/src/research.js','./route-b/src/ui-dynamic.en.js','./route-b/src/ui-static.en.js','./route-b/styles.css');
@@ -50,7 +52,7 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
  // cache cannot keep old modules beside a fresh version.json. Large map data keep
  // their existing request/cache behavior; stored plans are never cleared here.
  const relative=u.pathname.slice(new URL(self.registration.scope).pathname.length);
- if(relative.startsWith('api/farmdesign/'))return;
+ if(relative.startsWith('api/farmdesign/')||relative.startsWith('api/farmsteps/'))return;
  const shell=e.request.mode==='navigate'||relative==='version.json'||relative==='offline-manifest.json'||relative==='offline.html'||/^(?:(?:src|route-b\/src)\/.*\.m?js|(?:route-b\/)?(?:[^/]+\.css|index\.html))$/.test(relative);
  e.respondWith(fetch(e.request,shell?{cache:'no-cache'}:undefined).then(r=>{if(r.ok&&e.request.headers?.get('X-Farm-Offline-Bundle')!=='1'){const copy=r.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{}));}return r;}).catch(async()=>{const full=await completeBundleResponse(e.request);if(full)return full;const cache=await caches.open(CACHE),cached=await cache.match(e.request);if(cached)return cached;if(e.request.mode==='navigate')return cache.match('./index.html');return new Response('Offline: this resource has not been cached.',{status:503,headers:{'Content-Type':'text/plain'}});}));
 });

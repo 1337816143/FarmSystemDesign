@@ -4,6 +4,7 @@ const target='_site';fs.rmSync(target,{recursive:true,force:true});fs.mkdirSync(
 for(const p of ['index.html','offline.html','styles.css','studio.css','research.css','language.css','vendor','version.json','CHANGELOG.md','GLOSSARY.md','icon.svg','manifest.webmanifest','sw.js','src','data','docs'])fs.cpSync(p,`${target}/${p}`,{recursive:true});
 fs.mkdirSync(`${target}/route-b`,{recursive:true});
 fs.cpSync('farmdesign.css',`${target}/farmdesign.css`);
+fs.cpSync('farmsteps.css',`${target}/farmsteps.css`);
 for(const p of ['index.html','styles.css','src','docs'])fs.cpSync(`route-b/${p}`,`${target}/route-b/${p}`,{recursive:true});
 fs.rmSync(`${target}/data/hainan/source`,{recursive:true,force:true});
 fs.writeFileSync(`${target}/.nojekyll`,'');

@@ -29,7 +29,7 @@ newPlan.frozenRun=await createSelectedFrozenRun(full,newPlan,cryptoOptions);
 test('reviewed core remains exact and revised engine identity matches its source',async()=>{
  assert.equal(createHash('sha256').update(read('src/manure-np.js')).digest('hex'),'69d8ac11e60c8497e96b517a8b85bdd814c6c0dc0bfc93745076e45153ee03d5');
  assert.notEqual(ENGINE_IDENTITY.digest,'d0974161afa7d5698e7f0ab07eec24658df96ec7c103171f17bf052b73d2a3af');
- assert.equal(ENGINE_IDENTITY.applicationVersion,'0.3.26');assert.equal(ENGINE_IDENTITY.modelVersion,'screening-0.2.3');
+ assert.equal(ENGINE_IDENTITY.applicationVersion,'0.4.0');assert.equal(ENGINE_IDENTITY.modelVersion,'screening-0.2.3');
  assert.ok(ENGINE_MODULE_PATHS.includes('src/manure-np.js'));assert.ok(ENGINE_MODULE_PATHS.includes('src/manure-np-input.js'));assert.deepEqual(ENGINE_IDENTITY,await buildEngineIdentity());
 });
 test('raw JSON whitespace, extra metadata and recovered-N binding survive exact serialization',()=>{

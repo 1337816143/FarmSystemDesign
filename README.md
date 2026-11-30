@@ -1,14 +1,15 @@
-# FarmSystem Design · v0.3.26
+# FarmSystem Design · v0.4.0 研究预览
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
 
 Windows 完整便携版：[下载 ZIP](https://github.com/1337816143/FarmSystemDesign/releases/download/v0.3.26/FarmSystemDesign-Windows-v0.3.26.zip) · [发行说明及 SHA-256](https://github.com/1337816143/FarmSystemDesign/releases/tag/v0.3.26)
 
-在线版包含 A/B 工作台、公开地图资源及 FarmDESIGN 案例输入编辑和 JSON 项目导出。作者 FarmDESIGN 4.21.5.0 的真实核算、优化、XML 交换以及浏览器／桌面两种原版界面，需要使用 Windows 便携版。解压整个文件夹，双击 `启动Farm.cmd`；不单独复制 HTML。
+在线版包含 A/B 工作台、公开地图、FarmSTEPS 轮作与多活动规划、FarmDESIGN 案例输入编辑和 JSON 导出，以及案例村数字孪生的供水变化演示。FarmSTEPS 网页使用独立实现的兼容模型。数字孪生默认使用示例数据。
+
+FarmDESIGN 4.21.5.0 原版核算、优化、XML 交换和原版界面由 Windows 便携版提供。解压整个文件夹后双击 `启动Farm.cmd`。
 
 项目在浏览器或本地便携文件夹保存，没有云端自动同步。发布包不含个人 UserData。原计算程序集及作者案例来源、系统条件和验收边界见 [原版界面说明](docs/FARMDESIGN_ORIGINAL_INTERFACE.md)。软件验收不是海南实测校准；原案例缺失照片和另一台实体电脑复验仍为明确边界。
 
-本次网站沿用远端 main 的提交历史并整合已验收的本地 v0.3.26，不改写历史，也不移除既有公开地图资源。
 
 <details><summary>历史开发与版本说明</summary>
 

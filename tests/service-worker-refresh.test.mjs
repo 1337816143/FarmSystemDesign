@@ -20,7 +20,7 @@ function runtime({offline=false,installFails=false}={}){
 test('new shell installation revalidates every asset and only succeeds as a complete install',async()=>{
   const r=runtime();let install;r.listeners.install({waitUntil:p=>install=p});await install;
   assert.ok(r.requests.length>40);assert.ok(r.requests.every(x=>x.cache==='reload'));assert.equal(r.skip,1);
-  assert.match(r.cacheKey,/v0\.3\.26/);
+  assert.match(r.cacheKey,/v0\.4\.0/);
   const failure=runtime({installFails:true});failure.listeners.install({waitUntil:p=>install=p});await assert.rejects(install,/missing shell/);assert.equal(failure.skip,0);assert.deepEqual(failure.deleted,[]);
 });
 test('only application shell fetches force revalidation, with durable cache writes',async()=>{
@@ -30,7 +30,7 @@ test('only application shell fetches force revalidation, with durable cache writ
   }
 });
 test('offline fallback is scoped to the current cache, not arbitrary historical app caches',async()=>{
-  const r=runtime({offline:true});const result=await r.event('src/app.js');assert.equal(result.cached,true);assert.match(r.cacheKey,/v0\.3\.26/);assert.equal(r.matches.length,2);assert.match(String(r.matches[0]),/offline-active-v0\.3\.26\.json/);
+  const r=runtime({offline:true});const result=await r.event('src/app.js');assert.equal(result.cached,true);assert.match(r.cacheKey,/v0\.4\.0/);assert.equal(r.matches.length,2);assert.match(String(r.matches[0]),/offline-active-v0\.4\.0\.json/);
   assert.doesNotMatch(source,/await caches\.match/);
 });
 test('activation removes only old app caches and does not reload pages or touch plans',async()=>{

@@ -12,7 +12,7 @@ const cryptoOptions={cryptoProvider:webcrypto};
 test('minimal integration retains the exact reviewed A scientific bytes and B BUILD17',()=>{
  const expected={'src/model.js':'6eb8584feb77607cf2a23738ff73b3bde56a0be9fa903ff3be4f67dd645e7070','src/data.js':'bb486d4f70346b92ba02adec8e5df7c1be63ff674ff69148e9cbaad55d0e5922','src/manure-np.js':'69d8ac11e60c8497e96b517a8b85bdd814c6c0dc0bfc93745076e45153ee03d5'};
  for(const [p,sha]of Object.entries(expected))assert.equal(createHash('sha256').update(read(p)).digest('hex'),sha,p);
- assert.equal(ENGINE_IDENTITY.applicationVersion,'0.3.26');assert.equal(ENGINE_IDENTITY.modelVersion,'screening-0.2.3');
+ assert.equal(ENGINE_IDENTITY.applicationVersion,'0.4.0');assert.equal(ENGINE_IDENTITY.modelVersion,'screening-0.2.3');
  assert.equal(BUILD.version,'0.1.6-dated-ui-r2');assert.equal(Object.keys(BUILD.sourceHashes).length,17);
  for(const [p,sha]of Object.entries(BUILD.sourceHashes))assert.equal(createHash('sha256').update(read('route-b/'+p)).digest('hex'),sha,p);
 });

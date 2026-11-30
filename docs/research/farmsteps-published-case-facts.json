@@ -1,0 +1,235 @@
+{
+  "schema": "FarmSystemDesign.FarmSTEPS.PublishedCaseFacts",
+  "schemaVersion": 1,
+  "checkedAt": "2026-11-16",
+  "status": "Source facts only; not a verified replay of the published case",
+  "sources": {
+    "paper": "https://doi.org/10.1007/s13593-026-01097-8",
+    "publisher": "https://link.springer.com/article/10.1007/s13593-026-01097-8",
+    "supplement": "https://static-content.springer.com/esm/art%3A10.1007%2Fs13593-026-01097-8/MediaObjects/13593_2026_1097_MOESM1_ESM.pdf",
+    "software": "https://git.wur.nl/jeroen.groot/farmsteps.package"
+  },
+  "cropFactsSources": {
+    "calendarAndRules": "Liang et al. 2026 Table 1, PDF p10",
+    "coefficients": "Liang et al. 2026 Supplement Table S1, PDF p5",
+    "units": "per crop cycle; not annual whole-farm results"
+  },
+  "crops": [
+    {
+      "id": "wheat",
+      "nameZh": "冬小麦",
+      "nameEn": "Winter wheat",
+      "sowingMonthDay": "10-15",
+      "harvestMonthDay": "06-01",
+      "maxFrequencyAsPublished": 1,
+      "minRepeatYearsAsPublished": 0,
+      "yieldMgPerHa": 7.5,
+      "irrigationMmPerCycle": 296,
+      "laborHoursPerHaPerCycle": 160,
+      "grossMarginUSDPerHaPerCycle": 1229,
+      "pesticideKgAIPerHaPerCycle": 3.41
+    },
+    {
+      "id": "summer-maize",
+      "nameZh": "夏玉米",
+      "nameEn": "Summer maize",
+      "sowingMonthDay": "06-10",
+      "harvestMonthDay": "10-01",
+      "maxFrequencyAsPublished": 1,
+      "minRepeatYearsAsPublished": 0,
+      "yieldMgPerHa": 8.3,
+      "irrigationMmPerCycle": 166,
+      "laborHoursPerHaPerCycle": 87,
+      "grossMarginUSDPerHaPerCycle": 1370,
+      "pesticideKgAIPerHaPerCycle": 3.24
+    },
+    {
+      "id": "spring-maize",
+      "nameZh": "春玉米",
+      "nameEn": "Spring maize",
+      "sowingMonthDay": "05-20",
+      "harvestMonthDay": "10-01",
+      "maxFrequencyAsPublished": 1,
+      "minRepeatYearsAsPublished": 0,
+      "yieldMgPerHa": 9,
+      "irrigationMmPerCycle": 210,
+      "laborHoursPerHaPerCycle": 131,
+      "grossMarginUSDPerHaPerCycle": 1259,
+      "pesticideKgAIPerHaPerCycle": 3.94
+    },
+    {
+      "id": "peanut",
+      "nameZh": "花生",
+      "nameEn": "Peanut",
+      "sowingMonthDay": "04-15",
+      "harvestMonthDay": "08-25",
+      "maxFrequencyAsPublished": 0.5,
+      "minRepeatYearsAsPublished": 1.5,
+      "yieldMgPerHa": 3.8,
+      "irrigationMmPerCycle": 174,
+      "laborHoursPerHaPerCycle": 1004,
+      "grossMarginUSDPerHaPerCycle": 2077,
+      "pesticideKgAIPerHaPerCycle": 2.47
+    },
+    {
+      "id": "sunflower",
+      "nameZh": "向日葵",
+      "nameEn": "Sunflower",
+      "sowingMonthDay": "02-25",
+      "harvestMonthDay": "07-01",
+      "maxFrequencyAsPublished": 0.5,
+      "minRepeatYearsAsPublished": 1.5,
+      "yieldMgPerHa": 4.2,
+      "irrigationMmPerCycle": 86,
+      "laborHoursPerHaPerCycle": 60,
+      "grossMarginUSDPerHaPerCycle": 1813,
+      "pesticideKgAIPerHaPerCycle": 0.65
+    },
+    {
+      "id": "potato",
+      "nameZh": "马铃薯",
+      "nameEn": "Potato",
+      "sowingMonthDay": "03-05",
+      "harvestMonthDay": "06-20",
+      "maxFrequencyAsPublished": 0.5,
+      "minRepeatYearsAsPublished": 1.5,
+      "yieldMgPerHa": 32.9,
+      "irrigationMmPerCycle": 345,
+      "laborHoursPerHaPerCycle": 280,
+      "grossMarginUSDPerHaPerCycle": 3448,
+      "pesticideKgAIPerHaPerCycle": 3.68
+    },
+    {
+      "id": "sweet-potato",
+      "nameZh": "甘薯",
+      "nameEn": "Sweet potato",
+      "sowingMonthDay": "04-12",
+      "harvestMonthDay": "09-30",
+      "maxFrequencyAsPublished": 0.5,
+      "minRepeatYearsAsPublished": 1.5,
+      "yieldMgPerHa": 29.8,
+      "irrigationMmPerCycle": 138,
+      "laborHoursPerHaPerCycle": 165,
+      "grossMarginUSDPerHaPerCycle": 4160,
+      "pesticideKgAIPerHaPerCycle": 1.64
+    },
+    {
+      "id": "garlic",
+      "nameZh": "大蒜",
+      "nameEn": "Garlic",
+      "sowingMonthDay": "10-05",
+      "harvestMonthDay": "06-03",
+      "maxFrequencyAsPublished": 0.5,
+      "minRepeatYearsAsPublished": 1.5,
+      "yieldMgPerHa": 20.6,
+      "irrigationMmPerCycle": 312,
+      "laborHoursPerHaPerCycle": 1185,
+      "grossMarginUSDPerHaPerCycle": 5535,
+      "pesticideKgAIPerHaPerCycle": 2.43
+    }
+  ],
+  "publishedTimeline": {
+    "startMonthDay": "10-01",
+    "planningPeriodYears": 1,
+    "futurePeriods": 3,
+    "historyYears": 2,
+    "fixedPlotInText": "Plot3",
+    "baselineSequence": [
+      "wheat",
+      "summer-maize"
+    ]
+  },
+  "nativeArchivePlotAreas": {
+    "source": "Original archive ROTAT.mdb / FLD, read-only OLE DB export; numerical facts only",
+    "databaseSHA256": "0a0cc684e6265edfde77e2759ca599796340e2472721c9596408727ae0c67fb3",
+    "unit": "ha",
+    "plots": [
+      {
+        "id": "Plot1",
+        "areaHa": 1.7674
+      },
+      {
+        "id": "Plot2",
+        "areaHa": 4.2176
+      },
+      {
+        "id": "Plot3",
+        "areaHa": 4.0174
+      },
+      {
+        "id": "Plot4",
+        "areaHa": 8.4564
+      },
+      {
+        "id": "Plot5",
+        "areaHa": 4.4439
+      }
+    ],
+    "totalHa": 22.9027,
+    "warning": "Native archive differs from published application; combining these areas with Table 1/S1 is a documented adapted example, not an exact replay."
+  },
+  "knownConflicts": [
+    {
+      "field": "suitable plots for peanut and garlic",
+      "paperTable1": [
+        4,
+        5
+      ],
+      "paperTextAndFig6": [
+        1,
+        2
+      ],
+      "nativeGarlicCandidateFields": [
+        1,
+        2
+      ]
+    },
+    {
+      "field": "groundwater recharge coefficient",
+      "paperEq14": 0.02,
+      "nativeDatabase": 0.2,
+      "nativeRScript": 0.2
+    },
+    {
+      "field": "planning start",
+      "paper": "October 1",
+      "nativeMapPlanStartDOY": 280
+    },
+    {
+      "field": "fixed field",
+      "paperText": "Plot3 fixed wheat/maize",
+      "nativeFLDFixedFlags": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "field": "candidate portfolio",
+      "paperCandidateCount": 8,
+      "nativeCandidateListHas": [
+        "FoxMillet_N",
+        "FoxMillet_L",
+        "Stevia"
+      ],
+      "nativeCandidateListLacks": [
+        "Peanut"
+      ]
+    },
+    {
+      "field": "labor constraint",
+      "paperText": "520 h per period, called total labor",
+      "indicatorAggregation": "area-normalized h/ha per period",
+      "resolution": "Not independently resolved; do not impose 520 total whole-farm hours."
+    },
+    {
+      "field": "baseline gross margin",
+      "tableS1WheatPlusMaizeUSDPerHa": 2599,
+      "paperReportedUSDPerHaYear": 2303,
+      "resolution": "Different timing/data versions possible; not independently bridged."
+    }
+  ],
+  "attribution": "Adapted numerical facts from Liang, Xu, Cheng et al. (2026), Agronomy for Sustainable Development 46:23. Paper CC BY 4.0. Software archive license not established by paper license. This JSON is not an author-supplied complete input file."
+}

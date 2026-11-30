@@ -11,7 +11,7 @@ import json
 from urllib.parse import urlsplit
 
 
-class FarmRequestHandler(SimpleHTTPRequestHandler):
+class FarmStaticRequestHandler(SimpleHTTPRequestHandler):
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
         '.js': 'text/javascript',
@@ -22,6 +22,8 @@ class FarmRequestHandler(SimpleHTTPRequestHandler):
         '.webmanifest': 'application/manifest+json',
     }
 
+
+class FarmRequestHandler(FarmStaticRequestHandler):
     def _farmdesign_api(self, body=None):
         path=urlsplit(self.path).path
         if not path.startswith('/api/farmdesign/'):
@@ -48,6 +50,27 @@ class FarmRequestHandler(SimpleHTTPRequestHandler):
             self._json(500,{'error':str(error)})
         return True
 
+    def _farmsteps_api(self, body=None):
+        path = urlsplit(self.path).path
+        if not path.startswith('/api/farmsteps/'):
+            return False
+        host = urlsplit('http://' + self.headers.get('Host', '')).hostname
+        origin = self.headers.get('Origin')
+        if self.client_address[0] not in ('127.0.0.1', '::1') or host not in ('127.0.0.1', 'localhost', '::1') or origin and origin != 'http://' + self.headers.get('Host', ''):
+            self._json(403, {'error': 'Original launch is same-origin and loopback only'})
+            return True
+        try:
+            service = getattr(self.server, 'farmsteps_service', None)
+            if service is None:
+                self._json(200, {'ready': False}) if path.endswith('/capabilities') and body is None else self._json(400, {'error': 'Original runtime unavailable'})
+            else:
+                self._json(200, service.dispatch(path[len('/api/farmsteps/'):], body))
+        except (ValueError, TypeError, KeyError) as error:
+            self._json(400, {'error': str(error)})
+        except Exception:
+            self._json(500, {'error': 'Original program could not be launched'})
+        return True
+
     def _json(self,status,value):
         payload=json.dumps(value,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode('utf-8')
         self.send_response(status)
@@ -58,11 +81,11 @@ class FarmRequestHandler(SimpleHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
-        if not self._farmdesign_api():
+        if not self._farmsteps_api() and not self._farmdesign_api():
             super().do_GET()
 
     def do_POST(self):
-        if not urlsplit(self.path).path.startswith('/api/farmdesign/'):
+        if not urlsplit(self.path).path.startswith(('/api/farmdesign/', '/api/farmsteps/')):
             self.send_error(404)
             return
         if self.headers.get_content_type()!='application/json':
@@ -77,7 +100,8 @@ class FarmRequestHandler(SimpleHTTPRequestHandler):
         except (ValueError,UnicodeError) as error:
             self._json(400,{'error':str(error)})
             return
-        self._farmdesign_api(body)
+        if not self._farmsteps_api(body):
+            self._farmdesign_api(body)
 
 
 def main():
@@ -86,15 +110,23 @@ def main():
     parser.add_argument('--bind', default='127.0.0.1')
     parser.add_argument('--directory', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--farmdesign-runtime',type=Path)
+    parser.add_argument('--farmsteps-runtime',type=Path)
+    parser.add_argument('--static-only', action='store_true', help='Serve files only; do not initialize or expose original Windows engines')
     args = parser.parse_args()
     directory = args.directory.resolve(strict=True)
     if not directory.is_dir():
         parser.error('--directory must be an existing directory')
     if not 1 <= args.port <= 65535:
         parser.error('--port must be in 1..65535')
-    server = ThreadingHTTPServer((args.bind, args.port), partial(FarmRequestHandler, directory=str(directory)))
-    from farmdesign.service import FarmDesignService
-    server.farmdesign_service=FarmDesignService(args.farmdesign_runtime)
+    if args.static_only and (args.farmdesign_runtime or args.farmsteps_runtime):
+        parser.error('--static-only cannot be combined with an original-engine runtime')
+    handler = FarmStaticRequestHandler if args.static_only else FarmRequestHandler
+    server = ThreadingHTTPServer((args.bind, args.port), partial(handler, directory=str(directory)))
+    if not args.static_only:
+        from farmsteps.service import FarmStepsService
+        server.farmsteps_service = FarmStepsService(args.farmsteps_runtime)
+        from farmdesign.service import FarmDesignService
+        server.farmdesign_service=FarmDesignService(args.farmdesign_runtime)
     print(f'Farm local workspace: http://{args.bind}:{args.port}/', flush=True)
     print(f'Serving: {directory}', flush=True)
     try:
@@ -102,7 +134,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        server.farmdesign_service.close()
+        if hasattr(server, 'farmdesign_service'):
+            server.farmdesign_service.close()
         server.server_close()
 
 

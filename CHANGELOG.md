@@ -1,3 +1,9 @@
+## 0.4.0 · 2026-11-30 · 线上研究预览
+
+- 新增 FarmSTEPS 浏览器规划工作台，比较作物轮作与固定果园、畜禽和水产活动在共享水量、劳动力约束下的安排。
+- 新增案例村观测与规划页面，用示例项目演示供水配额变化、方案比较、决策快照与执行反馈。
+- FarmDESIGN 线上支持案例输入编辑和 JSON 项目导出，原版核算和优化通过 Windows 本地引擎运行。
+
 ## 0.3.26 · 2026-10-29 · Original directory portability and consistent saves
 
 - Follow the original program's selected input and output folders when pulling inputs, listing/downloading files and exporting a session.

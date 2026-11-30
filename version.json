@@ -1,8 +1,8 @@
 {
-  "version": "0.3.26",
-  "name": "Original Directory Portability and Consistent Saves",
+  "version": "0.4.0",
+  "name": "FarmSTEPS and Village Planning Research Preview",
   "channel": "research-preview",
-  "releasedOn": "2026-10-29",
+  "releasedOn": "2026-11-30",
   "modelVersion": "screening-0.2.3",
   "dataVersion": "evidence-2025-r1+assumptions-r2",
   "regionalEvidenceVersion": "hainan-regional-2026-10-06-task6-r5",
@@ -10,13 +10,13 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Original input/output directory changes are reflected in pull, file downloads and complete session exports",
-    "Selected external directories have versioned portable copies; same-folder restart preserves their paths and relocation uses the copies",
-    "Immediate input pull waits for the original Jet writer and independent reader to agree",
-    "Browser folder-path assistance and global-language directory messages",
-    "Closing the original window stops browser polling and preserves the recoverable session",
-    "Local portable release only; original author calculations and research scope remain unchanged"
+    "FarmSTEPS entry before FarmDESIGN with independently implemented sequence enumeration, constraints and Pareto screening",
+    "Editable crop calendars, history, fixed activities, monthly resource capacities and metric allocation",
+    "Explicit constant-stock orchard, livestock and aquaculture extension with quantity-safe shared water and labour",
+    "Village observation and planning with decision-date replay, frozen scenarios and execution feedback using an illustrative project",
+    "FarmDESIGN case editing and JSON export online; original accounting and optimization use the Windows local runtime",
+    "Independent project and frozen-run exports; published coefficients and synthetic extensions clearly separated"
   ],
-  "engineDigest": "d6c8d78eded05327280f2514371ba8de87bbd940d759ce0c76fa386fce452833",
+  "engineDigest": "8071e28abffb788865bf9945b151151b1b4ef6783bcf5a7d425312e2a50daeba",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
