@@ -386,9 +386,12 @@ def verify_offline(browser, out, check):
         page.goto(base + 'index.html#guide', wait_until='networkidle', timeout=budget())
         for lang in ['zh', 'en', 'both']:
             page.locator(f'button[data-language="{lang}"]').click()
+            # The redesigned catalog is an explicit disclosure, not a permanent sidebar.
+            if not page.locator('#fdx-directory').is_visible():
+                page.locator('[data-action="menu"]').click()
             link = page.locator('a[href^="./route-b/index.html?lang="]')
             verify(f'route-B parent navigation exposes the {lang} URL',
-                   link.count() == 1 and link.get_attribute('href') == f'./route-b/index.html?lang={lang}')
+                   link.count() == 1 and link.is_visible() and link.get_attribute('href') == f'./route-b/index.html?lang={lang}')
             parent_url = page.url
             popup_errors = []
             with context.expect_page(timeout=budget()) as popup_event:
