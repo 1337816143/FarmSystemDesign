@@ -2,6 +2,7 @@
 Use only an authorized externally served candidate and FARM_ALLOW_BROWSER=1.
 No server is started here. Do not bypass the cloud Chromium socket restriction.
 """
+from navigation_ui import navigate_workspace
 import argparse
 import json
 import os
@@ -93,19 +94,19 @@ def verify_route_a_np(browser, url, out):
     changed_file = out / 'np-changed-resources.json'
     changed_file.write_text(json.dumps(changed), encoding='utf-8')
     page.select_option('#manure-np-mode', 'on')
-    page.locator('nav [data-nav="data"]').click()
+    navigate_workspace(page, 'data')
     page.locator('#import-file').set_input_files(str(changed_file))
     page.wait_for_selector('#modal[open]')
     page.locator('#modal-form button[type="submit"]').click()
-    page.locator('nav [data-nav="planner"]').click()
+    navigate_workspace(page, 'planner')
     page.select_option('#scope', 'single')
     page.select_option('#scope-object', 'F01')
     check('ordinary import keeps active P and blocks inventory change', page.locator('#manure-np-mode').input_value() == 'on' and 'inventory changed' in page.locator('.np-error').inner_text())
-    page.locator('nav [data-nav="data"]').click()
+    navigate_workspace(page, 'data')
     page.locator('#import-file').set_input_files(str(out / 'np-project.json'))
     page.wait_for_selector('#modal[open]')
     page.locator('#modal-form button[type="submit"]').click()
-    page.locator('nav [data-nav="planner"]').click()
+    navigate_workspace(page, 'planner')
     check('project restores source disabled', page.locator('#manure-np-mode').input_value() == 'off' and download('[data-action="np-export"]', 'np-project-raw.json') == raw)
     check('saved snapshot unchanged', json.loads(page.evaluate("localStorage.getItem('farmsystem-workspace-v2')"))['plans'][0] == saved)
     page.locator('button[data-language="both"]').click()

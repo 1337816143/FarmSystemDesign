@@ -4,6 +4,7 @@ Run from browser.py or directly against the normal static HTTP server. Each
 scenario blocks service workers so held routes cannot be bypassed by a cache.
 No external Paper page or map tile needs to be fetched by this regression.
 """
+from navigation_ui import navigate_workspace
 from copy import deepcopy
 from pathlib import Path
 import json
@@ -217,7 +218,7 @@ class ProvenanceBrowser:
         self.page.wait_for_selector('#modal', state='hidden')
 
     def nav(self, name):
-        self.page.locator('nav [data-nav="' + name + '"]').click()
+        navigate_workspace(self.page,name)
 
     def ready_inputs(self):
         self.nav('data')
@@ -651,7 +652,7 @@ def verify_provenance(browser, url, out, check):
         response = probe.request.get(url.rstrip('/') + '/version.json')
         suite.check('served metadata is available for the fixture', response.ok)
         release = response.json()
-        suite.check('served application metadata is v0.4.1', release['version'] == '0.4.1')
+        suite.check('served application metadata is v0.4.2', release['version'] == '0.4.2')
     finally:
         probe.close()
     published = {**release, 'commit': PUBLISHED_COMMIT}

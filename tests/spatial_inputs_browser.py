@@ -1,4 +1,5 @@
 """Optional source comparison, recording, language, mobile and failed-admission UI flows."""
+from navigation_ui import navigate_workspace
 from pathlib import Path
 import json
 
@@ -38,8 +39,8 @@ def verify_spatial_inputs(browser,url,out,check):
         for point in ring:point[0]+=.001
     altered_plot['representativePoint'][0]+=.001
     altered=out/'spatial-stale-geometry.json';altered.write_text(json.dumps(changed),encoding='utf-8')
-    page.locator('nav [data-nav="data"]').click();page.locator('#import-file').set_input_files(str(altered));page.wait_for_selector('#modal[open]');page.locator('#modal-form button[type="submit"]').click()
-    page.locator('nav [data-nav="planner"]').click();page.select_option('#scope','single');page.select_option('#scope-object','F01')
+    navigate_workspace(page, 'data');page.locator('#import-file').set_input_files(str(altered));page.wait_for_selector('#modal[open]');page.locator('#modal-form button[type="submit"]').click()
+    navigate_workspace(page, 'planner');page.select_option('#scope','single');page.select_option('#scope-object','F01')
     check('spatial: altered geometry blocks active CHIRPS admission','binding mismatch' in page.locator('.spatial-input-panel').inner_text() and page.locator('#rainfall-input').input_value()=='spatial')
     page.locator('[data-action="run"]').first.click();check('spatial: blocked mode does not silently fall back','binding mismatch' in page.locator('#toast').inner_text() and page.locator('[data-action="save-plan"]').count()==0)
     page.select_option('#rainfall-input','legacy');page.locator('[data-action="run"]').first.click();page.wait_for_selector('[data-action="save-plan"]',timeout=60000)

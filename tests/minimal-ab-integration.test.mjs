@@ -40,7 +40,7 @@ test('version-pinned 0.3.15–0.3.18 compatibility accepts retained eight-module
 });
 
 test('minimal parent wiring excludes later regional background and retains dated browser authorization gates',()=>{
- const app=read('src/app.js'),atlas=read('src/hainan-atlas.js'),css=read('research.css'),offline=read('tests/offline_browser.py');
+ const app=read('src/editorial-shell.js'),atlas=read('src/hainan-atlas.js'),css=read('research.css'),offline=read('tests/offline_browser.py');
  assert.doesNotMatch(atlas+css+offline,/atlas-context-status|historical-context|regional-context\.js/);
  assert.match(app,/route-b\/index\.html\?lang=\$\{language\}/);
  assert.match(offline,/exercise_route_b\(page/);assert.match(offline,/for lang in \['zh', 'en', 'both'\]/);

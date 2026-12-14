@@ -1,4 +1,5 @@
 """Verify project routing and lifecycle through the public workbench controls."""
+from navigation_ui import navigate_workspace
 import json
 from pathlib import Path
 
@@ -21,10 +22,10 @@ def verify_workbench_shell(browser, url, out, check):
         page.goto(url.rstrip('/') + '/#farmsteps', wait_until='domcontentloaded')
         page.wait_for_selector('#farmsteps-root [data-fs-tab="json"]')
         check('direct FarmSTEPS entry skips the case data bootstrap', page.evaluate('caseStarts')==0)
-        page.locator('nav [data-nav="planner"]').click()
+        navigate_workspace(page, 'planner')
         page.wait_for_function('caseStarts===1')
         check('case planning cannot run against transient fallback climate', page.locator('main [role="status"]').is_visible() and page.locator('[data-action="run"]').count()==0)
-        page.locator('nav [data-nav="farmsteps"]').click()
+        navigate_workspace(page, 'farmsteps')
         page.evaluate("() => {window.firstFarmStepsRoot = document.querySelector('#farmsteps-root'); allowCaseFetch();}")
         page.wait_for_load_state('networkidle')
         check('late case bootstrap does not remount an independent FarmSTEPS route', page.evaluate("firstFarmStepsRoot === document.querySelector('#farmsteps-root')"))
@@ -36,16 +37,16 @@ def verify_workbench_shell(browser, url, out, check):
         check('top-bar FarmSTEPS export matches the active project', download.suggested_filename == 'FarmSTEPS-project.json' and json.loads(Path(download.path()).read_text()) == project)
         page.locator('button[data-language="en"]').click()
         check('active export is localizable', page.locator('.top-export').get_attribute('aria-label')=='Export FarmSTEPS project')
-        page.locator('nav [data-nav="overview"]').click()
+        navigate_workspace(page, 'overview')
         with page.expect_download() as capture:
             page.locator('.top-export').click()
         check('case workbench still exports its own schema', json.loads(Path(capture.value.path()).read_text())['application']=='FarmSystemDesign')
-        page.locator('nav [data-nav="twin"]').click()
+        navigate_workspace(page, 'twin')
         page.wait_for_selector('[data-twin="export"]')
         with page.expect_download() as capture:
             page.locator('.top-export').click()
         check('village replay keeps a separate archive', 'twin' in capture.value.suggested_filename.lower() or 'village' in capture.value.suggested_filename.lower())
-        page.locator('nav [data-nav="planner"]').click()
+        navigate_workspace(page, 'planner')
         page.locator('#scope').select_option('group')
         page.locator('[data-action="select-group"]').click()
         members=page.locator('#modal input[name="farms"]')
@@ -57,7 +58,7 @@ def verify_workbench_shell(browser, url, out, check):
         check('chosen case members persist after reload', page.locator('#modal input[name="farms"]:checked').evaluate_all('rows=>rows.map(row=>row.value)')==wanted)
         page.locator('#modal [data-action="close-modal"]').first.click()
 
-        page.locator('nav [data-nav="data"]').click()
+        navigate_workspace(page, 'data')
         with page.expect_download() as capture:
             page.locator('.top-export').click()
         before=json.loads(Path(capture.value.path()).read_text())

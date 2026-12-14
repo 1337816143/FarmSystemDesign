@@ -15,7 +15,7 @@ export function importHarness({deferClose=false}={}){
  const body=between('async function importNpFile(','function plannerPage('),opening=line('function openModal('),invalidate=line('function invalidateNpImport('),navigation=between('function navigate(','function heading(');
  assert.ok(line('function render(').startsWith('function render(){invalidateNpImport();'));
  const setup=`let npImportGeneration=0,modalGeneration=0;const language='en',map=null,toastTimer=null;
- const PAGES={overview:1,planner:1,analysis:1,data:1,atlas:1};const ensureCaseData=()=>{};
+ const PAGES={overview:1,planner:1,analysis:1,data:1,atlas:1};const ensureCaseData=()=>{};const setDirectory=()=>{};
  const messages=[],audits=[],opened=[],rootEvents={},modalEvents={},closeEvents=[];let renderCount=0;
  const root={addEventListener:(name,fn)=>rootEvents[name]=fn,querySelector:()=>null};
  const modal={open:false,dataset:{},_html:'',form:null,error:{textContent:''},

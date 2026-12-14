@@ -1,6 +1,6 @@
 {
-  "version": "0.4.1",
-  "name": "Field Atlas and Workbench Integrity Preview",
+  "version": "0.4.2",
+  "name": "Hainan Atlas Workspace Redesign",
   "channel": "research-preview",
   "releasedOn": "2026-12-14",
   "modelVersion": "screening-0.2.3",
@@ -10,12 +10,11 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Hainan atlas remains the landing page; navigation groups map evidence, cases, model labs and reference.",
-    "Project export follows the active workbench, with an independent FarmSTEPS archive.",
-    "Case files load on first entry to a case or evidence page and no longer restart independently mounted workbenches.",
-    "FarmSTEPS 0.1.1 validates fixed schedules and absolute harvested-area and production bounds; reproducible legacy village snapshots retain their IDs.",
-    "Case imports roll back on storage failure, and selected farm group members persist across reloads."
+    "Replaced the sidebar shell with a new atlas masthead, workspace shortcuts, and an on-demand directory.",
+    "Rebuilt the Hainan atlas around the interactive map, with layer controls and evidence arranged below.",
+    "Reorganized the scenario page around its inputs and full-width results while retaining the calculation and archive contracts.",
+    "The integrated route B laboratory and offline manager use a matching layout; their engines, data, and storage contracts remain unchanged."
   ],
-  "engineDigest": "8766d219ae4fa90b1efe21b5ca7482d328bbfdb7f343b4d729da676511b85acf",
+  "engineDigest": "c888c56eced59dd3ca6d647bee771a806e1b35c3753bf8c10bd187e6e862c281",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

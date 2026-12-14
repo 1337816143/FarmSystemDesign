@@ -1,0 +1,1018 @@
+/* Fieldbook. The shell lives independently of model inputs and map data.
+   System typefaces and CSS-only ornament also work in the offline bundle. */
+body.fdx-app {
+  --paper: #f7f6f0;
+  --sheet: #fffefa;
+  --ink: #172f2b;
+  --muted: #52635d;
+  --line: #d6dcd2;
+  --rule: #b9c5ba;
+  --green: #14594a;
+  --green-dark: #103d35;
+  --pale: #e7eee5;
+  --clay: #ab431f;
+  --amber: #8b5a22;
+  --orange-bg: #fff2df;
+  --red: #9c3828;
+  --bg: var(--paper);
+  --card: var(--sheet);
+  --surface: var(--sheet);
+  --border: var(--line);
+  --radius: 8px;
+  --shadow: 0 8px 24px rgb(24 48 40 / .08);
+  --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --display: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --gutter: clamp(16px, 4vw, 76px);
+  --page: min(1620px, 100% - 2 * var(--gutter));
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px/1.6 var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+}
+body.fdx-app :where(*, *::before, *::after) { box-sizing: border-box; }
+body.fdx-app [hidden] { display: none !important; }
+body.fdx-app ::selection { color: #132f24; background: #d5e9a2; }
+body.fdx-app :is(a, button, select, textarea, input, [tabindex], summary):focus-visible {
+  outline: 3px solid #b84d23;
+  outline-offset: 3px;
+}
+body.fdx-app :is(.skip-link, .skip-link:focus) { z-index: 3000; }
+body.fdx-app :is(button, select, input, textarea) {
+  font-family: var(--sans);
+  border-radius: 5px;
+  accent-color: var(--green);
+}
+body.fdx-app button {
+  box-shadow: none;
+  line-height: 1.4;
+  transition: background-color .16s, color .16s, border-color .16s;
+}
+body.fdx-app button.primary {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
+  font-weight: 600;
+}
+body.fdx-app button.primary:hover { color: white; background: var(--green-dark); }
+body.fdx-app :is(a, .text-link) { text-underline-offset: 3px; }
+body.fdx-app :is(input:not([type=range]), select, textarea):not(:disabled):hover {
+  border-color: #82a28f;
+}
+body.fdx-app :is(.shell, .workspace) {
+  display: block;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+body.fdx-app :is(.fdx-masthead, .fdx-pathbar, .fdx-nav, .fdx-main, .fdx-footer) {
+  width: var(--page);
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: 0;
+  min-width: 0;
+}
+
+/* A masthead, a quick path across workspaces and the complete directory. */
+body.fdx-app .fdx-header {
+  position: relative;
+  z-index: 6;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+}
+body.fdx-app .fdx-masthead {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 74px;
+  padding-block: 12px;
+}
+body.fdx-app .fdx-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  line-height: 1.1;
+  text-decoration: none;
+  flex: none;
+}
+body.fdx-app .fdx-brand :is(img, svg) { width: 42px; height: 42px; flex-shrink: 0; }
+body.fdx-app .fdx-brand strong {
+  display: block;
+  font: 700 26px/1.08 var(--display);
+  letter-spacing: -.04em;
+}
+body.fdx-app .fdx-brand :is(small, div > span) {
+  display: block;
+  color: var(--green);
+  margin-top: 5px;
+  font: 600 10px/1.2 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+body.fdx-app .fdx-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+  min-width: 0;
+  gap: 10px;
+}
+body.fdx-app .fdx-tools :is(.top-status, .top-source) { color: var(--muted); font-size: 12px; }
+body.fdx-app .fdx-tools .status-dot { background: #4d875b; }
+body.fdx-app .fdx-header button { min-height: 36px; font-size: 13px; padding: 7px 11px; }
+body.fdx-app .fdx-header .icon { width: 17px; height: 17px; }
+body.fdx-app .fdx-header .language-switch {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 3px;
+  gap: 0;
+  background: #eeefe7;
+  border: 0;
+  border-radius: 6px;
+}
+body.fdx-app .fdx-header .language-switch button {
+  min-width: 35px;
+  padding: 6px 9px;
+  min-height: 30px;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+body.fdx-app .fdx-header .language-switch button:hover { color: var(--ink); }
+body.fdx-app .fdx-header .language-switch button[aria-pressed=true] {
+  color: var(--green-dark);
+  background: white;
+  font-weight: 700;
+  box-shadow: 0 1px 3px #203b2824;
+}
+body.fdx-app .fdx-tools .top-version {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--muted) !important;
+  font: 12px/1.25 var(--mono);
+  padding-inline: 4px;
+}
+body.fdx-app .fdx-tools .top-version:hover { text-decoration: underline; }
+body.fdx-app .fdx-header .mobile-toggle,
+body.fdx-app .fdx-header .top-export {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  color: var(--green-dark);
+  padding-inline: 13px;
+  font-weight: 600;
+  flex: none;
+}
+body.fdx-app .fdx-header .top-export:hover { background: var(--pale); }
+body.fdx-app .fdx-header .mobile-toggle {
+  color: white;
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+body.fdx-app .fdx-header .mobile-toggle:is(:hover, [aria-expanded=true]) {
+  background: var(--green);
+  border-color: var(--green);
+}
+body.fdx-app .fdx-pathbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+}
+body.fdx-app .fdx-pathways {
+  display: flex;
+  gap: clamp(18px, 2.6vw, 44px);
+  align-items: stretch;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+body.fdx-app .fdx-pathways :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  position: relative;
+  min-height: 50px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 0 1px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+body.fdx-app .fdx-pathways :is(button, a):focus-visible { outline-offset: -3px; }
+body.fdx-app .fdx-pathways :is(button, a):is(.active, [aria-current=location], [aria-pressed=true], :hover) {
+  color: var(--green-dark);
+  box-shadow: inset 0 -3px var(--clay);
+  font-weight: 650;
+}
+body.fdx-app .fdx-nav-drawer {
+  background: #eeefe7;
+  border-top: 1px solid var(--line);
+}
+body.fdx-app .fdx-nav {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr 1fr;
+  align-content: start;
+  column-gap: 24px;
+  row-gap: 20px;
+  padding-block: 24px 26px;
+}
+body.fdx-app .fdx-nav-group { min-width: 0; }
+body.fdx-app .fdx-nav-label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 8px;
+}
+body.fdx-app .fdx-nav-panel { display: grid; gap: 2px; }
+body.fdx-app .fdx-nav-panel :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.45;
+  min-width: 0;
+  min-height: 39px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  text-decoration: none;
+}
+body.fdx-app .fdx-nav-panel :is(a, button):hover { background: #ffffffab; }
+body.fdx-app .fdx-nav-panel :is(.active, [aria-current=page]) {
+  background: var(--green-dark);
+  color: white;
+  font-weight: 600;
+}
+body.fdx-app .fdx-nav-panel .nav-dot { display: none; }
+body.fdx-app .fdx-nav-panel svg { flex: none; width: 17px; height: 17px; }
+
+body.fdx-app .fdx-nav-label span { font: 13px var(--mono); color: var(--clay); margin-right: 6px; }
+body.fdx-app .fdx-main { padding-block: clamp(20px, 1.9vw, 32px) 22px; }
+body.fdx-app .fdx-footer {
+  width: 100%;
+  margin-top: 38px;
+  padding-block: 16px 0;
+  font-size: 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* Opening spread. Keep the local data boundary alongside the atlas title. */
+body.fdx-app .fdx-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(245px, 25%);
+  align-items: center;
+  gap: clamp(22px, 4vw, 70px);
+  margin-bottom: 21px;
+}
+body.fdx-app .fdx-hero-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px 20px;
+  align-items: center;
+}
+body.fdx-app .fdx-eyebrow, body.fdx-app .fdx-meta-index,
+body.fdx-app .fdx-page-heading .eyebrow, body.fdx-app .fd-kicker {
+  color: var(--clay);
+  font: 600 12px/1.45 var(--sans);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+body.fdx-app .fdx-eyebrow { display: flex; align-items: center; gap: 9px; }
+body.fdx-app .fdx-eyebrow-dot { width: 26px; height: 2px; background: var(--clay); }
+body.fdx-app .fdx-hero h1 {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  font: 700 clamp(41px, 3.8vw, 67px)/1.14 var(--display);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+body.fdx-app .fdx-hero-copy > p { color: var(--muted); font-size: 15px; line-height: 1.75; max-width: 100%; text-wrap: pretty; }
+body.fdx-app .fdx-hero-actions, body.fdx-app .fdx-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+body.fdx-app .fdx-hero-actions button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--green-dark);
+  border-color: var(--rule);
+}
+body.fdx-app .fdx-hero-actions button.primary { color: white; background: var(--green-dark); border-color: var(--green-dark); }
+body.fdx-app .fdx-hero-actions button.primary:hover { background: var(--green); }
+body.fdx-app .fdx-hero-actions button:not(.primary):hover { background: white; }
+body.fdx-app .fdx-hero-actions .icon { width: 17px; height: 17px; margin-left: 7px; }
+body.fdx-app .fdx-hero-meta {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  border-left: 1px solid var(--rule);
+  padding-left: clamp(18px, 2vw, 38px);
+}
+body.fdx-app .fdx-hero-meta strong { font: 700 20px/1.4 var(--display); color: var(--green-dark); }
+body.fdx-app .fdx-hero-meta .fdx-meta-index { font: 12px/1.3 var(--mono); }
+body.fdx-app .fdx-hero-meta p:not(.fdx-meta-index) { font-size: 13px; line-height: 1.7; color: var(--muted); }
+
+/* The instrument and its layer controls share one surface. */
+body.fdx-app .hainan-atlas { margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+body.fdx-app .fdx-atlas-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  gap: 32px;
+}
+body.fdx-app .fdx-atlas-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(325px, 24vw, 408px);
+  grid-template-rows: auto auto 1fr auto;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: 0 5px 18px #263b2d08;
+  min-width: 0;
+}
+body.fdx-app .fdx-atlas-stage > * { min-width: 0; grid-column: 1 / -1; }
+body.fdx-app .fdx-atlas-stage > :is(.atlas-region-nav, .atlas-scale-status, .atlas-map, .atlas-map-foot) { grid-column: 1; }
+body.fdx-app .fdx-atlas-stage > .fdx-layer-library {
+  grid-column: 2;
+  grid-row: 1 / 5;
+  border-left: 1px solid var(--line);
+  padding: clamp(16px, 1.5vw, 25px);
+}
+body.fdx-app .atlas-region-nav {
+  padding: 10px 17px;
+  background: var(--sheet);
+  justify-content: flex-start;
+  border-color: var(--line);
+  gap: 8px 12px;
+}
+body.fdx-app .atlas-region-nav label { display: inline-flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; color: var(--ink); }
+body.fdx-app .atlas-region-nav select {
+  min-width: 0;
+  max-width: min(240px, 100%);
+  color: var(--ink);
+  min-height: 35px;
+  font: inherit;
+  padding-inline: 8px;
+  border-color: var(--rule);
+}
+body.fdx-app .atlas-view-actions button {
+  min-height: 34px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--green-dark);
+  border-color: var(--line);
+}
+body.fdx-app .atlas-region-nav span:empty { display: none; }
+body.fdx-app .atlas-region-nav #atlas-loading-summary { color: var(--amber); font-size: 12px; }
+body.fdx-app .atlas-scale-status { color: #415951; background: #eff2eb; padding: 8px 17px; font-size: 12px; border-color: var(--line); }
+body.fdx-app .atlas-scale-status:empty { padding: 0; border: 0; }
+body.fdx-app #hainan-atlas-map {
+  height: 100%;
+  min-height: clamp(410px, 55svh, 720px);
+  background-color: #13363c !important;
+  background-image: linear-gradient(to right, #a1ccc310 1px, transparent 1px), linear-gradient(#a1ccc310 1px, transparent 1px) !important;
+  background-size: 80px 80px !important;
+  background-position: center !important;
+  isolation: isolate;
+}
+body.fdx-app .atlas-map .leaflet-control-zoom {
+  margin: 18px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 3px 14px #00181b33;
+}
+body.fdx-app .atlas-map .leaflet-control-zoom a {
+  width: 38px;
+  height: 38px;
+  font: 500 24px/38px var(--sans);
+  background: var(--sheet);
+  color: var(--green-dark);
+}
+body.fdx-app .atlas-map .leaflet-control-zoom a:hover { background: var(--pale); }
+body.fdx-app .atlas-map .leaflet-control-zoom a:focus-visible { outline-offset: -3px; }
+body.fdx-app .atlas-map .leaflet-control-scale { margin: 0 0 16px 18px; }
+body.fdx-app .atlas-map .leaflet-control-scale-line {
+  border: 1px solid white;
+  border-top: 0;
+  background: #0c2a2bc4;
+  color: white;
+  text-shadow: none;
+  line-height: 1.4;
+  font-family: var(--mono);
+}
+body.fdx-app .atlas-map-foot {
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  min-height: 46px;
+  padding: 10px 17px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--sheet);
+  border-color: var(--line);
+}
+body.fdx-app .atlas-map-foot label { margin-left: auto; gap: 10px; }
+body.fdx-app #atlas-inspect { min-width: 0; overflow-wrap: anywhere; }
+body.fdx-app .fdx-atlas-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 13px;
+}
+body.fdx-app .fdx-atlas-caption > span { color: var(--clay); font: 13px var(--mono); }
+body.fdx-app .fdx-atlas-caption h2 { font: 700 23px/1.3 var(--display); color: var(--ink); }
+body.fdx-app .fdx-atlas-caption a { margin-left: auto; font-size: 12px; text-align: right; }
+body.fdx-app .fdx-layer-library .atlas-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px;
+  border: 0;
+  padding: 15px 0 0;
+  background: none;
+}
+body.fdx-app .fdx-layer-library button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 48px;
+  min-width: 0;
+  text-align: left;
+  background: #f0f2ec;
+  color: #26463b;
+  border: 1px solid transparent;
+  padding: 8px 9px;
+  border-radius: 5px;
+  line-height: 1.4;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+body.fdx-app .fdx-layer-library button::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--sample, #6a9b82);
+}
+body.fdx-app [data-atlas=imagery] { --sample: #9da979; }
+body.fdx-app [data-atlas=dsm] { --sample: #967d5c; }
+body.fdx-app [data-atlas=rain] { --sample: #5b8fab; }
+body.fdx-app [data-atlas=monthlyRain] { --sample: #377697; }
+body.fdx-app [data-atlas=temperature] { --sample: #da8759; }
+body.fdx-app [data-atlas=landcover] { --sample: #5d8c59; }
+body.fdx-app [data-atlas=classes2025] { --sample: #89a34c; }
+body.fdx-app [data-atlas=crops2025] { --sample: #d7ad40; }
+body.fdx-app [data-atlas=soil] { --sample: #b57450; }
+body.fdx-app [data-atlas=soc] { --sample: #7d6886; }
+body.fdx-app .fdx-layer-library button:hover { border-color: #98af9b; background: #edf3e6; }
+body.fdx-app .fdx-layer-library button[aria-pressed=true] {
+  color: white;
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+  font-weight: 600;
+  box-shadow: none;
+}
+body.fdx-app .fdx-layer-library button[aria-pressed=true]::before { background: #dcee84; }
+body.fdx-app .atlas-toolbar :is(label, a, .atlas-boundary-status) {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.45;
+}
+body.fdx-app .atlas-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  padding: 0;
+  margin: 0;
+  color: #374d40;
+}
+body.fdx-app .atlas-toolbar label:first-of-type { margin-top: 10px; padding-top: 13px; border-top: 1px solid var(--line); }
+body.fdx-app .atlas-toolbar input { margin: 0; width: 16px; height: 16px; flex-shrink: 0; }
+body.fdx-app .atlas-toolbar a { order: 1; margin-top: 9px; text-decoration: underline; }
+body.fdx-app .atlas-toolbar .atlas-boundary-status { color: var(--amber); }
+body.fdx-app .atlas-runtime-status, body.fdx-app .atlas-coverage-panel {
+  background: #eef1e9;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 12px;
+  padding: 14px 20px;
+  color: var(--muted);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+body.fdx-app .atlas-coverage-panel { background: var(--sheet); font-size: 14px; }
+body.fdx-app .atlas-coverage-panel summary { color: var(--green-dark); }
+body.fdx-app .atlas-area { background: var(--sheet); color: var(--ink); }
+body.fdx-app .atlas-area-row, body.fdx-app .atlas-area p { font-size: 13px; color: var(--muted); }
+body.fdx-app .fdx-evidence {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px 30px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+body.fdx-app .fdx-evidence .fdx-atlas-caption,
+body.fdx-app .fdx-evidence .atlas-attribution { grid-column: 1 / -1; }
+body.fdx-app .fdx-evidence > :not(.fdx-atlas-caption) {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.75;
+}
+body.fdx-app .fdx-evidence .atlas-land-legend { display: grid; }
+body.fdx-app .fdx-evidence :is(strong, .atlas-layer-id b) { color: var(--ink); font-size: 16px; }
+body.fdx-app .fdx-evidence p { color: var(--muted); font-size: 13px; }
+body.fdx-app .fdx-evidence .atlas-unit-check { grid-row: auto; }
+body.fdx-app .fdx-evidence .atlas-unit-counts { margin: 7px 0; }
+body.fdx-app .fdx-evidence .atlas-unit-counts span { border-color: #eadaba; border-radius: 4px; background: #fffaf0; font-size: 11px; }
+body.fdx-app .fdx-evidence .atlas-attribution { padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
+body.fdx-app .fdx-evidence a { color: var(--green); text-decoration: underline; }
+
+
+/* Research modules share the same typesetting and high-contrast data surfaces. */
+body.fdx-app .fdx-footer-version {
+  background: none;
+  border: 0;
+  color: var(--green);
+  padding: 3px 0;
+  font: 12px/1.4 var(--mono);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body.fdx-app .fdx-main :is(.page-heading, .fd-title) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 26px;
+  margin: 0 0 22px;
+}
+body.fdx-app .fdx-main :is(.page-heading, .fd-title) > div:first-child {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+body.fdx-app .fdx-main :is(.page-heading, .fd-title) h1,
+body.fdx-app .fdx-main .village-twin header h1 {
+  color: var(--ink);
+  font: 700 clamp(28px, 2.4vw, 42px)/1.32 var(--display);
+  letter-spacing: -.025em;
+  margin-block: 6px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+body.fdx-app .fdx-main :is(.page-heading, .fd-title, .village-twin header) p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  max-width: 85ch;
+  line-height: 1.65;
+  font-size: 14px;
+}
+body.fdx-app .fdx-page-actions { max-width: 100%; }
+body.fdx-app .fdx-page-actions :is(button, a) { font-size: 13px; min-height: 40px; }
+body.fdx-app .fdx-main :is(.card, .scope-bar, .fd-toolbar, .fs-note, .panel-item, .research-snapshot, .source-card, .research-intro, .research-stages article) {
+  border-radius: var(--radius);
+  box-shadow: none;
+  border-color: var(--line);
+  animation: none;
+}
+body.fdx-app .fdx-main .card { min-width: 0; background-color: var(--sheet); }
+body.fdx-app .fdx-main .card-header { flex-wrap: wrap; gap: 10px; }
+body.fdx-app .fdx-main .card-header > * { min-width: 0; overflow-wrap: anywhere; }
+body.fdx-app .fdx-main :is(.card-header h2, .card > h2, .result-head h2, .fs-workbench h2) {
+  font: 700 21px/1.35 var(--display);
+  color: var(--ink);
+  margin-block: 0;
+}
+body.fdx-app .fdx-main :is(.card-header h3, .card > h3) {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--ink);
+}
+body.fdx-app .fdx-main :is(.micro, .card-header p, .panel-item p, .source-card p, .scope-summary, .field label, .field-label, .chart-key, .flow-note, .stat-note, .evidence-ribbon) {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+body.fdx-app .fdx-main :is(.notice, .atlas-entry-note, .research-pending) {
+  align-items: flex-start;
+  border-width: 0 0 0 3px;
+  border-radius: 0;
+  padding: 12px 16px;
+  color: #674c1b;
+  background: #faf0dc;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+body.fdx-app .fdx-main :is(.notice.info, .atlas-entry-note) { background: #e8eee6; color: #345647; border-color: #779a7a; }
+body.fdx-app .fdx-main .notice.error { background: #ffede8; color: var(--red); border-color: #ad4728; }
+body.fdx-app .fdx-main .scope-bar {
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  background: #ebeee6;
+  border: 1px solid var(--line);
+  gap: 9px 14px;
+}
+body.fdx-app .scope-bar :is(select, .period, .scope-label, .scope-summary) {
+  font-size: 13px;
+  color: #3a5447;
+  max-width: 100%;
+  min-width: 0;
+}
+body.fdx-app .scope-bar select { border-color: var(--rule); background: white; min-height: 35px; }
+body.fdx-app .fdx-main .evidence-ribbon { gap: 8px 16px; padding: 0 0 15px; }
+body.fdx-app .fdx-main .evidence-ribbon strong { color: var(--ink); font-weight: 700; }
+body.fdx-app .fdx-main .tag { font-size: 11px; line-height: 1.5; border-radius: 4px; }
+body.fdx-app .fdx-main .tag.synthetic { color: #7a4b14; }
+body.fdx-app .fdx-main .tag.model { color: #4e4e81; }
+body.fdx-app .fdx-main .tag.local { color: #3f565f; }
+body.fdx-app .fdx-main .tag.danger { color: var(--red); }
+body.fdx-app .fdx-main .tag.public { color: #205a3f; }
+body.fdx-app .fdx-main :is(.tabs, .fd-tabs, .fs-tabs) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0;
+}
+body.fdx-app .fdx-main :is(.tabs, .fd-tabs, .fs-tabs) button {
+  background: transparent;
+  color: var(--muted);
+  padding: 9px 1px;
+  white-space: normal;
+  font-size: 13px;
+  border-radius: 0;
+  border: 0;
+}
+body.fdx-app .fdx-main :is(.tabs, .fd-tabs, .fs-tabs) button:is(.active, [aria-selected=true], [aria-current=page], :hover) {
+  color: var(--ink);
+  box-shadow: inset 0 -3px var(--clay);
+  font-weight: 650;
+}
+body.fdx-app .fdx-main :is(.table-wrap, .fs-scroll, .coverage-table-wrap, .fd-scroll) {
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-color: #a4b7a7 #f0f2ec;
+}
+body.fdx-app .fdx-main table { font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.55; }
+body.fdx-app .fdx-main table :is(td, th) { border-color: #dee4db; }
+body.fdx-app .fdx-main table thead th {
+  color: var(--green-dark);
+  background: #e8eee6;
+  font-weight: 650;
+  font-size: 12px;
+  line-height: 1.45;
+  padding-block: 11px;
+}
+body.fdx-app .fdx-main table tbody td { color: #364f46; padding-block: 11px; }
+body.fdx-app .fdx-main table tbody tr:hover { background: #f3f5ea; }
+body.fdx-app .fdx-main table tbody tr:focus-within { background: #f0f5e7; }
+body.fdx-app .fdx-main .stats {
+  display: grid;
+  gap: 0;
+  background: var(--sheet);
+  border-block: 1px solid var(--rule);
+}
+body.fdx-app .stats .stat { padding: 18px 20px; border: 0; border-radius: 0; }
+body.fdx-app .stats .stat + .stat { border-left: 1px solid var(--line); }
+body.fdx-app .stats .stat::after { display: none; }
+body.fdx-app .stats .stat-label { font-size: 13px; color: var(--muted); }
+body.fdx-app .stats .stat-value {
+  font: 700 clamp(24px, 2.25vw, 38px)/1.3 var(--display);
+  letter-spacing: -.025em;
+  color: var(--ink);
+}
+body.fdx-app .stats .stat-value small { font: 13px/1.3 var(--sans); color: var(--muted); }
+body.fdx-app .stats .stat.highlight { background: #e9efdf; }
+body.fdx-app .fdx-main .stat-note { flex-wrap: wrap; gap: 5px; }
+body.fdx-app .fdx-main :is(.map-toolbar, .map-legend) { background: var(--sheet); border-color: var(--line); }
+body.fdx-app .fdx-main .map-toolbar { flex-wrap: wrap; }
+body.fdx-app .fdx-main .segmented button { font-size: 12px; color: var(--muted); min-height: 34px; }
+body.fdx-app .fdx-main .segmented button.active { background: var(--green-dark); color: white; box-shadow: none; }
+body.fdx-app .fdx-main .map-legend { color: var(--muted); font-size: 12px; }
+body.fdx-app .fdx-main .map-card { padding: 0; }
+body.fdx-app .fdx-main :is(.source-card, .panel-item, .detail-grid, .map-toolbar, .twin-columns) > * { min-width: 0; }
+body.fdx-app .fdx-main :is(.source-card, .panel-item, .detail-grid, .guide-step) { overflow-wrap: anywhere; }
+body.fdx-app .fdx-main :is(.guide-step b, .research-index, .inspector-top .eyebrow) { color: var(--clay); }
+
+/* The scenario editor is a horizontal console, not an extra sidebar.
+   Group the decision boundary, the four controls and the model inputs separately. */
+body.fdx-app .fdx-planner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+body.fdx-app .fdx-planner > *, body.fdx-app .fdx-planner-results > * { min-width: 0; }
+body.fdx-app .fdx-scenario-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px 24px;
+  border-top: 3px solid var(--green-dark);
+  padding: clamp(17px, 2vw, 30px);
+}
+body.fdx-app .fdx-scenario-controls > * { grid-column: 1 / -1; min-width: 0; margin-block: 0; }
+body.fdx-app .fdx-scenario-controls > :is(.field, .run) { grid-column: auto; margin: 0; }
+body.fdx-app .fdx-scenario-controls .card-header { margin: 0 0 4px; align-items: center; }
+body.fdx-app .fdx-scenario-controls #mode-note { grid-column: span 2; align-self: center; }
+body.fdx-app .fdx-scenario-controls .scenario-chips {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 5px 0 0;
+  gap: 10px;
+}
+body.fdx-app .fdx-scenario-controls .scenario-chips button {
+  min-width: 0;
+  min-height: 42px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px;
+  background: #f1f3ed;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+body.fdx-app .fdx-scenario-controls .scenario-chips button:hover { border-color: var(--green); }
+body.fdx-app .fdx-scenario-controls .scenario-chips button.active {
+  background: var(--green-dark);
+  color: white;
+  border-color: var(--green-dark);
+  font-weight: 600;
+}
+body.fdx-app .fdx-scenario-controls .controls-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 28px;
+  padding: 10px 0 2px;
+}
+body.fdx-app .fdx-scenario-controls .field { margin: 0; min-width: 0; }
+body.fdx-app .fdx-scenario-controls .range-label { align-items: baseline; margin: 0; gap: 4px; }
+body.fdx-app .fdx-scenario-controls .range-label output { color: var(--green); font: 700 16px/1.4 var(--mono); }
+body.fdx-app .fdx-scenario-controls .field label { font-size: 13px; font-weight: 600; color: var(--ink); }
+body.fdx-app .fdx-scenario-controls .field select { min-height: 42px; font-size: 13px; border-color: var(--rule); }
+body.fdx-app .fdx-scenario-controls .field input[type=range] { margin: 12px 0; }
+body.fdx-app .fdx-scenario-controls .field input[type=range]::-webkit-slider-thumb { width: 17px; height: 17px; }
+body.fdx-app .fdx-scenario-controls .divider { margin: 1px 0; border-top: 1px solid var(--line); }
+body.fdx-app .fdx-scenario-controls .run { min-height: 43px; font-size: 15px; margin: 0; }
+body.fdx-app .fdx-scenario-controls > .micro { margin: 0; font-size: 12px; }
+body.fdx-app .fdx-input-evidence {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+body.fdx-app .fdx-input-evidence > .card { margin: 0; font-size: 13px; color: var(--muted); }
+body.fdx-app .fdx-input-evidence :is(label, select) { display: block; width: 100%; margin-block: 8px; }
+body.fdx-app .fdx-input-evidence :is(a, button) { font-size: 12px; }
+body.fdx-app .fdx-input-evidence .card-header { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+body.fdx-app .fdx-input-evidence :is(.np-state, .micro) { margin-block: 8px; }
+body.fdx-app .fdx-planner-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+body.fdx-app .fdx-planner-results .result-head { flex-wrap: wrap; }
+body.fdx-app .fdx-planner-results .guide-steps { background: var(--sheet); }
+
+@media (max-width: 980px) {
+  body.fdx-app .fdx-main .fdx-page-actions { gap: 7px; }
+  body.fdx-app .fdx-main .page-heading { gap: 12px; }
+  body.fdx-app .fdx-main .page-heading p { font-size: 13px; }
+  body.fdx-app .fdx-input-evidence { grid-template-columns: minmax(0, 1fr); }
+  body.fdx-app .fdx-scenario-controls { gap: 12px 14px; }
+  body.fdx-app .fdx-scenario-controls .controls-grid { gap: 14px; }
+}
+@media (max-width: 760px) {
+  body.fdx-app .fdx-main :is(.page-heading, .fd-title) h1,
+  body.fdx-app .fdx-main .village-twin header h1 { font-size: 25px; }
+  body.fdx-app .fdx-main .fdx-page-actions button { font-size: 12px; min-height: 37px; padding: 7px 9px; }
+  body.fdx-app .fdx-scenario-controls { grid-template-columns: minmax(0, 1fr); }
+  body.fdx-app .fdx-scenario-controls #mode-note { grid-column: 1; }
+  body.fdx-app .fdx-scenario-controls :is(.scenario-chips, .controls-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.fdx-app .fdx-scenario-controls .controls-grid .field { display: flex; flex-direction: column; justify-content: space-between; }
+  body.fdx-app .fdx-scenario-controls .range-label { flex-wrap: wrap; }
+  body.fdx-app .fdx-scenario-controls .range-label output { font-size: 14px; }
+  body.fdx-app .fdx-main .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.fdx-app .stats .stat { padding: 12px; }
+  body.fdx-app .stats .stat:nth-child(odd) { border-left: 0; }
+  body.fdx-app .stats .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+  body.fdx-app .fdx-main :is(.notice, .atlas-entry-note, .research-pending) { flex-wrap: wrap; font-size: 12px; }
+  body.fdx-app .fdx-main .notice > span { flex: 1 1 75%; }
+  body.fdx-app .fdx-main .scope-bar { gap: 6px; padding: 10px; }
+  body.fdx-app .scope-bar :is(select, .period, .scope-label, .scope-summary) { font-size: 12px; }
+  body.fdx-app .fdx-main .card:not(.map-card, .stat) { padding: 16px; }
+  body.fdx-app .fdx-main .segmented { flex-wrap: wrap; }
+  body.fdx-app .fdx-main .card-header h2 { font-size: 18px; }
+}
+
+
+/* Keep the entire mobile hierarchy accessible without a fixed, covering drawer. */
+@media (max-width: 1180px), (min-width: 1181px) and (max-height: 820px) {
+  body.fdx-app .fdx-masthead { min-height: 62px; padding-block: 9px; }
+  body.fdx-app .fdx-main { padding-top: 22px; }
+  body.fdx-app .fdx-hero { margin-bottom: 22px; }
+  body.fdx-app .fdx-hero-copy { gap: 6px 15px; }
+  body.fdx-app .fdx-hero h1 { font-size: clamp(34px, 3.4vw, 47px); }
+  body.fdx-app .fdx-hero-copy > p { font-size: 14px; }
+  body.fdx-app .fdx-hero-actions button { font-size: 13px; padding-inline: 11px; min-height: 40px; }
+  body.fdx-app .fdx-pathways button { min-height: 44px; }
+  body.fdx-app .fdx-layer-library button { min-height: 42px; }
+}
+@media (max-width: 1180px) {
+  body.fdx-app { --gutter: clamp(16px, 2.5vw, 32px); }
+  body.fdx-app .fdx-hero { grid-template-columns: minmax(0, 1fr) 245px; gap: 24px; }
+  body.fdx-app .fdx-hero-meta { padding-left: 20px; }
+  body.fdx-app .fdx-hero-copy { grid-template-columns: 1fr; }
+  body.fdx-app .fdx-hero-actions { margin-top: 4px; }
+  body.fdx-app .fdx-atlas-stage { grid-template-columns: minmax(0, 1fr) 318px; }
+  body.fdx-app .fdx-nav { column-gap: 14px; }
+  body.fdx-app .fdx-evidence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1130px) {
+  body.fdx-app .fdx-atlas-stage { display: flex; flex-direction: column; }
+  body.fdx-app .fdx-atlas-stage > .fdx-layer-library { padding: 20px 16px; border: 0; border-top: 1px solid var(--line); }
+  body.fdx-app #hainan-atlas-map { height: clamp(390px, 55svh, 580px); min-height: 0; }
+  body.fdx-app .fdx-layer-library .atlas-toolbar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  body.fdx-app .fdx-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  body.fdx-app { --gutter: 16px; }
+  body.fdx-app .fdx-main { padding-top: 20px; }
+  body.fdx-app .fdx-masthead { gap: 8px; padding-block: 11px; }
+  body.fdx-app .fdx-brand { gap: 7px; flex-shrink: 1; min-width: 0; }
+  body.fdx-app .fdx-brand img { width: 32px; height: 32px; }
+  body.fdx-app .fdx-brand strong { font-size: 20px; }
+  body.fdx-app .fdx-brand div > span { font-size: 9px; letter-spacing: .04em; margin-top: 3px; }
+  body.fdx-app .fdx-tools { gap: 7px; }
+  body.fdx-app .fdx-tools .top-export { width: 36px; height: 36px; padding: 0; }
+  body.fdx-app .fdx-tools .top-export span { display: none; }
+  body.fdx-app .fdx-pathbar { gap: 8px; }
+  body.fdx-app .fdx-pathways { gap: 19px; scrollbar-width: none; }
+  body.fdx-app .fdx-pathways button { font-size: 13px; }
+  body.fdx-app .fdx-pathbar .mobile-toggle { font-size: 12px; padding: 5px 8px; min-height: 35px; gap: 5px; }
+  body.fdx-app .fdx-atlas { display: flex; flex-direction: column; }
+  body.fdx-app .fdx-hero { display: contents; }
+  body.fdx-app .fdx-atlas > .hainan-atlas { order: 1; }
+  body.fdx-app .fdx-atlas .fdx-hero-meta { order: 2; }
+  body.fdx-app .fdx-hero-copy { display: block; margin-bottom: 18px; }
+  body.fdx-app .fdx-eyebrow { font-size: 11px; }
+  body.fdx-app .fdx-hero h1 { margin-block: 6px; font-size: 34px; }
+  body.fdx-app .fdx-hero-copy > p { font-size: 13px; line-height: 1.55; }
+  body.fdx-app .fdx-hero-actions { gap: 8px; margin-top: 12px; }
+  body.fdx-app .fdx-hero-actions button { padding-inline: 11px; line-height: 1.35; min-height: 40px; }
+  body.fdx-app .fdx-hero-meta {
+    padding-left: 0;
+    margin-top: 13px;
+    border: 0;
+    display: block;
+    line-height: 1.3;
+  }
+  body.fdx-app .fdx-hero-meta .fdx-meta-index { display: none; }
+  body.fdx-app .fdx-hero-meta strong, body.fdx-app .fdx-hero-meta p:not(.fdx-meta-index) { display: inline; font: 12px/1.55 var(--sans); }
+  body.fdx-app .fdx-hero-meta strong { font-weight: 600; margin-right: 8px; }
+  body.fdx-app .fdx-atlas-layout { gap: 24px; }
+  body.fdx-app .fdx-atlas-stage > .atlas-map { order: -1; }
+  body.fdx-app #hainan-atlas-map { height: clamp(335px, 48svh, 485px); }
+  body.fdx-app .atlas-region-nav { padding: 10px 12px; gap: 8px; }
+  body.fdx-app .atlas-region-nav select { max-width: min(170px, 100%); }
+  body.fdx-app .atlas-scale-status, body.fdx-app .atlas-map-foot { padding: 9px 12px; font-size: 12px; }
+  body.fdx-app .atlas-map-foot label { margin: 0; }
+  body.fdx-app .fdx-atlas-stage > .fdx-layer-library { padding: 16px 12px; }
+  body.fdx-app .fdx-layer-library .atlas-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.fdx-app .fdx-layer-library button { min-height: 44px; }
+  body.fdx-app .fdx-evidence { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  body.fdx-app .atlas-coverage-panel, body.fdx-app .atlas-runtime-status { padding: 12px; }
+  body.fdx-app .fdx-nav-panel button { padding: 8px 6px; font-size: 13px; gap: 7px; }
+  body.fdx-app .fdx-atlas-caption h2 { font-size: 20px; }
+  body.fdx-app .fdx-nav { padding-block: 16px; }
+  body.fdx-app .fdx-footer { gap: 6px; }
+}
+@media (max-width: 535px) {
+  body.fdx-app .fdx-tools .top-version { display: none; }
+  body.fdx-app .fdx-tools .language-switch button { min-width: 30px; font-size: 11px; padding: 6px; }
+  body.fdx-app .fdx-brand div > span { display: none; }
+  body.fdx-app .fdx-hero-actions button { flex: 1 1 42%; min-width: 0; }
+  body.fdx-app .fdx-hero-actions .icon { margin: 0; }
+  body.fdx-app .fdx-pathbar .mobile-toggle span { display: none; }
+  body.fdx-app .fdx-pathbar .mobile-toggle { width: 36px; padding: 0; }
+  body.fdx-app .fdx-nav-label span { margin-right: 3px; }
+  body.fdx-app .fdx-nav-panel .icon { width: 15px; height: 15px; }
+}
+@media (max-width: 360px) {
+  body.fdx-app { --gutter: 12px; }
+  body.fdx-app .fdx-brand strong { font-size: 17px; }
+  body.fdx-app .fdx-brand img { width: 28px; height: 28px; }
+  body.fdx-app .fdx-hero h1 { font-size: 29px; }
+  body.fdx-app .fdx-hero-actions button { padding-inline: 6px; font-size: 12px; }
+  body.fdx-app .fdx-nav { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  body.fdx-app { background: white; }
+  body.fdx-app :is(.fdx-header, .fdx-hero-actions, .fdx-layer-library, .fdx-page-actions, .fdx-nav-drawer) { display: none; }
+  body.fdx-app :is(.fdx-main, .fdx-atlas-stage, .fdx-planner) { display: block; width: 100%; padding: 0; }
+  body.fdx-app #hainan-atlas-map { height: 440px; }
+}
+
+
+/* Fewer shortcuts on compact displays; the directory always exposes every
+   route, and the current location stays visible as the last shortcut. */
+@media (max-width: 1130px) {
+  body.fdx-app[data-language=both] .fdx-pathways button:nth-child(n+4):not([aria-current=location]) { display: none; }
+}
+@media (max-width: 880px) {
+  body.fdx-app[data-language=both] .fdx-pathways button:nth-child(n+3):not([aria-current=location]) { display: none; }
+}
+@media (max-width: 760px) {
+  body.fdx-app .fdx-pathways { gap: 16px; }
+  body.fdx-app[data-language=both] .fdx-pathways button:not(:first-child, [aria-current=location]) { display: none; }
+  body.fdx-app[data-language=both] .fdx-hero h1 { font-size: clamp(24px, 6.4vw, 33px); }
+  body.fdx-app[data-language=both] .fdx-hero-copy > p { font-size: 12px; line-height: 1.5; }
+  body.fdx-app[data-language=both] .fdx-hero-actions button { font-size: 12px; padding: 8px; }
+}
+@media (max-width: 630px) {
+  body.fdx-app[data-language=en] .fdx-pathways button:nth-child(n+4):not([aria-current=location]) { display: none; }
+  body.fdx-app[data-language=both] .fdx-pathways button:not([aria-current=location]) { display: none; }
+}
+@media (max-width: 535px) {
+  body.fdx-app .fdx-pathways button:nth-child(n+5):not([aria-current=location]) { display: none; }
+  body.fdx-app[data-language=en] .fdx-pathways button:nth-child(n+3):not([aria-current=location]) { display: none; }
+  body.fdx-app .fdx-pathways:has(button:nth-child(5)[aria-current=location]) button:nth-child(4) { display: none; }
+}
+@media (max-width: 384px) {
+  body.fdx-app .fdx-pathways button:nth-child(n+4):not([aria-current=location]) { display: none; }
+  body.fdx-app .fdx-pathways:has(button:nth-child(n+4)[aria-current=location]) button:nth-child(3) { display: none; }
+  body.fdx-app[data-language=en] .fdx-pathways button:not(:first-child, [aria-current=location]) { display: none; }
+}
+
+body.fdx-app .fdx-hero-summary > span { display: block; }
+@media (max-width: 535px) {
+  body.fdx-app .fdx-tools .top-version { display: inline-flex; font-size: 11px; padding: 3px 1px; }
+  body.fdx-app .fdx-tools { gap: 5px; }
+  body.fdx-app .fdx-brand strong { font-size: 18px; }
+}
+@media (max-width: 383px) {
+  body.fdx-app .fdx-brand img { display: none; }
+  body.fdx-app .fdx-brand strong { font-size: 16px; }
+  body.fdx-app .fdx-masthead { gap: 4px; }
+  body.fdx-app .fdx-tools .top-version { font-size: 10px; }
+  body.fdx-app .fdx-tools .language-switch button { min-width: 26px; padding: 6px 4px; }
+}
+
+
+/* Module headings wrap into a second action row on small screens. */
+body.fdx-app .fdx-main :is(.page-heading, .fd-title) { flex-direction: row; }
+body.fdx-app .map-layer-bar label { max-width: 100%; min-width: 0; flex-wrap: wrap; }
+body.fdx-app .map-layer-bar select { max-width: 100%; min-width: 0; }

@@ -364,7 +364,7 @@ def verify_offline(browser, out, check):
 
         for route in ROUTES:
             page.goto(base + 'index.html#' + route, wait_until='networkidle', timeout=budget(30000))
-            page.wait_for_selector(f'nav [data-nav="{route}"][aria-current="page"]', timeout=budget())
+            page.wait_for_selector(f'nav [data-nav="{route}"][aria-current="page"]', state='attached', timeout=budget())
             verify(f'#{route} reopens independently while offline',
                    page.locator('main h1').count() == 1 and
                    '当前输入无法计算' not in page.locator('main h1').inner_text())

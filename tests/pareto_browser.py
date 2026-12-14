@@ -1,4 +1,5 @@
 """Full-frontier UI regression, isolated from edits in the general browser workflow."""
+from navigation_ui import navigate_workspace
 from pathlib import Path
 import gc,hashlib,json,time
 
@@ -30,7 +31,7 @@ def verify_pareto(browser,url,out,check):
     page.locator('.top-version').click()
     check('release dialog header matches current name and date',release['name'] in page.locator('.release-header').inner_text() and release['releasedOn'] in page.locator('.release-header').inner_text())
     page.locator('[data-action="close-modal"]').first.click()
-    page.locator('nav [data-nav="planner"]').click()
+    navigate_workspace(page, 'planner')
     page.wait_for_selector('[data-action="run"]')
     stage='search worker and in-flight preference'
     started=time.monotonic()
@@ -119,14 +120,14 @@ def verify_pareto(browser,url,out,check):
     check('late-page map preview colors match the selected allocation',all(displayed[plot_id]==('#eac16f' if plot_id==highlighted else colors[crop]) for plot_id,crop in target['allocation'].items()))
     check('late-page preview leaves baseline crops unchanged',page.evaluate("JSON.parse(localStorage.getItem('farmsystem-workspace-v2')).dataset.plots.map(p=>p.crop)")==baseline)
     stage='leave preview map for saved plan export'
-    page.locator('nav [data-nav="feedback"]').click()
+    navigate_workspace(page, 'feedback')
     snapshot,_,_=download_json('export-plan','pareto-plan-temporary.json')
     check('saved late-page plan export retains its full detail',snapshot['candidate']==plan['candidate'])
     stage='project bundle export'
-    page.locator('nav [data-nav="data"]').click()
+    navigate_workspace(page, 'data')
     bundle,_,_=download_json('export-bundle','pareto-bundle-temporary.json')
     check('project export contains saved snapshot without entire search',len(bundle['plans'])==1 and bundle['plans'][0]['candidate']['id']==target['id'] and 'results' not in bundle and 'candidates' not in bundle)
-    page.locator('nav [data-nav="planner"]').click()
+    navigate_workspace(page, 'planner')
     stage='English and bilingual mobile rendering'
     page.locator('button[data-language="en"]').click()
     check('new paging and retention explanations translate to English','Previous page' in page.locator('.candidate-pagination').inner_text() and 'only in this session' in page.locator('.result-retention').inner_text() and 'current page' in page.locator('.pareto-chart + p').inner_text())
@@ -168,7 +169,7 @@ def verify_pareto_stress(browser,url,out,check):
     try:
         page.goto(url.rstrip('/')+'/#data',wait_until='networkidle')
         page.wait_for_selector('[data-action="export-weather"]:not([disabled])')
-        page.locator('nav [data-nav="planner"]').click()
+        navigate_workspace(page, 'planner')
         for control in ['water','labour']:
             page.locator('#'+control).fill('200');page.locator('#'+control).dispatch_event('input');page.locator('#'+control).dispatch_event('change')
         metrics['longTaskObserverSupported']=page.evaluate("""() => {window.paretoStressLongTasks=[];const supported=Boolean(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes.includes('longtask'));if(supported){window.paretoStressObserver=new PerformanceObserver(list=>window.paretoStressLongTasks.push(...list.getEntries().map(e=>({startMs:e.startTime,durationMs:e.duration}))));window.paretoStressObserver.observe({type:'longtask'});}return supported;}"""

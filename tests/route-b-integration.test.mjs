@@ -14,7 +14,7 @@ test('integrated B runtime matches the frozen UI build and keeps its independent
  assert.equal(createHash('sha256').update(read('src/data.js')).digest('hex'),'bb486d4f70346b92ba02adec8e5df7c1be63ff674ff69148e9cbaad55d0e5922');
 });
 test('B has a distinct new-tab entry and does not access route A persistent state or register another worker',()=>{
- const main=read('src/app.js').toString(),b=read('route-b/src/app.js').toString();
+ const main=read('src/editorial-shell.js').toString(),b=read('route-b/src/app.js').toString();
  assert.match(main,/href="\.\/route-b\/index\.html\?lang=\$\{language\}" target="_blank" rel="noopener"/);
  assert.doesNotMatch(b,/localStorage|indexedDB|serviceWorker\.register|farmsystem-workspace/);
  assert.doesNotMatch(b,/from ['"]\.\.\/\.\.\/src\/(?:model|data)\.js/);

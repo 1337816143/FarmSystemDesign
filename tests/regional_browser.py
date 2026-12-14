@@ -1,6 +1,7 @@
 """Real browser regional regression. Public project data only; no deployment.
 Run on candidate CI; external COG success is required and failures remain visible.
 """
+from navigation_ui import navigate_workspace
 from pathlib import Path
 import argparse,json,os,re,time
 from urllib.parse import urlparse
@@ -238,11 +239,11 @@ with sync_playwright() as p:
   page.locator('#atlas-native-view').click()
   assert_detail("Ding'an",gen,'English detail after map disposal',english=True)
   page.locator('#hainan-atlas-map .leaflet-control-zoom-in').click()
-  page.locator('[data-nav="overview"]').click()
+  navigate_workspace(page,'overview')
   page.wait_for_selector('.parcel')
   check('immediate navigation disposes the atlas and preserves110 FTW plots',page.locator('.parcel').count()==110 and page.locator('#hainan-atlas-map').count()==0 and not report['errors'])
   page.locator('button[data-language="zh"]').click()
-  page.locator('[data-nav="research"]').click()
+  navigate_workspace(page,'research')
   page.wait_for_selector('#atlas-region:not([disabled])')
   choose('imagery','main')
   panel=page.locator('#atlas-coverage-panel')
@@ -310,7 +311,7 @@ with sync_playwright() as p:
   check('zero-only offshore DSM is not reported as measured zero','0.0 m' not in page.locator('#atlas-inspect').inner_text())
   page.locator('#atlas-osm-boundaries').check();check('OSM reference has18 aggregated features',page.locator('#hainan-atlas-map path.leaflet-interactive').count()==18);page.locator('#atlas-osm-boundaries').uncheck()
   # Current user-facing mainland layers must work through real controls, beyond named samples.
-  page.locator('nav [data-nav="atlas"]').click();page.wait_for_selector('#atlas-region:not([disabled])')
+  navigate_workspace(page, 'atlas');page.wait_for_selector('#atlas-region:not([disabled])')
   check('direct data map exposes18 county reference views',page.locator('#atlas-region option[value^="county-"]').count()==18)
   choose('dsm','main')
   check('DSM overview statistics are explicitly labeled with their own layer','地表高程 DSM' in page.locator('#atlas-regional-status').inner_text() and '80.29' in page.locator('#atlas-regional-status').inner_text())
@@ -340,12 +341,12 @@ with sync_playwright() as p:
   page.wait_for_timeout(1200);check('rapid switching retains final selected layer',page.locator('[data-atlas="landcover"]').get_attribute('aria-pressed')=='true')
   check('historical2021 coverage replaces the previous layer statistics',coverage_matches('2021 WorldCover') and 'SCL' not in page.locator('#atlas-regional-status').inner_text())
   page.locator('#hainan-atlas-map .leaflet-control-zoom-in').click()
-  page.locator('[data-nav="overview"]').click();page.wait_for_selector('.parcel');page.wait_for_timeout(500);check('zoom then navigation has no disposal exception',not report['errors']);check('FTW110 original geometries preserved',page.locator('.parcel').count()==110)
+  navigate_workspace(page,'overview');page.wait_for_selector('.parcel');page.wait_for_timeout(500);check('zoom then navigation has no disposal exception',not report['errors']);check('FTW110 original geometries preserved',page.locator('.parcel').count()==110)
   for mode in ['crops2025','classes2025','prediction']:page.locator('#spatial-data-mode').select_option(mode)
   check('source mode round trip preserves110 plots',page.locator('.parcel').count()==110)
-  page.set_viewport_size({'width':390,'height':844});page.locator('[data-action="menu"]').click();page.locator('nav [data-nav="atlas"]').click();page.wait_for_selector('#atlas-region:not([disabled])');check('mobile directly opens the Hainan data map',page.locator('.atlas-workspace').count()==1);check('mobile map begins within the first screen',page.locator('#hainan-atlas-map').evaluate('e=>e.getBoundingClientRect().top<innerHeight'))
+  page.set_viewport_size({'width':390,'height':844});page.locator('[data-action="menu"]').click();navigate_workspace(page, 'atlas');page.wait_for_selector('#atlas-region:not([disabled])');check('mobile directly opens the Hainan data map',page.locator('.atlas-workspace').count()==1);check('mobile map begins within the first screen',page.locator('#hainan-atlas-map').evaluate('e=>e.getBoundingClientRect().top<innerHeight'))
   wait_for_settled('imagery');check('mobile homepage imagery fully settles without tile errors before capture',page.evaluate(settled_view,'imagery'));page.screenshot(path=str(out/'mainland-home-mobile.png'),full_page=True)
-  page.locator('[data-action="menu"]').click();page.locator('[data-nav="research"]').click();page.wait_for_selector('#atlas-region:not([disabled])');wait_for_settled('imagery');check('mobile page has no horizontal overflow',page.evaluate('document.documentElement.scrollWidth<=innerWidth'));page.screenshot(path=str(out/'regional-mobile.png'),full_page=True)
+  page.locator('[data-action="menu"]').click();navigate_workspace(page,'research');page.wait_for_selector('#atlas-region:not([disabled])');wait_for_settled('imagery');check('mobile page has no horizontal overflow',page.evaluate('document.documentElement.scrollWidth<=innerWidth'));page.screenshot(path=str(out/'regional-mobile.png'),full_page=True)
   page.locator('button[data-language="en"]').click();page.wait_for_timeout(1000);check('regional English UI contains no untranslated Chinese',not page.evaluate("/[\\u3400-\\u9fff]/.test(document.querySelector('main').innerText)"))
   # An isolated context has no prior preview cache. A failed image request must be recoverable.
   failed_context=browser.new_context(viewport={'width':1200,'height':1000},service_workers='block')

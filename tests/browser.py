@@ -1,4 +1,5 @@
 """End-to-end UI test against a real static HTTP server; no external map tile scraping."""
+from navigation_ui import navigate_workspace
 from pathlib import Path
 import argparse,json,os
 from playwright.sync_api import sync_playwright
@@ -11,6 +12,7 @@ from offline_browser import verify_offline
 from route_a_np_browser import verify_route_a_np
 from farmsteps_browser import verify_farmsteps
 from workbench_browser import verify_workbench_shell
+from editorial_ui_browser import verify_editorial_ui, verify_offline_b_navigation
 parser=argparse.ArgumentParser();parser.add_argument('--url',default='http://127.0.0.1:4173');parser.add_argument('--output',default='test-results');args=parser.parse_args()
 out=Path(args.output);out.mkdir(exist_ok=True,parents=True)
 checks=[]
@@ -28,7 +30,7 @@ with sync_playwright() as p:
     check('homepage opens the Hainan data map',page.locator('nav [data-nav="atlas"]').get_attribute('aria-current')=='page')
     check('homepage layer controls and map are above the fold',page.locator('#hainan-atlas-map').evaluate('e=>e.getBoundingClientRect().top<innerHeight-200') and page.locator('[data-atlas="classes2025"]').is_visible())
     page.screenshot(path=str(out/'hainan-home-desktop.png'),full_page=True)
-    page.locator('nav [data-nav="research"]').click();page.wait_for_selector('.research-switch');page.wait_for_timeout(200)
+    navigate_workspace(page, 'research');page.wait_for_selector('.research-switch');page.wait_for_timeout(200)
     page.locator('button[data-language="en"]').click()
     check('English mode translates research heading','Two research routes' in page.locator('h1').inner_text())
     check('Route 2 has a concrete research proposal in English','Cross-scale adaptive planning' in page.locator('.research-proposal').inner_text() and 'dry-season water constraint' in page.locator('.research-proposal').inner_text())
@@ -78,19 +80,19 @@ with sync_playwright() as p:
     check('provincial audit exports scale and source',(out/'province-audit.csv').read_text(encoding='utf-8-sig').find('county-series')>=0)
     page.locator('[data-research-track="farm"]').click()
     check('farm route is a separate scope','案例农场系统' in page.locator('.research-intro').inner_text() or '农户／农场' in page.locator('.research-intro').inner_text())
-    page.locator('nav [data-nav="overview"]').click();page.wait_for_selector('.parcel')
+    navigate_workspace(page, 'overview');page.wait_for_selector('.parcel')
     check('110 source prediction objects rendered',page.locator('.parcel').count()==110)
     check('no boot errors',not errors)
     page.screenshot(path=str(out/'overview-desktop.png'),full_page=True)
-    check('visible version badge',page.locator('.top-version').inner_text()=='v0.4.1')
+    check('visible version badge',page.locator('.top-version').inner_text()=='v0.4.2')
     page.locator('.top-version').click();check('independent model version in modal','screening-0.2.3' in page.locator('#modal').inner_text());page.screenshot(path=str(out/'version.png'));page.locator('[data-action="close-modal"]').first.click()
     page.locator('.parcel').first.dispatch_event('click');check('map updates inspector without replacing canvas',page.locator('.inspector').count()==1)
     page.locator('#show-osm').check();check('auxiliary source layer turns on',page.locator('.leaflet-source-pane path').count()==15)
     page.locator('#show-osm').uncheck();page.locator('#map-opacity').fill('25');page.locator('#map-opacity').dispatch_event('input');check('opacity control changes actual polygons',page.locator('.parcel').nth(1).get_attribute('fill-opacity')=='0.25')
     page.locator('[data-map="compare"]').click();page.wait_for_function("document.querySelector('.leaflet-parcels-pane')?.style.opacity==='0'");check('image-only comparison hides geometry pane',page.locator('.leaflet-parcels-pane').evaluate('(e)=>e.style.opacity')=='0');page.locator('[data-map="compare"]').click()
-    page.locator('nav [data-nav="evidence"]').click();check('quality checks are sourced','110' in page.locator('.selection-pipeline').inner_text());page.screenshot(path=str(out/'evidence.png'),full_page=True);page.locator('nav [data-nav="overview"]').click()
+    navigate_workspace(page, 'evidence');check('quality checks are sourced','110' in page.locator('.selection-pipeline').inner_text());page.screenshot(path=str(out/'evidence.png'),full_page=True);navigate_workspace(page, 'overview')
 
-    def nav(name):page.locator(f'nav [data-nav="{name}"]').click()
+    def nav(name):navigate_workspace(page,name)
     page.select_option('#scope','single');page.select_option('#scope-object','F01')
     check('single-actor scope changes selected object count','1 个主体 · 4 个空间单元' in page.locator('.scope-summary').inner_text())
     page.locator('[data-map="plus"]').click();page.locator('[data-map="fit"]').click()
@@ -130,7 +132,7 @@ with sync_playwright() as p:
     with page.expect_download() as event:page.locator('[data-action="export-bundle"]').first.click()
     event.value.save_as(str(out/'project.json'));bundle=json.loads((out/'project.json').read_text(encoding='utf-8'))
     check('project export retains snapshots and observations',len(bundle['plans'])==2 and len(bundle['observations'])==1)
-    check('export distinguishes app, model and regional evidence',bundle['version']=='0.4.1' and bundle['modelVersion']=='screening-0.2.3' and bundle['regionalEvidenceVersion']=='hainan-regional-2026-10-06-task6-r5')
+    check('export distinguishes app, model and regional evidence',bundle['version']=='0.4.2' and bundle['modelVersion']=='screening-0.2.3' and bundle['regionalEvidenceVersion']=='hainan-regional-2026-10-06-task6-r5')
     page.locator('#import-file').set_input_files(str(out/'project.json'));page.wait_for_selector('#modal[open]');page.locator('#modal-form button[type="submit"]').click()
     check('project import round-trip',len(json.loads(page.evaluate("localStorage.getItem('farmsystem-workspace-v2')"))['plans'])==2)
     bad=out/'invalid.json';bad.write_text('{"schemaVersion":1,"crs":"GCJ-02"}')
@@ -167,6 +169,8 @@ with sync_playwright() as p:
     check('reviewed A N/P browser input, frozen records and offline reopen',bool(np_checks) and all(item['passed'] for item in np_checks))
     verify_farmsteps(browser,args.url,out,check)
     verify_workbench_shell(browser,args.url,out,check)
+    verify_editorial_ui(browser,args.url,out,check)
+    verify_offline_b_navigation(browser,args.url,check)
     verify_offline(browser,out,check)
     browser.close()
 (out/'browser-report.json').write_text(json.dumps({'passed':len(checks),'checks':checks,'errors':errors,'upgrade':json.loads((out/'upgrade-browser-report.json').read_text()),'offline':json.loads((out/'offline-browser-report.json').read_text())},ensure_ascii=False,indent=2),encoding='utf-8')

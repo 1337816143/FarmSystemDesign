@@ -1,5 +1,14 @@
 // Static English UI catalog; no translation service is called by the website.
 export const BASE_TRANSLATIONS = {
+  "农场方案设计与优化": "Farm planning and optimization",
+  "案例农场总览": "Case farm overview",
+  "数据管理与来源": "Data management and sources",
+  "地块证据与质量检查": "Field evidence and quality checks",
+  "查看案例地块、经营主体和资源配额。": "Review the case fields, operators, and resource capacities.",
+  "设定资源和经营目标，比较可行方案的用水、用工与收益。": "Set resources and farm objectives, then compare feasible plans for water, labour, and returns.",
+  "查看来源和用途，导入案例资源，或备份当前项目。": "Review data sources and uses, import case resources, or back up the current project.",
+  "核对预测地块的来源、处理和使用限制。": "Review the source, processing, and use limits of the predicted fields.",
+
   "核算收益、资源需求和氮收支已有原型。平衡偏好按候选集归一化：收益0.45、节水0.20、氮收支余量绝对值0.15、食物能量0.20；这是显式偏好，非科学结论。可食能量仅为食物保障代理；劳动与参与底线仅反映部分社会条件；氮余量不是完整环境评价。无法把这些代理量直接称作已验证的全部五类绩效。": "A prototype exists for accounting for revenue, resource requirements, and nitrogen revenues and expenditures.Balance preference is normalized by candidate set: yield 0.45, water saving 0.20, absolute nitrogen balance 0.15, and food energy 0.20; this is an explicit preference and a non-scientific conclusion.Edible energy is only a food security agent; the labor and participation bottom line only reflects some social conditions; and the nitrogen margin is not a complete environmental assessment.These proxy volumes cannot be directly referred to as all five categories of verified performance.",
   "生产系数未经田间校准。采用季度内3个月资源核算，不包含连续轮作、作物生长机理、逐日排程、水力过程和完整生命周期环境评价。季度切换是独立情景，不是已实现动态状态传递。可食能量与氮余量是代理指标，不等同完整食物保障或环境影响。": "Production coefficients are not field calibrated.Adopt 3-month resource accounting within the quarter, excluding continuous crop rotation, crop growth mechanism, daily schedule, hydraulic process, and full life cycle environmental evaluation.Quarter switching is a standalone scenario, not a dynamic state transfer.Edible energy and nitrogen allowance are proxy indicators and are not equivalent to complete food security or environmental impact.",
   "原始数据保留；tools/prepare_evidence.py 记录投影、筛选、面积及几何检查。源产品为FTW/PRUE CC-BY-4.0；OSM ODbL；Copernicus Sentinel原归属保留。": "Raw data retention; tools/prepare_evidence.py records projection, screening, area, and geometric checks.The source product is FTW/PRUE CC-BY-4.0; OSM ODbL; Copernicus Sentinel original attribution retention.",
