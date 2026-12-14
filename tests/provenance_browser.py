@@ -651,7 +651,7 @@ def verify_provenance(browser, url, out, check):
         response = probe.request.get(url.rstrip('/') + '/version.json')
         suite.check('served metadata is available for the fixture', response.ok)
         release = response.json()
-        suite.check('served application metadata is v0.4.0', release['version'] == '0.4.0')
+        suite.check('served application metadata is v0.4.1', release['version'] == '0.4.1')
     finally:
         probe.close()
     published = {**release, 'commit': PUBLISHED_COMMIT}

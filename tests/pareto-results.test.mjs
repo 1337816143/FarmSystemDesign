@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {VERSION} from '../src/version.js';
 import {makeDemo,defaultConfig,baselineAllocation,ANNUALS,hash} from '../src/data.js';
 import {evaluate,search,rankResults} from '../src/model.js';
 import {candidatePage,selectedPage,searchIsStale,CANDIDATES_PER_PAGE} from '../src/results.js';
@@ -110,7 +111,7 @@ test('JSON retains every candidate and a late-page selection with original accou
 
 test('release cache includes the pagination module and old cache is replaced',()=>{
   const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-  assert.match(sw,/const VERSION='0\.4\.0'/);
+  assert.ok(sw.includes(`const VERSION='${VERSION}'`));
   assert.ok(sw.includes('farmsystem-shell-${SCOPE_KEY}-v${VERSION}'));assert.match(sw,/'\.\/src\/results\.js'/);
   assert.match(sw,/if\(key===CACHE\)continue/);
 });

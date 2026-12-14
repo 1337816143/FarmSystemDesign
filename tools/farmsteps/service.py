@@ -16,7 +16,7 @@ class FarmStepsService:
 
     def dispatch(self, action, body=None):
         if action == 'capabilities' and body is None:
-            return {'ready': self.ready(), 'browserEngine': 'farmsteps-compatible-0.1.0', 'originalProjectMapping': False}
+            return {'ready': self.ready(), 'browserEngine': 'farmsteps-compatible-0.1.1', 'originalProjectMapping': False}
         if action != 'launch' or body != {}:
             raise ValueError('Unsupported FarmSTEPS request')
         if not self.ready():

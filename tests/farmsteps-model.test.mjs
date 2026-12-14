@@ -71,3 +71,44 @@ test('fixed continuous units retain only their baseline even when another eligib
 test('removing a reporting metric cannot turn unknown monthly resource consumption into zero',()=>{
  const p=mixedExample();p.metrics=p.metrics.filter(m=>m.id!=='water');delete p.activities[0].metrics.water;assert.throws(()=>validateProject(p),e=>e.code==='coefficient');
 });
+
+test('independent evaluation cannot drop all or part of a fixed activity',()=>{
+ for(const [p,id] of [[literatureExample(),'P2'],[mixedExample(),'unit_livestock1']]){
+  const schedules=baselinePlan(p).schedules;
+  for(const events of [[],schedules[id].slice(0,-1)]){
+   assert.throws(()=>evaluatePlan(p,{...schedules,[id]:events}),e=>e.code==='schedule'&&e.detail===id);
+  }
+  assert.deepEqual(evaluatePlan(p,schedules),baselinePlan(p).result);
+ }
+ const p=simple();p.plots[1].baseline.push('wheat');
+ assert.throws(()=>validateProject(p),e=>e.code==='baseline');
+});
+test('product and harvested-area constraints require absolute values, not per-hectare rates',()=>{
+ const p=simple();
+ for(const scope of ['production','harvestArea']){
+  const constraint={scope,activityId:'maize',basis:'perHa',min:10,max:null};
+  p.constraints=[constraint];
+  assert.throws(()=>validateProject(p),e=>e.code==='units');
+  assert.throws(()=>searchPlans(p),e=>e.code==='units');
+  constraint.basis='total';
+  assert.equal(baselinePlan(p).result.feasible,scope==='production');
+ }
+});
+test('harvest booking includes the entire historical crop; monthly limits cover only use inside the window',()=>{
+ const p=simple();p.planning.start='2027-01-01';p.plots.length=1;p.referenceAreaHa=1;
+ const history=[{activityId:'wheat',start:'2026-10-15',end:'2027-06-01'}];
+ Object.assign(p.plots[0],{fixed:false,baseline:[],history});
+ const expected=2960*(day(history[0].end)-day(p.planning.start))/(day(history[0].end)-day(history[0].start));
+ for(const timing of ['duration','harvest']){
+  p.metrics.find(m=>m.id==='water').timing=timing;
+  const result=evaluatePlan(p,{P1:history});
+  near(result.totals.water,timing==='harvest'?2960:expected);
+  near(result.monthly.reduce((sum,m)=>sum+m.water,0),expected);
+ }
+ assert.throws(()=>evaluatePlan(p,{P1:[{...history[0],continuous:true}]}),e=>e.code==='history');
+});
+test('an empty final unit yields no Cartesian candidates or partial answers',()=>{
+ const p=literatureExample(),result=searchPlans(p,{allowSequence:plot=>plot.id!=='P2'});
+ assert.equal(result.possible,'0');assert.equal(result.evaluated,0);assert.equal(result.complete,true);
+ assert.deepEqual(result.frontier,[]);
+});

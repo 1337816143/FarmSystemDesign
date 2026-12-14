@@ -1,4 +1,6 @@
-# FarmSystem Design · v0.4.0 研究预览
+# FarmSystem Design · v0.4.1 研究预览
+
+从海南数据地图进入，侧栏按「地图与证据／农场与案例村／专用模型／研究与工具」分组。顶栏导出的项目名称与当前工作区一致。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
 
@@ -8,7 +10,7 @@ Windows 完整便携版：[下载 ZIP](https://github.com/1337816143/FarmSystemD
 
 FarmDESIGN 4.21.5.0 原版核算、优化、XML 交换和原版界面由 Windows 便携版提供。解压整个文件夹后双击 `启动Farm.cmd`。
 
-项目在浏览器或本地便携文件夹保存，没有云端自动同步。发布包不含个人 UserData。原计算程序集及作者案例来源、系统条件和验收边界见 [原版界面说明](docs/FARMDESIGN_ORIGINAL_INTERFACE.md)。软件验收不是海南实测校准；原案例缺失照片和另一台实体电脑复验仍为明确边界。
+项目在浏览器或本地便携文件夹保存，没有云端自动同步。旧版浏览器存档保留；已下载旧版完整离线包的用户需下载当前版才使用新版全量离线内容。旧批次仍可查看和导出；若引擎声明变化，续算请新建批次。发布包不含个人 UserData。原计算程序集及作者案例来源、系统条件和验收边界见 [原版界面说明](docs/FARMDESIGN_ORIGINAL_INTERFACE.md)。软件验收不是海南实测校准；原案例缺失照片和另一台实体电脑复验仍为明确边界。
 
 
 <details><summary>历史开发与版本说明</summary>

@@ -1,8 +1,8 @@
 {
-  "version": "0.4.0",
-  "name": "FarmSTEPS and Village Planning Research Preview",
+  "version": "0.4.1",
+  "name": "Field Atlas and Workbench Integrity Preview",
   "channel": "research-preview",
-  "releasedOn": "2026-11-30",
+  "releasedOn": "2026-12-14",
   "modelVersion": "screening-0.2.3",
   "dataVersion": "evidence-2025-r1+assumptions-r2",
   "regionalEvidenceVersion": "hainan-regional-2026-10-06-task6-r5",
@@ -10,13 +10,12 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "FarmSTEPS entry before FarmDESIGN with independently implemented sequence enumeration, constraints and Pareto screening",
-    "Editable crop calendars, history, fixed activities, monthly resource capacities and metric allocation",
-    "Explicit constant-stock orchard, livestock and aquaculture extension with quantity-safe shared water and labour",
-    "Village observation and planning with decision-date replay, frozen scenarios and execution feedback using an illustrative project",
-    "FarmDESIGN case editing and JSON export online; original accounting and optimization use the Windows local runtime",
-    "Independent project and frozen-run exports; published coefficients and synthetic extensions clearly separated"
+    "Hainan atlas remains the landing page; navigation groups map evidence, cases, model labs and reference.",
+    "Project export follows the active workbench, with an independent FarmSTEPS archive.",
+    "Case files load on first entry to a case or evidence page and no longer restart independently mounted workbenches.",
+    "FarmSTEPS 0.1.1 validates fixed schedules and absolute harvested-area and production bounds; reproducible legacy village snapshots retain their IDs.",
+    "Case imports roll back on storage failure, and selected farm group members persist across reloads."
   ],
-  "engineDigest": "db641f3c2afd798749191f6a818af0823361ffe7fc329a1e29a8eefe346931c0",
+  "engineDigest": "8766d219ae4fa90b1efe21b5ca7482d328bbfdb7f343b4d729da676511b85acf",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

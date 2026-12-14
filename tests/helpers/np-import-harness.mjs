@@ -12,9 +12,10 @@ const line=prefix=>source.split('\n').find(s=>s.startsWith(prefix));
 export function importHarness({deferClose=false}={}){
  const f=fixture(),state={page:'planner',dataset:f.data,config:{...f.config},npDraft:null,npError:'',plans:[{id:'saved-do-not-change',config:{legacy:true}}]};delete state.config.manurePhosphorus;
  const rows=()=>{const c={...state.config};delete c.manurePhosphorus;return evaluate(state.dataset,f.ids,f.allocation,c,null).farms;};
- const body=between('async function importNpFile(','function plannerPage('),opening=line('function openModal('),invalidate=line('function invalidateNpImport('),navigation=line('function navigate(');
+ const body=between('async function importNpFile(','function plannerPage('),opening=line('function openModal('),invalidate=line('function invalidateNpImport('),navigation=between('function navigate(','function heading(');
  assert.ok(line('function render(').startsWith('function render(){invalidateNpImport();'));
  const setup=`let npImportGeneration=0,modalGeneration=0;const language='en',map=null,toastTimer=null;
+ const PAGES={overview:1,planner:1,analysis:1,data:1,atlas:1};const ensureCaseData=()=>{};
  const messages=[],audits=[],opened=[],rootEvents={},modalEvents={},closeEvents=[];let renderCount=0;
  const root={addEventListener:(name,fn)=>rootEvents[name]=fn,querySelector:()=>null};
  const modal={open:false,dataset:{},_html:'',form:null,error:{textContent:''},

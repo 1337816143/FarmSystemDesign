@@ -29,7 +29,7 @@ newPlan.frozenRun=await createSelectedFrozenRun(full,newPlan,cryptoOptions);
 test('reviewed core remains exact and revised engine identity matches its source',async()=>{
  assert.equal(createHash('sha256').update(read('src/manure-np.js')).digest('hex'),'69d8ac11e60c8497e96b517a8b85bdd814c6c0dc0bfc93745076e45153ee03d5');
  assert.notEqual(ENGINE_IDENTITY.digest,'d0974161afa7d5698e7f0ab07eec24658df96ec7c103171f17bf052b73d2a3af');
- assert.equal(ENGINE_IDENTITY.applicationVersion,'0.4.0');assert.equal(ENGINE_IDENTITY.modelVersion,'screening-0.2.3');
+ assert.equal(ENGINE_IDENTITY.applicationVersion,JSON.parse(fs.readFileSync(new URL('../version.json',import.meta.url))).version);assert.equal(ENGINE_IDENTITY.modelVersion,'screening-0.2.3');
  assert.ok(ENGINE_MODULE_PATHS.includes('src/manure-np.js'));assert.ok(ENGINE_MODULE_PATHS.includes('src/manure-np-input.js'));assert.deepEqual(ENGINE_IDENTITY,await buildEngineIdentity());
 });
 test('raw JSON whitespace, extra metadata and recovered-N binding survive exact serialization',()=>{
@@ -76,9 +76,9 @@ test('public 0.3.14 and freshly generated old-engine 0.3.19 fixtures keep histor
 });
 async function projectRoundtrip(bundle,startingState={}){
  const state={config:defaultConfig(),plans:[],observations:[],audit:[],...startingState},messages=[];
- const source=app.slice(app.indexOf('async function importFile('),app.indexOf('async function refreshWeather('));
+ const source=app.slice(app.indexOf('function commitCasePatch('),app.indexOf('function commitStudy('))+app.slice(app.indexOf('async function importFile('),app.indexOf('async function refreshWeather('));
  const importer=new Function('state','validateDataset','restoreManurePhosphorusDraft','validateClimate','toast','openModal','now','audit','render','icon','npText','language','restoreWorkingContext','restorePlanMetadata',source+';return importFile;')
- (state,validateDataset,restoreManurePhosphorusDraft,c=>c===null||!!c?.records,m=>messages.push(m),(_t,_b,submit)=>submit(),()=>new Date().toISOString(),()=>{},()=>{},()=>'',(_l,_zh,en)=>en,'en',restoreWorkingContext,restorePlanMetadata);
+ (state,validateDataset,restoreManurePhosphorusDraft,c=>c===null||!!c?.records,m=>messages.push(m),(_t,_b,submit)=>submit(),()=>new Date().toISOString(),()=>true,()=>{},()=>'',(_l,_zh,en)=>en,'en',restoreWorkingContext,restorePlanMetadata);
  const raw=JSON.stringify(bundle);await importer({size:Buffer.byteLength(raw),name:'roundtrip.json',text:async()=>raw});assert.ok(!messages.some(m=>m.includes('导入失败')),messages.join('\n'));
  const exportSource=app.slice(app.indexOf('function projectBundle('),app.indexOf('function validateClimate('));const exporter=new Function('state','now','VERSION','MODEL_VERSION','REGIONAL_EVIDENCE_VERSION','captureWorkingContext',exportSource+';return projectBundle;')(state,()=>new Date().toISOString(),'0.3.22','screening-0.2.3','test',captureWorkingContext);return {state,exported:JSON.parse(JSON.stringify(exporter()))};
 }

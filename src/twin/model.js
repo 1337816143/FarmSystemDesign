@@ -125,6 +125,15 @@ export async function readWorkspace(raw) {
       input = addRecord(input, record);
     }
     const rebuilt = await freeze(input, saved.input.asOf);
+    // v0.1.0 snapshots bind the old source identity into their IDs. Allow only
+    // that exact manifest and only when the entire result still reproduces.
+    if (rebuilt.id !== saved.id && saved.result?.engine &&
+        await sha256JSON('FarmSystem.VillageReplay.LegacyEngine.v1', saved.result.engine) ===
+          'aec54d8294ffb3df1f030ec8e754aaea45702032034f4baed325636f3b36ed62') {
+      const engine = structuredClone(saved.result.engine);
+      rebuilt.id = await sha256JSON('FarmSystem.VillageReplay.Input.v1', {input:rebuilt.input, engine});
+      rebuilt.result.engine = engine;
+    }
     if (rebuilt.id !== saved.id || canonicalJSON(rebuilt.result) !== canonicalJSON(saved.result) ||
         state.runs.some(run => run.id === saved.id)) throw new Error('snapshot');
     state.runs.push(rebuilt);
