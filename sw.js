@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.5';
+const VERSION='0.4.6';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -15,6 +15,7 @@ SHELL.push('./src/farmdesign/browser-workbench.js','./src/farmdesign/browser-sta
 SHELL.push('./src/farmdesign/study-preview.js','./src/farmdesign/study-preview-panel.js','./src/farmdesign/household-study.js','./src/farmdesign/crop-digestion.js','./src/farmdesign/emissions-components.js','./docs/FARMDESIGN_HOUSEHOLD_STUDY.md','./docs/FARMDESIGN_CROP_DIGESTION.md','./docs/FARMDESIGN_EMISSIONS_COMPONENTS.md');
 SHELL.push('./src/farmdesign/study-optional-panel.js','./src/farmdesign/soil-balances.js','./src/farmdesign/feed-study.js','./docs/FARMDESIGN_SOIL_STUDY.md','./docs/FARMDESIGN_FEED_STUDY.md');
 SHELL.push('./src/farmdesign/annual-structure.js','./src/farmdesign/annual-structure-panel.js','./docs/FARMDESIGN_ANNUAL_STRUCTURE.md');
+SHELL.push('./farmdesign-nutrients/index.html','./farmdesign-nutrients/preview.css','./farmdesign-nutrients/preview.js','./farmdesign-nutrients/bridge.js','./farmdesign-nutrients/demo.mjs','./farmdesign-nutrients/engines/fertilizer-imports.js','./farmdesign-nutrients/engines/soil-components.js','./docs/FARMDESIGN_NUTRIENT_PILOT.md');
 SHELL.push('./src/farmdesign/release-evidence.js','./docs/FARMDESIGN_BROWSER_RELEASE.md');
 SHELL.push('./farmdesign.css','./src/farmdesign/ui.js','./src/farmdesign/api.js','./src/farmdesign/document.js','./src/farmdesign/input-controls.js','./src/farmdesign/original-ui.js','./src/farmdesign/original-language.js','./docs/FARMDESIGN_ORIGINAL_INTERFACE.md','./data/farmdesign/author-cases-2019.json','./data/farmdesign/native-field-map.json');
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));});
@@ -58,6 +59,6 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
  // their existing request/cache behavior; stored plans are never cleared here.
  const relative=u.pathname.slice(new URL(self.registration.scope).pathname.length);
  if(relative.startsWith('api/farmdesign/')||relative.startsWith('api/farmsteps/'))return;
- const shell=e.request.mode==='navigate'||relative==='version.json'||relative==='offline-manifest.json'||relative==='offline.html'||/^(?:(?:src|route-b\/src)\/.*\.m?js|(?:route-b\/)?(?:[^/]+\.css|index\.html))$/.test(relative);
- e.respondWith(fetch(e.request,shell?{cache:'no-cache'}:undefined).then(r=>{if(r.ok&&e.request.headers?.get('X-Farm-Offline-Bundle')!=='1'){const copy=r.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{}));}return r;}).catch(async()=>{const full=await completeBundleResponse(e.request);if(full)return full;const cache=await caches.open(CACHE),cached=await cache.match(e.request);if(cached)return cached;if(e.request.mode==='navigate'&&relative==='route-b/index.html'){const b=await cache.match('./route-b/index.html');if(b)return b;}if(e.request.mode==='navigate')return cache.match('./index.html');return new Response('Offline: this resource has not been cached.',{status:503,headers:{'Content-Type':'text/plain'}});}));
+ const shell=e.request.mode==='navigate'||relative.startsWith('farmdesign-nutrients/')||relative==='version.json'||relative==='offline-manifest.json'||relative==='offline.html'||/^(?:(?:src|route-b\/src)\/.*\.m?js|(?:route-b\/)?(?:[^/]+\.css|index\.html))$/.test(relative);
+ e.respondWith(fetch(e.request,shell?{cache:'no-cache'}:undefined).then(r=>{if(r.ok&&e.request.headers?.get('X-Farm-Offline-Bundle')!=='1'){const copy=r.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{}));}return r;}).catch(async()=>{const full=await completeBundleResponse(e.request);if(full)return full;const cache=await caches.open(CACHE),cached=await cache.match(e.request);if(cached)return cached;if(e.request.mode==='navigate'&&relative==='route-b/index.html'){const b=await cache.match('./route-b/index.html');if(b)return b;}if(e.request.mode==='navigate'&&['farmdesign-nutrients/','farmdesign-nutrients/index.html'].includes(relative)){const pilot=await cache.match('./farmdesign-nutrients/index.html');if(pilot)return pilot;}if(e.request.mode==='navigate')return cache.match('./index.html');return new Response('Offline: this resource has not been cached.',{status:503,headers:{'Content-Type':'text/plain'}});}));
 });

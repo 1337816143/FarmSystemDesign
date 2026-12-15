@@ -1,0 +1,119 @@
+import {esc} from '../src/utils.js';
+import {parseDocument} from '../src/farmdesign/document.js';
+import {calculateComponent,specification,componentLabels} from './bridge.js';
+
+import {input as demoInput} from './demo.mjs';
+
+const root=document.querySelector('#nutrient-pilot');
+const live=location.protocol==='https:'&&location.hostname==='1337816143.github.io'&&
+ location.pathname.startsWith('/FarmSystemDesign/farmdesign-nutrients/');
+const local=location.protocol==='http:'&&['127.0.0.1','localhost','[::1]','::1'].includes(location.hostname);
+if(!live&&!local){
+ root.textContent='请从 FarmSystem Design 站点打开。 Open from the FarmSystem Design site.';
+}else{
+ const names=['imports','soil'],langs=['zh','en','both'];
+ const fromLink=new URLSearchParams(location.search).get('lang');
+ const separate=()=>Object.fromEntries(names.map(k=>[k,null]));
+ let lang=langs.includes(fromLink)?fromLink:'zh',doc=null,seq=0,inputError='',origin='',
+   claims=separate(),reports=separate();
+ const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
+ const tx=tuple=>t(...tuple);
+ const messages={
+  version:['此页只接受声明为 4.21.7.0 结构的项目。','This draft accepts the declared 4.21.7.0 input structure only.'],
+  'row-limit':['此试算最多逐条核对 250 项购入记录。','This pilot supports at most 250 purchase rows.'],
+  confirmation:['请核对相应输入口径。','Confirm the input basis before running.'],
+  area:['请填独立核准且大于零的全场面积。','Enter a separately verified positive farm area.'],
+  scope:['不能核算此分项。','This component could not be evaluated.'],
+  read:['未能读取这个 JSON 项目。','The selected JSON cannot be read as this project schema.'],
+  size:['文件大于 8 MiB。','The file is larger than 8 MiB.']
+ };
+ const notice=(key)=>'<p role="alert" class="fd-alert warning" data-issue="'+esc(key)+'">'+tx(messages[key]||messages.scope)+'</p>';
+ const title=mode=>mode==='imports'?t('购入不是逐田块施用。','Purchases are not field application.'):
+  t('只列独立路径，不合计排放。','Individual paths only, without a combined emissions value.');
+ function form(kind){
+  const spec=doc?specification(kind,doc):null,status=reports[kind];
+  function control(f){
+   const current=claims[kind]?.[f.key]||'';
+   if(f.number)return '<label class="np-number">'+tx(f.label)+(f.required?'':' '+t('（可选）','(optional)'))+
+     '<input type="number" step="any" min="0" name="'+esc(f.key)+'" value="'+esc(current)+'"'+(f.required?' required':'')+'></label>';
+   return '<label><input type="checkbox" name="'+esc(f.key)+'" value="confirmed"'+(current==='confirmed'?' checked':'')+
+     (f.required?' required':'')+'><span>'+tx(f.label)+'</span></label>';
+  }
+  return '<section class="fd-panel" data-section="'+kind+'"><h2>'+tx(componentLabels[kind])+'</h2><p>'+title(kind)+'</p>'+
+   (!spec?'<p>'+t('请选择项目或虚构示例。','Choose a project or the fabricated example.')+'</p>':spec.blocked?notice(spec.blocked):
+    '<form class="np-form" method="dialog" data-component="'+kind+'"><fieldset><legend>'+t('核对输入口径','Confirm the input basis')+
+    '</legend>'+spec.fields.map(control).join('')+'</fieldset><button type="submit" class="np-action">'+
+    t('核算这一部分','Calculate this section')+'</button></form>')+
+   '<div class="np-results" data-results="'+kind+'" aria-live="polite">'+
+    (status?.report?result(status.report,kind):status?.error?notice(status.error):'')+'</div></section>';
+ }
+ function render(focus){
+  document.documentElement.lang=lang==='en'?'en':'zh';
+  const href='../'+(local?'?fd=browser':'')+'#farmdesign';
+  root.innerHTML='<div class="np-top"><a id="np-return" href="'+href+'">'+t('← 返回 FarmDESIGN','← Back to FarmDESIGN')+'</a>'+
+   '<nav class="np-languages" aria-label="'+t('语言','Language')+'">'+langs.map((v,i)=>'<button type="button" data-lang="'+v+'" aria-pressed="'+
+    (v===lang)+'">'+['中文','English','中英'][i]+'</button>').join('')+'</nav></div>'+
+   '<header class="np-header"><div><span class="np-kicker">'+t('独立试算 · 4.21.7.0 输入结构','INDEPENDENT PILOT · 4.21.7.0 INPUT STRUCTURE')+
+   '</span><h1>'+t('FarmDESIGN 养分与土壤','FarmDESIGN nutrients and soil')+'</h1><p>'+
+   t('肥料购入、土壤有机质和两条氮途径分开核算；不运行原程序，不接入面积优化。',
+    'Separate estimates for fertilizer purchases, soil organic matter and two nitrogen pathways; no original program or area search.')+
+   '</p><a class="np-method-link" href="../docs/FARMDESIGN_NUTRIENT_PILOT.md">'+t('方法、单位与适用范围','Methods, units and supported scope')+'</a></div></header>'+
+   '<section class="fd-panel" aria-labelledby="np-import-heading"><h2 id="np-import-heading" tabindex="-1">'+t('选择项目','Select a project')+'</h2><p>'+
+   t('只读取你选择的 NativeTables v1 JSON，不读取已保存的项目，也不上传。','Reads only the selected NativeTables v1 JSON. No access to saved projects or uploads.')+
+   '</p><div class="np-actions"><label class="fd-file">'+t('选择 JSON','Choose JSON')+'<input id="np-project" type="file" accept=".json,application/json"></label>'+
+   '<button type="button" id="np-demo" class="np-secondary">'+t('打开虚构示例','Load fabricated example')+'</button></div>'+
+   (doc?'<p class="np-note" data-imported data-origin="'+origin+'">'+(origin==='demo'?t('虚构示例。','Fabricated example.'):
+     t('本地导入：','Local import: ')+' '+esc(doc.tables.FRM[0].Name||doc.farmId))+'</p>':'')+(inputError?notice(inputError):'')+
+   '</section><div class="np-cards">'+names.map(form).join('')+'</div>';
+  if(focus)root.querySelector(focus)?.focus({preventScroll:true});
+ }
+ function result(r,kind){
+  return '<h3 tabindex="-1" id="nutrient-result-'+kind+'">'+tx(r.method)+'</h3><ul class="np-rows">'+r.rows.map(row=>'<li class="np-row" data-row="'+esc(row.id)+'">'+
+   '<h4>'+tx(row.label)+'</h4><div class="np-values">'+row.cells.map(c=>'<div data-state="'+c.state+'"><small>'+tx(c.label)+'</small>'+
+    (c.state==='finite'?'<span class="np-numeric">'+esc(c.value.toLocaleString(lang==='zh'?'zh-CN':'en-US',{maximumSignificantDigits:10}))+' '+esc(c.unit)+'</span>':
+    '<span class="np-missing">'+t('未核定','Unavailable')+'</span><small>'+tx(c.reason)+'</small>')+'</div>').join('')+'</div></li>').join('')+
+   '</ul><ul class="np-callout">'+r.notes.map(n=>'<li>'+tx(n)+'</li>').join('')+'</ul>';
+ }
+ function reset(){
+  doc=null;origin='';inputError='';claims=separate();reports=separate();
+ }
+ root.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  const l=button.dataset.lang;
+  if(langs.includes(l)){lang=l;render('[data-lang="'+l+'"]');return;}
+  if(button.id==='np-demo'){++seq;reset();doc=demoInput();origin='demo';render('#np-import-heading');}
+ });
+ function edit(el){
+  const kind=el.closest('[data-component]')?.dataset.component;
+  if(!names.includes(kind)||!el.name)return;
+  claims[kind]||=Object.create(null);
+  claims[kind][el.name]=el.type==='checkbox'?(el.checked?'confirmed':''):el.value;
+  reports[kind]=null;root.querySelector('[data-results="'+kind+'"]').replaceChildren();
+ }
+ root.addEventListener('input',e=>edit(e.target));
+ root.addEventListener('change',async e=>{
+  const el=e.target;
+  if(el.id!=='np-project'){edit(el);return;}
+  if(!el.files?.length)return;
+  const ticket=++seq,file=el.files[0];reset();render();
+  try{
+   if(file.size>8*1024**2)throw Error('size');
+   const parsed=parseDocument(await file.text());
+   if(ticket===seq){doc=parsed;origin='import';}
+  }catch(error){if(ticket===seq)inputError=error.message==='size'?'size':'read';}
+  if(ticket===seq)render('#np-import-heading');
+ });
+ root.addEventListener('submit',e=>{
+  const kind=e.target.dataset.component;
+  if(!names.includes(kind))return;
+  e.preventDefault();
+  const output=root.querySelector('[data-results="'+kind+'"]');
+  claims[kind]=Object.fromEntries(new FormData(e.target));
+  try{
+   const report=calculateComponent(kind,doc,claims[kind]);reports[kind]={report};
+   output.innerHTML=result(report,kind);output.querySelector('h3')?.focus();
+  }catch(error){reports[kind]={error:error.code||'scope'};output.innerHTML=notice(reports[kind].error);}
+ });
+ render();
+}

@@ -1,6 +1,6 @@
 {
-  "version": "0.4.5",
-  "name": "FarmDESIGN annual-accounting preview",
+  "version": "0.4.6",
+  "name": "FarmDESIGN nutrients and soil preview",
   "channel": "research-preview",
   "releasedOn": "2026-12-15",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Added independent annual labour and household finance for an explicitly supported single-household input structure.",
-    "Require input coverage, source currency and per-row cost units. Annual results stay outside the optimizer.",
-    "Keep the existing FarmDESIGN preview, original Windows route, FarmSTEPS, maps and browser records."
+    "Added an independent nutrient and soil pilot for declared 4.21.7.0 project inputs.",
+    "Separated purchased fertilizer, soil organic matter and two nitrogen pathways, with explicit units and unsupported states.",
+    "Preserved earlier accounting, area search, FarmSTEPS, Route B, maps and saved projects."
   ],
-  "engineDigest": "14431784b2cf83c26215bfd3d8c8ffa80978338b9a864796424cb52110f4c234",
+  "engineDigest": "a50f88ffdb66e3d6025a7e87596b0f0cc950a604d46d32846417dd0146c85ac9",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

@@ -1,0 +1,146 @@
+"""Use the real FarmDESIGN navigation; all pilot calculations use fabricated inputs."""
+import argparse,json,os,subprocess
+from pathlib import Path
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+CODE='import {input} from "./farmdesign-nutrients/demo.mjs";console.log(JSON.stringify(input()));'
+def sample():
+    return json.loads(subprocess.check_output(['node','--input-type=module','-e',CODE],cwd=ROOT))
+
+
+def verify_nutrient_pilot(browser,base,out,check):
+    out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    base=base.rstrip('/')+'/'
+    proof=[]
+    for width,lang,offline in [(1360,'en',False),(390,'both',True)]:
+        c=browser.new_context(viewport={'width':width,'height':920})
+        p=c.new_page();p.set_default_timeout(15000)
+        bad=[];errors=[];done=[]
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        def requests(req):
+            u=urlsplit(req.url)
+            if u.scheme in ('http','https') and (u.netloc!=urlsplit(base).netloc or req.method!='GET' or '/api/' in u.path):
+                bad.append(u.path)
+        c.on('request',requests)
+        c.add_init_script('localStorage.setItem("farmsystem-language-v1",'+json.dumps(lang)+');')
+        p.goto(base+'?fd=browser#farmdesign',wait_until='domcontentloaded')
+        workbench=p.locator('[data-browser-design]');workbench.wait_for()
+        snapshot=p.evaluate("localStorage.getItem('farmsystem-farmdesign-browser-v1')")
+        def test(msg,value):
+            check(f'FarmDESIGN nutrient pilot {width} {lang} {"offline" if offline else "online"}: {msg}',value)
+            done.append(msg)
+        if offline:
+            p.wait_for_function('navigator.serviceWorker.controller !== null')
+            test('0.4.6 shell cache contains pilot HTML, engine, demo and bridge before first visit',
+              p.evaluate('''async()=>{const keys=await caches.keys();
+                return keys.some(k=>k.endsWith('-v0.4.6'))&&
+                  (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js']
+                    .map(path=>caches.match('./farmdesign-nutrients/'+path)))).every(Boolean);
+              }'''))
+            c.set_offline(True)
+        assert snapshot is not None
+        link=workbench.locator('a[href*="farmdesign-nutrients/index.html"]')
+        link.focus();p.keyboard.press('Enter')
+        p.locator('#nutrient-pilot [data-section="soil"]').wait_for()
+        test('keyboard link opens the same-site nutrient page with its selected language',
+             '/farmdesign-nutrients/index.html' in p.url and f'lang={lang}' in p.url and p.locator(f'[data-lang="{lang}"]').get_attribute('aria-pressed')=='true')
+        test('explicit return link targets FarmDESIGN and no existing document is loaded',
+             p.locator('#np-return').get_attribute('href').endswith('#farmdesign') and not p.locator('[data-imported],[data-row]').count())
+
+        def field(scope,key):return p.locator('[data-component="'+scope+'"] [name="'+key+'"]')
+        def row(id):return p.locator('[data-row="'+id+'"]')
+        def submit(scope,ready=True):
+            p.locator('[data-component="'+scope+'"] button[type=submit]').click()
+            if ready:p.locator('[data-results="'+scope+'"] [data-row]').first.wait_for()
+        def load(d):
+            p.locator('#np-project').set_input_files({'name':'fabricated-nutrients.json','mimeType':'application/json','buffer':json.dumps(d).encode()})
+            p.locator('[data-imported][data-origin="import"]').wait_for()
+        def purchase_fields(include_last=True):
+            field('imports','purchases').check();field('imports','row-0').check()
+            if include_last:field('imports','row-1').check()
+
+        p.locator('#np-demo').focus();p.keyboard.press('Enter')
+        test('fabricated example is opt-in and does not calculate by default',
+             p.locator('[data-origin="demo"]').is_visible() and not p.locator('[data-row]').count())
+        purchase_fields(False);submit('imports',False)
+        test('unconfirmed individual record is not computed',not row('import-N').count())
+        field('imports','row-1').check();submit('imports')
+        test('explicit displayed purchase weights and annual N, with no assumed area',
+             '120 kg product/year' in row('purchase-1').inner_text() and '80 kg product/year' in row('purchase-2').inner_text()
+             and '7 kg N/year' in row('import-N').inner_text() and row('import-N').locator('[data-state="unavailable"]').count()==1)
+        field('imports','area').fill('3')
+        test('changing a claim immediately invalidates the old result',not row('import-N').count())
+        submit('imports')
+        test('area mismatch retains annual result and does not show a per-hectare number',
+             '7 kg N/year' in row('import-N').inner_text() and 'differs' in row('import-N').inner_text())
+        field('imports','area').fill('2.5');submit('imports')
+        test('confirmed whole-farm area yields 2.8 kg N/ha/year and focuses the result heading',
+             '2.8 kg N/ha/year' in row('import-N').inner_text() and p.evaluate("document.activeElement.id")== 'nutrient-result-imports')
+        alt='zh' if lang!='zh' else 'en'
+        p.locator('[data-lang="'+alt+'"]').click()
+        test('language changes preserve current typed and confirmed values and the actual calculation',
+             field('imports','area').input_value()=='2.5' and field('imports','row-1').is_checked()
+             and '2.8 kg N/ha/year' in row('import-N').inner_text())
+        p.locator('[data-lang="'+lang+'"]').click()
+        field('soil','cover').check();field('soil','area').fill('2.5');field('soil','n').check();submit('soil')
+        test('gross N can appear while unverified soil and N2O are withheld',
+             '60 kg N/year' in row('FixationN').inner_text() and '15 kg N/year' in row('DepositionN').inner_text()
+             and row('DepositionN2O').locator('[data-state="unavailable"]').count()==2
+             and row('CropResidues').locator('[data-state="unavailable"]').count()==2)
+        field('soil','om').check();field('soil','ef').check();submit('soil')
+        test('400/2000 OM and 3.3/1.1 N2O appear, with 341 in historical CO2eq',
+             '400 kg OM/year' in row('CropResidues').inner_text() and '2,000 kg OM/year' in row('SomBreakdown').inner_text()
+             and '3.3 kg N₂O/year' in row('FixationN2O').inner_text() and '1.1 kg N₂O/year' in row('DepositionN2O').inner_text()
+             and '341 kg CO₂eq/year' in row('DepositionCO2eq').inner_text())
+        test('deposition is shown once and is not added to any old subtotal',
+             row('DepositionN2O').count()==1 and not p.locator('[data-row*=Subtotal],[data-row*=TotalEmission]').count()
+             and 'already in' in p.locator('[data-results="soil"]').inner_text())
+        test('existing import result remains distinct from soil output',row('purchase-1').count()==1)
+        test('no page or value-list horizontal overflow',
+             p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+             and p.locator('.np-values').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
+        p.locator('#nutrient-pilot').screenshot(path=str(out/f'farmdesign-nutrient-{width}-{lang}.png'),animations='disabled')
+        d=sample();d['tables']['FRT'][0]['DMContent']=0;d['tables']['FRT'][0]['Name']='<img id="invalid-farmdesign-name">'
+        load(d)
+        test('new input clears results, area and old unit assumptions',
+             not p.locator('[data-row]').count() and field('imports','area').input_value()==''
+             and not field('imports','row-1').is_checked())
+        purchase_fields();submit('imports')
+        test('positive raw mass and unavailable composition are separate; imported names are escaped',
+             '120 kg product/year' in row('purchase-1').inner_text() and row('import-N').locator('[data-state="unavailable"]').count()==2
+             and not p.locator('#invalid-farmdesign-name').count())
+        d=sample();d['provenance']['version']='4.21.5.0';load(d)
+        test('historical 4.21.5.0 input cannot enter this pilot but has the original workbench',
+             p.locator('[data-issue="version"]').count()==2 and not p.locator('[data-row]').count())
+        p.locator('#np-project').set_input_files({'name':'malformed.json','mimeType':'application/json','buffer':b'{not json'})
+        p.locator('[data-issue="read"]').wait_for()
+        test('invalid input cannot leave stale values',not p.locator('[data-row],[data-imported]').count())
+        test('pilot never touches workbench local project storage',
+             p.evaluate("localStorage.getItem('farmsystem-farmdesign-browser-v1')")==snapshot)
+        p.locator('#np-return').focus();p.keyboard.press('Enter')
+        workbench.wait_for()
+        test('keyboard return restores FarmDESIGN and the original local saved input',
+             p.url.endswith('#farmdesign') and p.evaluate("localStorage.getItem('farmsystem-farmdesign-browser-v1')")==snapshot)
+        test('no external/API/upload requests or uncaught exceptions',not bad and not errors)
+        proof.append({'width':width,'language':lang,'offlineBeforeNavigation':offline,'passed':len(done),'checks':done,
+                      'externalOrApiRequests':len(bad),'pageErrors':len(errors)})
+        c.close()
+    report={'browser':browser.version,'passed':sum(r['passed'] for r in proof),'variants':proof,'originalProgramExecuted':False}
+    (out/'farmdesign-nutrient-browser.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+    return report
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('--url',required=True);p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args();passed=[]
+    def check(name,value):
+        assert value,name
+        passed.append(name)
+    with sync_playwright() as tool:
+        browser=tool.chromium.launch(headless=True,executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'))
+        r=verify_nutrient_pilot(browser,a.url,a.output,check)
+        browser.close()
+    print(json.dumps({k:v for k,v in r.items() if k!='variants'},ensure_ascii=False))

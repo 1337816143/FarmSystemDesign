@@ -1,0 +1,27 @@
+:root{font-family:system-ui,"Microsoft YaHei",sans-serif;color:#203d35;background:#f2f6ef}
+*{box-sizing:border-box}body{margin:0}.nutrient-draft{max-width:1280px;margin:auto;padding:26px clamp(13px,5vw,56px) 42px}
+.np-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin:0 0 20px}.np-header h1{font-size:clamp(27px,4.7vw,47px);line-height:1.08;margin:8px 0}
+.np-kicker{letter-spacing:.06em;font-size:.79rem;font-weight:700;color:#745121}.np-header p,.np-scope{max-width:750px;line-height:1.6;color:#455d51}
+.np-languages{display:flex;flex-shrink:0;gap:6px}.np-languages button,.np-action{background:white;border:1px solid #cfdbce;border-radius:6px;padding:8px 11px;color:inherit}
+.np-languages [aria-pressed=true],.np-action{background:#23634c;color:#fff;border-color:#23634c}
+.nutrient-draft .fd-file{display:inline-flex;min-height:34px;align-items:center;margin:4px 0 8px}
+.np-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.np-cards .fd-panel{margin:0}
+.np-form{padding:12px;margin:10px 0;border:1px solid #dbe5de;border-radius:7px}
+.np-form label{display:flex;align-items:flex-start;gap:7px;font-size:.86rem;line-height:1.55;margin:8px 0}
+.np-form input[type=checkbox]{width:1rem;height:1rem;flex:0 0 1rem;padding:0;margin-top:.2rem;accent-color:#23634c}
+.np-form label.np-number{display:grid}.np-form input[type=number]{max-width:15rem}
+.np-results h3{font-size:1rem}.np-rows{display:grid;gap:8px;padding:0}
+.np-row{list-style:none;border:1px solid #dbe5de;border-radius:8px;padding:9px}
+.np-row h4{margin:0;font-size:.91rem;overflow-wrap:anywhere}.np-row p{margin:.2rem 0 .55rem}
+.np-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:5px 10px}
+.np-values small,.np-note{display:block;color:#567061;font-size:.74rem;line-height:1.5;overflow-wrap:anywhere}
+.np-numeric{font-weight:700;font-size:.84rem;color:#23634c}.np-missing{color:#835620;font-size:.81rem}.np-callout{font-size:.84rem;color:#755323}
+@media(max-width:760px){.np-header{display:block}.np-cards{grid-template-columns:minmax(0,1fr)}}
+.np-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid #dbe5de;padding-bottom:10px;margin-bottom:14px}
+.np-top a,.np-method-link{color:#23634c;text-underline-offset:.18em}
+.np-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.np-actions button,.np-actions .fd-file{margin:0}
+.np-secondary{color:#23634c;background:#f1f6f0;border:1px solid #c6dacb;padding:8px 11px;border-radius:6px}
+.np-form fieldset{border:0;margin:0;padding:0;min-inline-size:0}
+.np-form legend{font-size:.86rem;font-weight:650}
+.np-results h3:focus{outline:2px solid #7a9e80;outline-offset:3px}

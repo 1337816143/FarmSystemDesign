@@ -1,0 +1,137 @@
+import {evaluateFertilizerImports} from './engines/fertilizer-imports.js';
+import {evaluateSoilOMComponents,evaluateNitrogenEmissions} from './engines/soil-components.js';
+const yes=(claims,k)=>claims[k]==='confirmed';
+const fault=code=>Object.assign(new Error(code),{code});
+const keyOK=d=>d.schema==='FarmSystemDesign.FarmDESIGN.NativeTables'&&d.schemaVersion===1&&d.provenance?.version==='4.21.7.0'&&Number.isSafeInteger(d.farmId)&&d.farmId>0;
+const checkbox=(key,zh,en,required=false)=>({key,label:[zh,en],required});
+const areaField=(required)=>({key:'area',number:true,required,label:['独立确认的同年全场面积（ha）','Independently confirmed same-year farm area (ha)']});
+const annual=['全场每年','Whole farm per year'],intensity=['每公顷每年','Per hectare per year'];
+export const componentLabels={
+  imports:['肥料购入及养分输入','Fertilizer purchases and nutrient inputs'],
+  soil:['土壤与氮分项','Soil and nitrogen components']
+};
+const definitions={
+  ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
+  N:['氮','N','kg N/year'],P:['磷元素','Elemental P','kg P/year'],K:['钾元素','Elemental K','kg K/year'],
+  OM:['有机质','Organic matter','kg OM/year']
+};
+const soilNames={
+  CropResidues:['根茬有效有机质输入','Root and stubble effective OM input'],
+  SomBreakdown:['原土有机质降解量','Existing soil OM decomposition'],
+  FixationN:['共生固氮量','Gross symbiotic N fixation'],
+  FixationNetN:['扣除该途径排放的固氮量','Fixed N after this emission path'],
+  FixationN2O:['共生固氮途径 N₂O','N₂O from symbiotic fixation'],
+  FixationCO2eq:['共生固氮途径历史 CO₂ 当量','Historical CO₂e from fixation'],
+  DepositionN:['外源大气氮沉降量','Gross atmospheric N deposition'],
+  DepositionNetN:['扣除该途径排放的沉降氮','Deposited N after this emission path'],
+  DepositionN2O:['氮沉降途径 N₂O','N₂O from atmospheric deposition'],
+  DepositionCO2eq:['氮沉降途径历史 CO₂ 当量','Historical CO₂e from deposition']
+};
+const reasons={
+ 'missing-or-invalid-FRT':['缺少有效 FRT 表。','There is no valid FRT table.'],
+ 'no-records':['FRT 为空表；未记载并非实测零。','No FRT records; not observed zero.'],
+ 'invalid-or-unknown-area':['全场面积未核准。','Whole-farm area not verified.'],
+ 'invalid-farm-or-area-ledger':['轮作面积台账缺失或无效。','Invalid or incomplete area ledger.'],
+ 'whole-farm-area-mismatch':['填报面积与轮作台账不一致。','Declared area differs from the rotation ledger.'],
+ 'zero-DM':['有正购入量但干物率填零，成分待核。','Positive purchase with zero DM; composition unresolved.'],
+ 'OM-unconfirmed':['尚未确认土壤及根茬指标的单位和口径。','Soil and effective OM units unconfirmed.'],
+ 'N-unconfirmed':['固氮或沉降的氮输入单位未确认。','Fixation or deposition N input units unconfirmed.'],
+ 'EF-unconfirmed':['尚未确认因子是总氮排为 N₂O–N 的比例。','Factor not confirmed as a fraction of gross N emitted as N₂O–N.'],
+ 'invalid-texture-wet-period-or-temperature':['湿润期均温、天数或质地因子缺失或无效。','Missing or invalid moist-period temperature, days or texture factor.'],
+ 'invalid-depth-density-or-active-OM':['土层厚度、容重或活性有机质缺失或无效。','Missing or invalid depth, density or active organic matter.'],
+ 'invalid-crop-EOM':['作物有效有机质输入缺失或无效。','Missing or invalid crop effective OM.'],
+ 'invalid-degradation-rate':['土壤降解率缺失或无效。','Missing or invalid soil OM degradation rate.']
+};
+function reason(code){
+ if(Object.hasOwn(reasons,code))return reasons[code];
+ if(/^missing-or-invalid-(Fixation|Deposition)-(N|EF)$/.test(code||''))return ['氮输入或排放因子缺失或无效。','Missing or invalid N input or emission factor.'];
+ return ['分项输入缺失、无效或超出范围。','Component input is missing, invalid or out of range.'];
+}
+export function specification(section,d){
+ if(!keyOK(d))return {blocked:'version'};
+ if(section==='imports'){
+  const frt=Array.isArray(d.tables.FRT)?d.tables.FRT:[];
+  if(frt.length>250)return {blocked:'row-limit'};
+  return {fields:[
+   checkbox('purchases','我核实是本年度购入台账，不是逐田块施用。','I checked the year’s purchase ledger, not field application.',true),
+   ...frt.map((r,i)=>checkbox('row-'+i,'记录 #'+r.FrtID+'：实物 kg/年，干物率为百分数，N/P/K/有机质为干基百分数，P/K 按元素。',
+    'Record #'+r.FrtID+': product kg/year, DM as mass percent, N/P/K/OM percentages of dry matter, elemental P and K.',true)),areaField(false)
+  ]};
+ }
+ if(section!=='soil')return {blocked:'scope'};
+ return {fields:[
+  checkbox('cover','轮作台账覆盖全场，包括无产品记录的占地。','The ledger covers the whole farm, including areas without products.',true),areaField(true),
+  checkbox('om','根茬有效有机质为 kg OM/ha/年，湿润期均温 °C，土层深度 m、容重 kg/m³，土壤组成和降解率为百分数。',
+   'I checked EOM in kg OM/ha/year, mean moist-period temperature in °C, depth in m, bulk density in kg/m³, and percent composition and decay.'),
+  checkbox('n','共生固氮和大气沉降单位均为 kg N/ha/年。','Fixation and deposition are in kg N/ha/year.'),
+  checkbox('ef','因子是总氮排为 N₂O–N 的比例 0–1，不是百分数或 kg N₂O/kg N。',
+   'The factors are 0–1 fractions of gross N emitted as N₂O–N, not percentages or kg N₂O/kg N.')
+ ]};
+}
+const cell=(label,n,unit,issue)=>Number.isFinite(n)?{label,value:n,unit,state:'finite'}:
+ {label,value:null,unit,state:'unavailable',reason:reason(issue)};
+function metricMap(r,scope,name,keys){
+ if(r.native!==false||r.scope!==scope||r.metrics.length!==keys.length*2)throw fault('scope');
+ const m=new Map(r.metrics.map(x=>[x.key,x]));
+ if(m.size!==keys.length*2)throw fault('scope');
+ for(const k of keys.flatMap(k=>[k,k+'PerHa'])){
+  const x=m.get(name+'.'+k);
+  if(!x||typeof x.unit!=='string'||(x.status==='finite'?!Number.isFinite(x.value):x.status!=='unavailable'||x.value!==null||!x.reason))throw fault('scope');
+ }
+ return m;
+}
+function metricCells(map,name,key,block1,block2=block1){
+ return [annual,intensity].map((label,i)=>{
+  const row=map.get(name+'.'+key+(i?'PerHa':'')),issue=i?block2:block1;
+  return cell(label,issue?null:row.value,row.unit,issue||row.reason);
+ });
+}
+function imports(d,claims,a){
+ const ledger=a===null?null:evaluateSoilOMComponents({...d,tables:{...d.tables,ENV:[]}},a);
+ const r=evaluateFertilizerImports(d,ledger?.areaHa??null),name='FertilizerImports',keys=Object.keys(definitions);
+ const map=metricMap(r,'annual-gross-FRT-imports-only',name,keys);
+ const f=new Map((Array.isArray(d.tables.FRT)?d.tables.FRT:[]).map(v=>[v.FrtID,v]));
+ const zero=new Set(r.zeroDryMatterIds);
+ const rows=(r.modules[name].ByFertilizer||[]).map(x=>({id:'purchase-'+x.FrtID,
+  label:[(f.get(x.FrtID)?.Name||'肥料')+' #'+x.FrtID,(f.get(x.FrtID)?.Name||'Fertilizer')+' #'+x.FrtID],
+  cells:keys.map(k=>{const stop=zero.has(x.FrtID)&&k!=='ImportedKg';return cell(definitions[k].slice(0,2),stop?null:x[k],definitions[k][2],stop?'zero-DM':'missing');})}));
+ for(const k of keys){
+  const incomplete=zero.size&&k!=='ImportedKg'?'zero-DM':null;
+  const areaIssue=a!==null&&ledger?.areaHa===null?ledger.metrics[0]?.reason:undefined;
+  rows.push({id:'import-'+k,label:definitions[k].slice(0,2),cells:metricCells(map,name,k,incomplete,incomplete||areaIssue)});
+ }
+ return {method:['FRT 独立折干算法 '+r.engineVersion,'Independent FRT dry matter method '+r.engineVersion],
+  rows,notes:[['不等于田块施用；未扣储存或施用损失，不推算排放。','Purchases are not field application; no loss or emissions are inferred.'],
+   ...(r.inputStatus==='no-records'?[reason('no-records')]:[]),...(zero.size?[reason('zero-DM')]:[])]};
+}
+function soil(d,claims,a){
+ if(a===null)throw fault('area');
+ const omReady=yes(claims,'om'),nReady=yes(claims,'n'),efReady=yes(claims,'ef');
+ const om=evaluateSoilOMComponents(omReady?d:{...d,tables:{...d.tables,ENV:[]}},a);
+ const ns=nReady&&efReady?d:structuredClone(d);
+ if(!nReady){for(const row of ns.tables.CRP||[])row.NFixation=null;if(ns.tables.ENV?.[0])ns.tables.ENV[0].NDeposition=null;}
+ if(!efReady&&ns.tables.FRM?.[0]){ns.tables.FRM[0].Fixation_N2O_EF=null;ns.tables.FRM[0].Deposition_N2O_EF=null;}
+ const n=evaluateNitrogenEmissions(ns,a);
+ const omKeys=['CropResidues','SomBreakdown'],nKeys=Object.keys(soilNames).filter(k=>!omKeys.includes(k));
+ const o=metricMap(om,'root-stubble-EOM-and-existing-SOM-decay-only','SoilOMComponents',omKeys);
+ const m=metricMap(n,'symbiotic-fixation-and-deposition-only','NitrogenEmissions',nKeys);
+ const rows=omKeys.map(k=>({id:k,label:soilNames[k],cells:metricCells(o,'SoilOMComponents',k,omReady?null:'OM-unconfirmed')}));
+ for(const k of nKeys){
+  const gross=k==='FixationN'||k==='DepositionN';
+  rows.push({id:k,label:soilNames[k],cells:metricCells(m,'NitrogenEmissions',k,!nReady?'N-unconfirmed':!gross&&!efReady?'EF-unconfirmed':null)});
+ }
+ return {method:['土壤和氮途径独立算法 '+om.engineVersion+'，历史 CO₂ 当量系数 310。',
+  'Independent soil and nitrogen components '+om.engineVersion+', historical N₂O GWP 310.'],
+  rows,notes:[['原六源小计已经含沉降；本页不加总、不报告全场总排放。',
+   'Deposition is already in the earlier six-source subtotal. No subtotal or whole-farm total is calculated here.'],
+   ['有机质输入和损失分列，不推断净收支、实际淋失或田块施用。',
+    'Organic matter input and loss are separate. No net balance, measured leaching or application is inferred.']]};
+}
+export function calculateComponent(section,d,claims={}){
+ const spec=specification(section,d);
+ if(spec.blocked)throw fault(spec.blocked);
+ if(spec.fields.some(f=>f.required&&(f.number?!claims[f.key]:!yes(claims,f.key))))throw fault('confirmation');
+ const entered=typeof claims.area==='string'&&claims.area.trim()?Number(claims.area):NaN;
+ const a=Number.isFinite(entered)&&entered>0?entered:null;
+ return section==='imports'?imports(d,claims,a):soil(d,claims,a);
+}
