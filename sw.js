@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.8';
+const VERSION='0.4.9';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -14,6 +14,7 @@ SHELL.push('./offline.html','./src/offline-ui.js','./src/offline-bundle.js','./s
 SHELL.push('./src/farmdesign/browser-workbench.js','./src/farmdesign/case-catalog.js','./src/farmdesign/browser-state.js','./src/farmdesign/browser-panels.js','./src/farmdesign/native-land-review.js','./src/farmdesign/browser-search.worker.js','./src/farmdesign/accounting.js','./src/farmdesign/browser-optimizer.js','./src/farmdesign/input-panel.js');
 SHELL.push('./src/farmdesign/study-preview.js','./src/farmdesign/study-preview-panel.js','./src/farmdesign/household-study.js','./src/farmdesign/crop-digestion.js','./src/farmdesign/emissions-components.js','./docs/FARMDESIGN_HOUSEHOLD_STUDY.md','./docs/FARMDESIGN_CROP_DIGESTION.md','./docs/FARMDESIGN_EMISSIONS_COMPONENTS.md');
 SHELL.push('./src/farmdesign/study-optional-panel.js','./src/farmdesign/soil-balances.js','./src/farmdesign/feed-study.js','./docs/FARMDESIGN_SOIL_STUDY.md','./docs/FARMDESIGN_FEED_STUDY.md');
+SHELL.push('./src/farmdesign/annual-herd-contract.js','./src/farmdesign/annual-herd-panel.js','./docs/FARMDESIGN_ANNUAL_HERD_LABOUR.md');
 SHELL.push('./src/farmdesign/annual-structure.js','./src/farmdesign/annual-structure-panel.js','./docs/FARMDESIGN_ANNUAL_STRUCTURE.md');
 SHELL.push('./farmdesign-nutrients/index.html','./farmdesign-nutrients/preview.css','./farmdesign-nutrients/preview.js','./farmdesign-nutrients/bridge.js','./farmdesign-nutrients/demo.mjs','./farmdesign-nutrients/engines/fertilizer-imports.js','./farmdesign-nutrients/engines/soil-components.js','./farmdesign-nutrients/engines/bedding-to-manure.js','./farmdesign-nutrients/engines/crop-product-flows.js','./docs/FARMDESIGN_NUTRIENT_PILOT.md');
 SHELL.push('./src/farmdesign/release-evidence.js','./docs/FARMDESIGN_BROWSER_RELEASE.md');

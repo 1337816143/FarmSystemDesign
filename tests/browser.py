@@ -12,6 +12,7 @@ from offline_browser import verify_offline
 from route_a_np_browser import verify_route_a_np
 from farmsteps_browser import verify_farmsteps
 from farmdesign_annual_browser import verify_annual
+from farmdesign_annual_herd_browser import verify_annual_herd
 from farmdesign_nutrient_browser import verify_nutrient_pilot
 from farmdesign_case_catalog_browser import verify_case_catalog
 from workbench_browser import verify_workbench_shell
@@ -173,6 +174,7 @@ with sync_playwright() as p:
     check('reviewed A N/P browser input, frozen records and offline reopen',bool(np_checks) and all(item['passed'] for item in np_checks))
     verify_farmsteps(browser,args.url,out,check)
     verify_annual(browser,args.url,out,check)
+    verify_annual_herd(browser,args.url,check)
     verify_nutrient_pilot(browser,args.url,out,check)
     verify_case_catalog(browser,args.url,out,check)
     verify_workbench_shell(browser,args.url,out,check)

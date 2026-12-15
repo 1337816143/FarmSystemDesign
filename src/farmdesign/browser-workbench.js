@@ -5,7 +5,8 @@ import {structuredKind,editEncoded,reorderModules} from './input-controls.js';
 import {inputPanel,ID_FIELDS,REF} from './input-panel.js';
 import {panels,searchIssue,names,readable} from './browser-panels.js';
 import {WEB_PREVIEW_RELEASE,ORIGINAL_REFERENCE_RELEASE} from './release-evidence.js';
-import {annualPanel,annualFeedback,annualDraft,annualDeclaration,emptyAnnual,refreshAnnualForm,runAnnualTrial} from './annual-structure-panel.js';
+import {emptyHerdAnnual,herdAnnualDeclaration,herdAnnualFeedback,herdAnnualPanel,refreshHerdAnnualForm,runHerdAnnualTrial} from './annual-herd-panel.js';
+import {annualEligibility,annualPanel,annualFeedback,annualDraft,annualDeclaration,emptyAnnual,refreshAnnualForm,runAnnualTrial} from './annual-structure-panel.js';
 import {studyPreviewPanel} from './study-preview-panel.js';
 import {publishedCases,renderCaseCatalog} from './case-catalog.js';
 import {runStudySections,runStudyHypothesis,exportStudyPreview,runOptionalStudy} from './study-preview.js';
@@ -27,6 +28,7 @@ export function mountBrowserDesign(root,lang='zh'){
   };
   let closed=false,worker=null;
   state.annual||=emptyAnnual();
+  state.annualHerd||=emptyHerdAnnual();
   const mutable=()=>!state.busy;
   const action=(key,text,style='',disabled=false)=>
     `<button type="button" data-fd-action="${key}" class="${style}" ${disabled?'disabled':''}>${text}</button>`;
@@ -48,7 +50,7 @@ export function mountBrowserDesign(root,lang='zh'){
       studyOptional:{soil:null,feed:null},studyRevision:(state.studyRevision||0)+1});
   }
   function dirty(){
-    clearSearch();clearStudy();state.annual=emptyAnnual();state.documentOrigin='edited';
+    clearSearch();clearStudy();state.annual=emptyAnnual();state.annualHerd=emptyHerdAnnual();state.documentOrigin='edited';
     state.error='';state.message='';state.result=null;state.rawDraft=null;state.settings=null;
     saveLocal();
   }
@@ -72,7 +74,7 @@ export function mountBrowserDesign(root,lang='zh'){
   function useDocument(doc,tab='overview',documentOrigin='unknown'){
     const next=clone(ensureDocument(doc)),result=recalculate(next);
     const settings=planSettings(next,result);
-    clearSearch();clearStudy();state.annual=emptyAnnual();
+    clearSearch();clearStudy();state.annual=emptyAnnual();state.annualHerd=emptyHerdAnnual();
     Object.assign(state,{document:next,documentOrigin,result,settings,table:'RCR',row:0,tab,rawDraft:null,caseImport:null,error:'',message:''});
     saveLocal();
   }
@@ -90,7 +92,8 @@ export function mountBrowserDesign(root,lang='zh'){
     }
     const panel=tab==='input'?inputPanel({state,t,action,lang,mutable,browser:true})
       :tab==='study'?studyPreviewPanel(state,lang,t,action)
-      :tab==='annual'?annualPanel(doc,state.annual,lang,t)
+      :tab==='annual'?(annualPanel(doc,state.annual,lang,t)+
+        (annualEligibility(doc)?'':herdAnnualPanel(doc,state.annualHerd,lang,t)))
       :tab==='cases'?renderCaseCatalog(state,t,action):panels(state,lang,t,action)[tab]();
     const blocked=busy?'disabled':'';
     const scroll=[...root.querySelectorAll('.bd-scroll,.fd-table-nav')].map(el=>[el.scrollLeft,el.scrollTop]);
@@ -275,6 +278,10 @@ export function mountBrowserDesign(root,lang='zh'){
       state.busy=false;render();
       dl('farmdesign-'+report.farmId+'-component-results.json',report);return;
     }
+    else if(key==='herd-annual-export'){
+      if(state.tab==='annual'&&state.annualHerd.run)dl('farmdesign-'+state.document.farmId+'-herd-labour.json',state.annualHerd.run);
+      return;
+    }
     else if(key==='annual-export'){
       if(state.tab==='annual'&&state.annual.run)dl('farmdesign-'+state.document.farmId+'-annual-results.json',state.annual.run);
       return;
@@ -302,7 +309,7 @@ export function mountBrowserDesign(root,lang='zh'){
   }
   async function change(e){
     const el=e.target,d=el.dataset;
-    if(state.busy||el.closest('[data-annual-form]'))return;
+    if(state.busy||el.closest('[data-annual-form],[data-herd-annual-form]'))return;
     state.error='';state.message='';
     if(el.id==='fd-case'){
       const input=publishedCases(state.catalog).find(c=>c.farmId===Number(el.value));
@@ -370,37 +377,41 @@ export function mountBrowserDesign(root,lang='zh'){
     render();
   }
   async function annualSubmit(e){
-    const form=e.target;
-    if(!form.matches('[data-annual-form]'))return;
+    const form=e.target,isHerd=form.matches('[data-herd-annual-form]');
+    if(!isHerd&&!form.matches('[data-annual-form]'))return;
     e.preventDefault();
-    const trial=state.annual;
+    const key=isHerd?'annualHerd':'annual',trial=state[key];
     if(closed||state.busy||trial.pending||state.tab!=='annual')return;
     const doc=state.document;
     trial.draft=annualDraft(form);trial.run=null;trial.issue='';trial.pending=true;
     render();
     try{
-      const declaration=annualDeclaration(doc,trial.draft);
-      const report=await runAnnualTrial(doc,declaration);
-      if(!closed&&state.annual===trial&&state.document===doc)trial.run=report;
+      const declaration=(isHerd?herdAnnualDeclaration:annualDeclaration)(doc,trial.draft);
+      const report=await (isHerd?runHerdAnnualTrial:runAnnualTrial)(doc,declaration);
+      if(!closed&&state[key]===trial&&state.document===doc)trial.run=report;
     }catch(error){
-      if(!closed&&state.annual===trial)trial.issue=error.code||'annual-load';
+      if(!closed&&state[key]===trial)trial.issue=error.code||(isHerd?'herd-annual-load':'annual-load');
     }finally{
-      if(!closed&&state.annual===trial){
+      if(!closed&&state[key]===trial){
         trial.pending=false;
         if(state.tab==='annual'){
-          render();root.querySelector('#bd-annual-results')?.focus({preventScroll:true});
+          render();root.querySelector(isHerd?'#bd-herd-annual-results':'#bd-annual-results')?.focus({preventScroll:true});
         }
       }
     }
   }
   function annualChange(e){
-    const form=e.target.closest('[data-annual-form]');
-    if(!form||state.busy||state.annual.pending)return;
-    refreshAnnualForm(form);
-    state.annual.draft=annualDraft(form);
-    const hadFeedback=state.annual.run||state.annual.issue;
-    state.annual.issue='';state.annual.run=null;
-    if(hadFeedback)root.querySelector('[data-annual-feedback]').innerHTML=annualFeedback(state.annual,lang,t);
+    const form=e.target.closest('[data-annual-form],[data-herd-annual-form]');
+    if(!form||state.busy)return;
+    const isHerd=form.matches('[data-herd-annual-form]');
+    const trial=isHerd?state.annualHerd:state.annual;
+    if(trial.pending)return;
+    (isHerd?refreshHerdAnnualForm:refreshAnnualForm)(form);
+    trial.draft=annualDraft(form);
+    const hadFeedback=trial.run||trial.issue;
+    trial.issue='';trial.run=null;
+    if(hadFeedback)root.querySelector(isHerd?'[data-herd-annual-feedback]':'[data-annual-feedback]').innerHTML=
+      isHerd?herdAnnualFeedback(trial,state.document,lang,t):annualFeedback(trial,lang,t);
   }
   root.addEventListener('click',e=>click(e).catch(fail),{signal});
   root.addEventListener('change',e=>{annualChange(e);change(e).catch(fail);},{signal});
@@ -432,7 +443,7 @@ export function mountBrowserDesign(root,lang='zh'){
   }
   function close(){
     closed=true;cancel();controller.abort();
-    state.annual.pending=false;
+    state.annual.pending=false;state.annualHerd.pending=false;
     if(state.document&&state.catalog)memory=state;
   }
   render();startup().catch(fail);

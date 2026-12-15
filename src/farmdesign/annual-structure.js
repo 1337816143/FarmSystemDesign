@@ -4,6 +4,7 @@
  * A valid envelope permits a model calculation, not an equivalence claim.
  */
 import {validateDocument} from './document.js';
+import {HERD_DECLARATION,HERD_ENGINE_VERSION,HERD_INDICATORS,HERD_PROFILE,HERD_SCOPE,HERD_UNITS} from './annual-herd-contract.js';
 export const ANNUAL_PROFILE='FarmSystemDesign/annual-accounting/4.21.7.0/structure-pilot-2';
 export const ANNUAL_DECLARATION='FarmSystemDesign.AnnualDeclaration.v1';
 const TABLE_KEYS = Object.freeze({FRM:'FrmID',ENV:'EnvID',ECN:'EcnID',ROT:'RotID',RCR:'RcrID',
@@ -59,7 +60,30 @@ function total(rows,f) {
   guard(Number.isFinite(x)&&Math.abs(x)<=Number.MAX_SAFE_INTEGER,'overflow');
   return x;
 }
-function setup(t,contract) {
+function resolveHerd(t,strict=false) {
+  const heads=new Map(t.ANM.map(a=>[a.AnmID,count(a,'AnmNumber')]));
+  const parents=new Set(t.ARR.map(r=>r.AnmID)), childToParent=new Map();
+  const byAnimal=new Map(t.ANM.map(r=>[r.AnmID,r]));
+  for(const a of t.ANM) {
+    const rate=num(a,'ReplacementRate',1);
+    if(rate>0&&a.AnmNumber>0) guard(parents.has(a.AnmID),'replacement-link');
+  }
+  for(const relation of t.ARR) {
+    const {AnmID:id,RepID:child}=relation;
+    guard(!childToParent.has(child)&&!parents.has(child),'complex-replacement');
+    const parent=byAnimal.get(id);
+    if(strict)zero(byAnimal.get(child),'ReplacementRate');
+    const amount=heads.get(id)*parent.ReplacementRate;
+    guard(parent.ReplacementRate>0&&amount>0,'empty-parent');
+    // Observed examples cover non-ties only. Do not infer tie-breaking rules.
+    guard(Math.abs(amount%1-.5)>Math.max(1e-10,Number.EPSILON*amount*8),'replacement-tie');
+    childToParent.set(child,id); heads.set(child,Math.round(amount));
+  }
+  const headTotal=total(heads.values(),q=>q);
+  if(headTotal===0)zero(t.ECN[0],'LabourHerdConstant');
+  return {heads,headTotal,childToParent};
+}
+function setup(t,contract,herd) {
   const eco=t.ECN[0],house=t.HHD[0],member=t.HMR[0];
   guard(t.HMR.length===1&&t.HHD.length===1&&member._Number===1,'household-size');
   zero(member,'OffFarmLaborInput');
@@ -75,33 +99,18 @@ function setup(t,contract) {
   for(const r of t.RCR) area.set(r.CrpID,area.get(r.CrpID)+num(r,'Area'));
   const ha=total(area.values(),a=>a);
   guard(ha>0,'farm-area');
-  const heads=new Map(t.ANM.map(a=>[a.AnmID,count(a,'AnmNumber')]));
-  const parents=new Set(t.ARR.map(r=>r.AnmID)), children=new Set();
-  const byAnimal=new Map(t.ANM.map(r=>[r.AnmID,r]));
-  for(const a of t.ANM) {
-    const rate=num(a,'ReplacementRate',1);
-    if(rate>0&&a.AnmNumber>0) guard(parents.has(a.AnmID),'replacement-link');
-  }
-  for(const relation of t.ARR) {
-    const {AnmID:id,RepID:child}=relation;
-    guard(!children.has(child)&&!parents.has(child),'complex-replacement');
-    const parent=byAnimal.get(id);
-    const amount=heads.get(id)*parent.ReplacementRate;
-    guard(parent.ReplacementRate>0&&amount>0,'empty-parent');
-    // Observed examples cover non-ties only. Do not infer tie-breaking rules.
-    guard(Math.abs(amount%1-.5)>Math.max(1e-10,Number.EPSILON*amount*8),'replacement-tie');
-    children.add(child); heads.set(child,Math.round(amount));
-  }
-  const headTotal=total(heads.values(),q=>q);
-  if(headTotal===0)zero(eco,'LabourHerdConstant');
+  const {heads,headTotal}=herd??resolveHerd(t);
   const crop=k=>total(t.CRP,r=>area.get(r.CrpID)*num(r,k));
-  const animals=k=>total(t.ANM,r=>heads.get(r.AnmID)*num(r,k));
+  const animals=k=>total(t.ANM,r=>{
+    const n=heads.get(r.AnmID);
+    return herd&&n===0?0:n*num(r,k);
+  });
   return {area,ha,heads,headTotal,eco,house,member,animals,crop};
 }
 
-function labour({eco,member,animals,crop},warnings,diag) {
+function labour({eco,member,animals,crop},warnings,diag,groupByKind=false) {
   const result={};
-  let hiredTotal=0;
+  let hiredTotal=0,signedTotal=0;
   for(const kind of ['Regular','Casual']) {
     const farm=kind==='Regular'?num(eco,'LabourFarmConstant'):0;
     const field=crop(kind+'Labour');
@@ -114,18 +123,20 @@ function labour({eco,member,animals,crop},warnings,diag) {
     const own=blank?0:num(member,input);
     if(blank) warnings.push('declared-blank-casual-input-as-zero');
     const required=farm+field+herd;
-    const balance=own-(required-hired);
+    const signed=required-hired;
+    const balance=own-signed;
+    if(groupByKind&&(signed<0||balance<0)&&!warnings.includes('signed-accounting-residual'))warnings.push('signed-accounting-residual');
     const parts={FarmLabour:farm,CropLabour:field,HerdLabour:herd,
       HiredLabor:hired,OwnLabour:own,Balance:balance};
     for(const [k,v] of Object.entries(parts)) diag['Labour.'+k+'.'+kind]=v;
     result[kind+'Required']=required;
     result[kind+'Surplus']=balance;
-    hiredTotal+=hired;
+    hiredTotal+=hired;signedTotal+=signed;
   }
   result.TotalRequired=result.RegularRequired+result.CasualRequired;
   result.HouseholdAvailable=diag['Labour.HouseholdAvailableWorkTime']=
     diag['Labour.OwnLabour.Regular']+diag['Labour.OwnLabour.Casual'];
-  result.HouseholdFarmLabour=diag['Labour.HouseholdFarmLabor']=result.TotalRequired-hiredTotal;
+  result.HouseholdFarmLabour=diag['Labour.HouseholdFarmLabor']=groupByKind?signedTotal:result.TotalRequired-hiredTotal;
   result.HouseholdOffFarmLabour=diag['Labour.HouseholdOffFarmLabor']=member.OffFarmLaborInput;
   result.HouseholdLeisureTime=diag['Labour.HouseholdLeisureTime']=
     result.HouseholdAvailable-result.HouseholdFarmLabour-result.HouseholdOffFarmLabour;
@@ -345,4 +356,36 @@ export function evaluateAnnualStructure(document,declaration) {
   const d=structuredClone(document),contract=structuredClone(declaration);
   shape(d,contract);
   return apply(d.tables,d.farmId,contract);
+}
+
+
+/** Annual livestock and labour only; does not expose a finance or optimizer result. */
+export function evaluateAnnualHerdLabour(document,declaration) {
+  const d=structuredClone(document),claim=structuredClone(declaration);
+  guard(plain(claim)&&claim.schema===HERD_DECLARATION&&claim.scope===HERD_SCOPE&&
+    claim.coverage==='complete-annual-document','coverage-unconfirmed');
+  guard(plain(claim.units)&&Object.keys(claim.units).length===Object.keys(HERD_UNITS).length&&
+    Object.entries(HERD_UNITS).every(([k,v])=>Object.hasOwn(claim.units,k)&&claim.units[k]===v),'herd-units-unconfirmed');
+  const contract={...claim,schema:ANNUAL_DECLARATION};
+  shape(d,contract);
+  const t=d.tables,herd=resolveHerd(t,true),state=setup(t,contract,herd);
+  const diagnostics={},warnings=['annual-only','structurally-supported-not-native'];
+  const work=labour(state,warnings,diagnostics,true);
+  for(const v of Object.values(work))
+    guard(Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER,'herd-labour-overflow');
+  diagnostics['Herd.LiveWeight']=state.animals('Weight');
+  diagnostics['Herd.LivestockUnits']=state.animals('LivestockUnits');
+  const metrics=HERD_INDICATORS.map(([key,labelZh,labelEn,unit])=>{
+    const value=diagnostics[key];
+    guard(Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER,'herd-labour-overflow');
+    return {key,labelZh,labelEn,unit,value,source:HERD_PROFILE,status:'finite'};
+  });
+  const cohorts=t.ANM.map(row=>({animalId:row.AnmID,parentId:herd.childToParent.get(row.AnmID)??null,
+    recordedHeads:row.AnmNumber,modeledHeads:herd.heads.get(row.AnmID)}));
+  if(cohorts.some(r=>r.recordedHeads!==r.modeledHeads))warnings.push('modeled-replacement-counts');
+  if(diagnostics['Labour.HouseholdLeisureTime']<0&&!warnings.includes('signed-accounting-residual'))
+    warnings.push('signed-accounting-residual');
+  return {engine:'FarmSystemDesign annual herd and labour',engineVersion:HERD_ENGINE_VERSION,
+    profile:HERD_PROFILE,native:false,nativeParity:false,nativeValidation:'not-established-by-evaluator',
+    searchEligible:false,verifiedForEdits:false,farmId:d.farmId,metrics,cohorts,warnings};
 }
