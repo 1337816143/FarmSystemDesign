@@ -26,10 +26,18 @@ The `Cases and sources` tab gives eight case entries: two bundled published stud
 |范围|检查项次|有可比数值|双精度逐位相同|浮点舍入差异|暂无网页结果|
 |---|---:|---:|---:|---:|---:|
 |本次发布的年度基础核算（6 × 34）|204|115|97|18|89|
-|未发布的面积及频次核验（面积 14、频次 10）|24|24|19|5|0|
+|独立面积及频次核验（面积 14、频次 10；v0.4.8 起在核算页显示）|24|24|19|5|0|
 |合并|228|139|116|23|89|
 
 绝对允许差为 1e−8 加参照值绝对值乘 1e−12；可比的数值均符合。18 个上线核算差异分别为 16 个差 1 个最低有效位间隔（ULP）、2 个差 2 ULP；另外 5 个均差 1 ULP。更改求和次序或分组能复现这些差异。原版指标通过同一键、经单位检查的聚合或名称映射进行比较；少数测试仅证明这次输入下得到的零值能对照，不证明非零算法。检查项次不等同功能数或覆盖百分比，未进行原版完整优化等价验证。
+
+## 原项目土地约束检查（v0.4.8）
+
+「核算」页另列原项目启用的目标与约束，只计算能明确绑定的两类土地约束：全场或指定轮作的面积之和（ha），以及指定作物组在指定轮作内所占面积比例（0–1）。不把全场面积代替轮作面积，不把组内频次当作逐年出现次数。名称歧义、缺失或分母为零时不出数。按当前输入比较原上下限，其余指标仍标为未核定；不改变面积搜索，也不据此判定整场可行。
+
+六个已归档的 4.21.7.0 案例中启用且可比的 14 项面积、10 项作物组占地比例全部符合容差，其中 19 项逐位相同，5 项仅有浮点舍入差异。它是上表独立列示的 24 个检查项，而不是新做的优化器输出对照。
+
+The accounting tab separately checks unambiguous source limits for farm or rotation area and crop-group shares within rotations. This is a current-input diagnostic, not an optimizer constraint or an assessment of the whole farm.
 
 ## 来源与操作
 
@@ -37,7 +45,7 @@ The `Cases and sources` tab gives eight case entries: two bundled published stud
 
 ## English summary
 
-The public page runs the independent JavaScript preview, not the original Windows program. It supports editable inputs, partial annual accounting, selected research calculations, and a search limited to area reallocations within one rotation. The current comparison target is the original **4.21.7.0**. The v0.4.4 base accounting was checked on six cases against the original program: 115 of 204 checks had comparable values (97 bit-identical and 18 differing by 1–2 floating-point steps); 89 had no browser result. A separate, not-released area/frequency candidate contributes 24 more checks. Together: 139 comparable, 116 bit-identical, 23 rounding-only, 89 unavailable. These are check instances, not a count of implemented functions. Original optimizer parity was not verified. No restricted inputs or outputs are included.
+The public page runs the independent JavaScript preview, not the original Windows program. It supports editable inputs, partial annual accounting, selected research calculations, and a search limited to area reallocations within one rotation. The current comparison target is the original **4.21.7.0**. The v0.4.4 base accounting was checked on six cases against the original program: 115 of 204 checks had comparable values (97 bit-identical and 18 differing by 1–2 floating-point steps); 89 had no browser result. A separate source land diagnostic contributes 24 more checks and is visible in accounting from v0.4.8. Together: 139 comparable, 116 bit-identical, 23 rounding-only, 89 unavailable. These are check instances, not a count of implemented functions. Original optimizer parity was not verified. No restricted inputs or outputs are included.
 
 The separate v0.4.5 annual profile is tested against fabricated inputs and hand calculations. It is not part of those six original-program checks and does not extend optimization coverage.
 

@@ -1,3 +1,5 @@
+import {evaluateCropProductFlows} from './engines/crop-product-flows.js';
+import {evaluateBeddingToManure, BEDDING_DECLARATION} from './engines/bedding-to-manure.js';
 import {evaluateFertilizerImports} from './engines/fertilizer-imports.js';
 import {evaluateSoilOMComponents,evaluateNitrogenEmissions} from './engines/soil-components.js';
 const yes=(claims,k)=>claims[k]==='confirmed';
@@ -8,13 +10,30 @@ const areaField=(required)=>({key:'area',number:true,required,label:['独立确�
 const annual=['全场每年','Whole farm per year'],intensity=['每公顷每年','Per hectare per year'];
 export const componentLabels={
   imports:['肥料购入及养分输入','Fertilizer purchases and nutrient inputs'],
-  soil:['土壤与氮分项','Soil and nitrogen components']
+  soil:['土壤与氮分项','Soil and nitrogen components'],
+  bedding:['作物垫料与饲喂前损耗','Crop bedding and pre-intake feed loss'],
+  products:['作物产品流向','Crop product flows']
 };
 const definitions={
   ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
   N:['氮','N','kg N/year'],P:['磷元素','Elemental P','kg P/year'],K:['钾元素','Elemental K','kg K/year'],
   OM:['有机质','Organic matter','kg OM/year']
 };
+const beddingNames={
+ DM:['干物质','Dry matter'],OM:['有机质','Organic matter'],C:['碳','Carbon'],
+ N:['氮','Nitrogen'],P:['磷','Phosphorus'],K:['钾','Potassium']
+};
+const beddingTables=['ROT','RCR','CRP','PRD'];
+const uses=['ToSoil','ToAnimals','ToBedding','ToHomeUse','ToBurning','ToFireWood','ToEnergyProduction'];
+function beddingLedger(d){
+ const {ROT,RCR,CRP,PRD}=d.tables;
+ if(![ROT,RCR,CRP,PRD].every(Array.isArray)||d.runtimeOptions?.networkMetrics!=='None')return null;
+ const positive=new Set(RCR.filter(r=>r.Area>0).map(r=>r.CrpID)), productCrops=new Set(PRD.map(p=>p.CrpID));
+ return {schema:BEDDING_DECLARATION,coverage:'complete-crop-product-ledger',
+  tableCounts:Object.fromEntries(beddingTables.map(k=>[k,d.tables[k].length])),
+  nonProductActivityIds:CRP.filter(r=>positive.has(r.CrpID)&&!productCrops.has(r.CrpID)).map(r=>r.CrpID),
+  unallocatedFullSelfSupplyProductIds:PRD.filter(p=>p.FullSelfSupply===true&&uses.every(k=>p[k]===0)).map(p=>p.PrdID)};
+}
 const soilNames={
   CropResidues:['根茬有效有机质输入','Root and stubble effective OM input'],
   SomBreakdown:['原土有机质降解量','Existing soil OM decomposition'],
@@ -56,6 +75,20 @@ export function specification(section,d){
    checkbox('purchases','我核实是本年度购入台账，不是逐田块施用。','I checked the year’s purchase ledger, not field application.',true),
    ...frt.map((r,i)=>checkbox('row-'+i,'记录 #'+r.FrtID+'：实物 kg/年，干物率为百分数，N/P/K/有机质为干基百分数，P/K 按元素。',
     'Record #'+r.FrtID+': product kg/year, DM as mass percent, N/P/K/OM percentages of dry matter, elemental P and K.',true)),areaField(false)
+  ]};
+ }
+ if(section==='bedding'||section==='products'){
+  const a=beddingLedger(d);
+  if(!a)return {blocked:'bedding-input'};
+  const counts=beddingTables.map(k=>k+' '+a.tableCounts[k]).join(' · ');
+  const non=a.nonProductActivityIds,free=a.unallocatedFullSelfSupplyProductIds;
+  if(non.length+free.length>250)return {blocked:'bedding-row-limit'};
+  return {fields:[
+   checkbox('bedding-ledger','确认这四张表涵盖同一年、同一农场的完整台账：'+counts+'。','Confirm these complete ledgers cover the same farm and year: '+counts+'.',true),
+   checkbox('bedding-units','核对面积为公顷、鲜产量为千克/公顷/年、普通用途分配为千克干物质/年、完全自给用途按相对权重，干物率按鲜重百分数；灰分及元素 N/P/K 按干重百分数；饲喂前损耗是投入饲料干物质的百分数。','Confirm hectares, kg fresh yield/ha/year, ordinary allocations in kg DM/year, full self-supply allocations as relative weights, DM as a percentage of fresh mass, ash and elemental N/P/K as percentages of dry mass, and feed loss as a percentage of offered feed dry matter.',true),
+   ...non.map(id=>checkbox('bedding-crop-'+id,'确认作物 #'+id+' 占地但无产品。','Confirm crop #'+id+' occupies land but has no product.',true)),
+   ...free.map(id=>checkbox('bedding-product-'+id,'确认产品 #'+id+' 完全自给，但未分配到任何用途。','Confirm full self-supply product #'+id+' has no assigned use.',true)),
+   areaField(true)
   ]};
  }
  if(section!=='soil')return {blocked:'scope'};
@@ -127,11 +160,50 @@ function soil(d,claims,a){
    ['有机质输入和损失分列，不推断净收支、实际淋失或田块施用。',
     'Organic matter input and loss are separate. No net balance, measured leaching or application is inferred.']]};
 }
+function bedding(d,a){
+ if(a===null)throw fault('area');
+ let r;
+ try{r=evaluateBeddingToManure(d,beddingLedger(d));}
+ catch{throw fault('bedding-input');}
+ if(Math.abs(r.areaHa-a)>1e-8+Math.abs(a)*1e-12)throw fault('bedding-area');
+ const name='BeddingToManure',keys=Object.keys(beddingNames);
+ const map=metricMap(r,'crop-bedding-plus-pre-intake-crop-feed-loss-only',name,keys);
+ const whole=v=>cell(annual,v,'kg DM/year');
+ const rows=[
+  {id:'bedding-dm',label:['作物垫料干物质','Crop bedding dry matter'],cells:[whole(r.trace.cropBeddingDM)]},
+  {id:'feed-loss-dm',label:['饲喂前损失的作物饲料干物质','Crop feed dry matter lost before intake'],cells:[whole(r.trace.cropFeedLossDM)]},
+  ...keys.map(k=>({id:'bedding-total-'+k,label:beddingNames[k],cells:metricCells(map,name,k)}))
+ ];
+ return {method:['垫料及饲喂前损耗合计','Combined crop bedding and pre-intake feed loss'],
+  rows,notes:[['本项不计牲畜排泄、储存损失或实际还田，不计入全场有机质收支或优化。','Excretion, storage losses and field application are excluded. Not used for whole-farm OM balances or optimization.']]};
+}
+const flowNames={
+ ImportCrops:['按台账推算的作物产品调入','Crop product input inferred from the ledger'],
+ ExportCropProducts:['按台账推算的作物产品调出','Crop product output inferred from the ledger'],
+ CropProductsToAnimals:['饲喂量（扣饲喂前损耗）','Crop feed (after pre-intake loss)'],
+ CropProductsToHousehold:['分配给家庭的作物产品','Crop products allocated to the household']
+};
+function products(d,a){
+ if(a===null)throw fault('area');
+ let r;
+ try{r=evaluateCropProductFlows(d,beddingLedger(d));}
+ catch{throw fault('bedding-input');}
+ if(Math.abs(r.areaHa-a)>1e-8+Math.abs(a)*1e-12)throw fault('bedding-area');
+ const keys=Object.keys(flowNames).flatMap(path=>Object.keys(beddingNames).map(k=>path+'.'+k));
+ const map=metricMap(r,'crop-product-trade-net-feed-and-household-only','CropProductFlows',keys);
+ const rows=Object.entries(flowNames).flatMap(([path,group])=>Object.entries(beddingNames).map(([k,n])=>({
+  id:'products-'+path+'-'+k,label:[group[0]+' · '+n[0],group[1]+' · '+n[1]],
+  cells:metricCells(map,'CropProductFlows',path+'.'+k)
+ })));
+ return {method:['作物产品的四条流向','Four crop product flows'],rows,notes:[
+  ['逐产品计算时，年产出不足以覆盖用途分配的差额列为调入，未分配的产出列为调出。它们不是交易单据，也不推算销售额。','For each product, allocations above production are recorded as inferred inputs, and unallocated production as inferred outputs. These are not transaction records or sales revenue.'],
+  ['家庭分配不等于实际摄入；不从本表推算全场收支或优化指标。','Household allocations do not measure actual intake. These results are not used for whole-farm balances or optimization.']]};
+}
 export function calculateComponent(section,d,claims={}){
  const spec=specification(section,d);
  if(spec.blocked)throw fault(spec.blocked);
  if(spec.fields.some(f=>f.required&&(f.number?!claims[f.key]:!yes(claims,f.key))))throw fault('confirmation');
  const entered=typeof claims.area==='string'&&claims.area.trim()?Number(claims.area):NaN;
  const a=Number.isFinite(entered)&&entered>0?entered:null;
- return section==='imports'?imports(d,claims,a):soil(d,claims,a);
+ return section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a):section==='products'?products(d,a):soil(d,claims,a);
 }

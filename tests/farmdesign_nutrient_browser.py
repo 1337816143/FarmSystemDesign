@@ -39,7 +39,7 @@ def verify_nutrient_pilot(browser,base,out,check):
                 const key='farmsystem-shell-'+encodeURIComponent(new URL(scope).pathname)+'-v'+version;
                 if(!(await caches.keys()).includes(key))return false;
                 const active=await caches.open(key);
-                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js']
+                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js']
                     .map(path=>active.match(new URL('./farmdesign-nutrients/'+path,scope).href)))).every(Boolean);
               }''',release))
             c.set_offline(True)
@@ -101,6 +101,28 @@ def verify_nutrient_pilot(browser,base,out,check):
              row('DepositionN2O').count()==1 and not p.locator('[data-row*=Subtotal],[data-row*=TotalEmission]').count()
              and 'already in' in p.locator('[data-results="soil"]').inner_text())
         test('existing import result remains distinct from soil output',row('purchase-1').count()==1)
+        field('bedding','bedding-ledger').check()
+        field('bedding','bedding-units').check()
+        field('bedding','area').fill('2.5');submit('bedding',False)
+        test('unconfirmed non-product activity prevents bedding calculation',not row('bedding-total-DM').count())
+        field('bedding','bedding-crop-2').check();submit('bedding')
+        test('separates crop bedding (20) and feed loss (2) and reports 22 kg DM/year, 8.8 kg DM/ha/year',
+             '20 kg DM/year' in row('bedding-dm').inner_text() and '2 kg DM/year' in row('feed-loss-dm').inner_text()
+             and '22 kg DM/year' in row('bedding-total-DM').inner_text() and '8.8 kg DM/ha/year' in row('bedding-total-DM').inner_text())
+        field('bedding','area').fill('3');submit('bedding',False)
+        test('mismatching area withholds bedding output while other cards remain',
+             p.locator('[data-issue="bedding-area"]').count()==1 and not row('bedding-total-DM').count()
+             and row('purchase-1').count()==1 and row('FixationN').count()==1)
+
+        field('products','bedding-ledger').check()
+        field('products','bedding-units').check()
+        field('products','bedding-crop-2').check()
+        field('products','area').fill('2.5');submit('products')
+        test('four crop product flows show separate valid amounts, not revenue',
+             '190 kg DM/year' in row('products-ExportCropProducts-DM').inner_text()
+             and '38 kg DM/year' in row('products-CropProductsToAnimals-DM').inner_text()
+             and '0 kg DM/year' in row('products-CropProductsToHousehold-DM').inner_text()
+             and p.locator('[data-results="products"] [data-row]').count()==24)
         test('no page or value-list horizontal overflow',
              p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
              and p.locator('.np-values').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
@@ -116,7 +138,7 @@ def verify_nutrient_pilot(browser,base,out,check):
              and not p.locator('#invalid-farmdesign-name').count())
         d=sample();d['provenance']['version']='4.21.5.0';load(d)
         test('historical 4.21.5.0 input cannot enter this pilot but has the original workbench',
-             p.locator('[data-issue="version"]').count()==2 and not p.locator('[data-row]').count())
+             p.locator('[data-issue="version"]').count()==4 and not p.locator('[data-row]').count())
         p.locator('#np-project').set_input_files({'name':'malformed.json','mimeType':'application/json','buffer':b'{not json'})
         p.locator('[data-issue="read"]').wait_for()
         test('invalid input cannot leave stale values',not p.locator('[data-row],[data-imported]').count())

@@ -5,13 +5,14 @@ import {ORIGINAL_REFERENCE_TARGET,STUDY_PREVIEW_VERSION} from '../src/farmdesign
 import {browserMode} from '../src/farmdesign/browser-state.js';
 import {PROVENANCE,modelProvenance} from '../src/model-provenance.js';
 
-test('release evidence keeps the public accounting candidate separate from unpublished geometry checks',()=>{
-  const {originalCases:n,checksPerAccountingCase:k,browserAccounting:a,offlineGeometryCandidate:g,combined:c}=PUBLIC_FARMDESIGN_BENCHMARK;
+test('release evidence keeps the public base accounting separate from source land diagnostics',()=>{
+  const {originalCases:n,checksPerAccountingCase:k,browserAccounting:a,sourceLandCheck:g,combined:c}=PUBLIC_FARMDESIGN_BENCHMARK;
   assert.equal(a.checks,n*k);
   assert.equal(a.comparable,a.exact+a.oneUlp+a.twoUlps);
   assert.equal(a.checks,a.comparable+a.unavailable);
   assert.equal(g.checks,g.area+g.frequency);assert.equal(g.checks,g.exact+g.oneUlp);
-  assert.equal(g.publishedFeature,false);
+  assert.equal(g.publishedFeature,true);
+  assert.equal(g.optimizerFeature,false);
   assert.equal(c.checks,a.checks+g.checks);
   assert.equal(c.comparable,a.comparable+g.checks);
   assert.equal(c.exact,a.exact+g.exact);
@@ -19,7 +20,7 @@ test('release evidence keeps the public accounting candidate separate from unpub
   assert.equal(c.unavailable,a.unavailable);
   assert.equal(PUBLIC_FARMDESIGN_BENCHMARK.originalOptimizerVerified,false);
   assert.match(benchmarkSummary((_,en)=>en),/115 of 204.+89/);
-  assert.match(benchmarkSummary((_,en)=>en),/not part of the released search.+139 of 228/);
+  assert.match(benchmarkSummary((_,en)=>en),/not used by the optimizer.+139 of 228/);
 });
 
 test('4.21.7.0 comparison, independent preview and legacy original remain distinct',()=>{

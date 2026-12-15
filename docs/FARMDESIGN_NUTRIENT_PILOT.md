@@ -1,4 +1,4 @@
-# FarmDESIGN 养分与土壤试算 / Nutrient and soil pilot · 0.4.6
+# FarmDESIGN 养分与土壤试算 / Nutrient and soil pilot
 
 从 FarmDESIGN 入口打开独立试算页，选择虚构示例或自己的 NativeTables v1 JSON。输入须声明为 4.21.7.0 结构；这个声明不是对原程序或数据质量的证明。网页不调用原程序，也不读取已存项目或上传文件。上一版的核算、历史专项和面积搜索保持独立。
 
@@ -17,3 +17,23 @@ Gross purchase is not field application. This pilot does not impute CFR from FRT
 合成示例只验证在这组单位和限定条件下的算法与页面。原版计算及优化器整体等价尚未验证。方法依据包括 [Groot、Oomen 和 Rossing (2012)](https://doi.org/10.1016/j.agsy.2012.03.012)、既有 FarmDESIGN 手册单位说明与历史方法。不应把这里的旧排放换算系数当作当前清单规范。
 
 The fabricated example checks the displayed calculations within their declared units and scope. Full original-model and optimizer parity remain unverified. See [Groot, Oomen and Rossing (2012)](https://doi.org/10.1016/j.agsy.2012.03.012) for whole-farm flow context; the historical emissions factors are not current inventory guidance.
+
+
+## 作物垫料和饲喂前损耗 / Crop bedding and pre-intake feed loss (v0.4.8)
+
+使用同年度、同农场的 ROT、RCR、CRP、PRD。提交前独立核对全场面积、台账完整性、单位，以及无产品或未分配去向的记录。普通产品使用填报的干物质分配量；完全自给产品按七个用途所占权重分配。垫料与饲喂前损耗分别报告，二者合计折算为干物质、有机质、碳、氮、磷、钾，并分列全场每年与每公顷每年。输入不齐或面积和台账不符不报数。不预测牲畜排泄、粪肥储存或实际施用，不作为全场收支或优化输入。
+
+The four crop and rotation ledgers must cover the same farm-year. Check farm area and units independently, and confirm any non-product or unallocated rows. Ordinary product allocations use their entered dry-matter amounts; full self-supply uses the relative weights across seven uses. The calculation separates crop bedding and feed lost before intake, then reports combined DM, OM, C, N, P and K at both farm and hectare scales. It does not calculate animal excretion or manure application, and does not feed optimization.
+
+用六个既有 4.21.7.0 原版案例对照 NutrientFlows.BeddingToManure 与 NutrientFlowsPerHa.BeddingToManure 的 DM、OM、C、N、P、K：全场 36 项和每公顷 36 项全部符合 1e−8 + 参照值绝对值 × 1e−12 的容差，最大绝对差约 1.82e−12。这个专项的 72 项与此前基础核算的 204 项分开列示，原始课包、逐案例数值及程序不公开。
+
+All 36 farm totals and 36 area rates were within the declared numerical tolerance against archived original 4.21.7.0 outputs for six course cases. This check is for one flow only, separate from the earlier 204 base-accounting checks.
+
+
+## 作物产品的四条流向 / Four crop product flows (v0.4.8)
+
+逐项对照年度产出和七种用途分配：缺口列为调入，未分配余量列为调出，不按农场总量净抵。饲喂量扣除饲喂前损耗，家庭分配单列，不作为家庭实际摄入。按六种成分分别显示全场年量和公顷年量。调入和调出是台账推算，不是已成交的购销量，不用于计算收益或全场养分平衡。
+
+在六个已归档 4.21.7.0 原版案例中，将 ImportCrops、ExportCropProducts、CropProductsToAnimals、CropProductsToHousehold 的 288 项次（其中 264 项非零）与原版输出对照，均在预设容差内。与基础核算、土地检查和垫料分项分开列示。
+
+Product-level shortages and surpluses form the inferred inflows and outflows; they are not netted across products. Feed reflects pre-intake loss and household allocation is not measured food intake. All 288 comparisons against the six archived original cases were within tolerance for these four flows only.

@@ -1,3 +1,4 @@
+import {reviewNativeLand} from './native-land-review.js';
 import {esc} from '../utils.js';
 import {pair,unitLabel} from './i18n.js';
 import {describeFarm} from './document.js';
@@ -67,6 +68,20 @@ export function panels(state,lang,t,action){
         ${btn('sources',t('查看版本与核验范围','Version and validation scope'))}
       </section></div>${result?'':empty()}`;
   }
+  function nativeLand(){
+    const report=reviewNativeLand(doc);
+    const summary=t('已计算的原项目土地约束','Evaluated land limits from the source project');
+    if(!report.rows.length)return '';
+    const u=x=>x.unit==='ha'?' ha':x.unit==='ratio'?' ('+t('比例','ratio')+')':'';
+    return `<details data-bd-native-land><summary>${summary} · ${report.counts.evaluated}/${report.counts.constraints}</summary>
+    <p>${t('只检查当前输入中的面积与组内频次。未核定的约束和目标保留在表中，不用于判定全场可行或运行原版优化。','Checks land area and crop-group frequency for the current input. Pending limits and objectives remain visible; this does not determine whole-farm feasibility or run the original optimizer.')}</p>
+    ${wrap([t('原指标','Source indicator'),t('用途','Role'),t('约束范围','Limits'),t('当前值','Value'),t('检查结果','Check')],report.rows.map(x=>{
+      const roles=[x.constraint?t('约束','Limit'):null,x.objective?t('目标','Objective'):null].filter(Boolean).join(' / ');
+      return `<tr data-land-check="${esc(x.status)}"><th scope="row">${[x.source.entity,x.source.object,x.source.variable].map(v=>esc(v??'—')).join(' / ')}</th>
+      <td>${roles}</td><td>${x.constraint?readable(x.min)+' – '+readable(x.max)+u(x):'—'}</td><td>${readable(x.value)+u(x)}</td>
+      <td>${x.status==='within'?t('在范围内','Within bounds'):x.status==='outside'?t('超出范围','Outside bounds'):t('未核定','Not evaluated')}</td></tr>`;
+    }).join(''))}</details>`;
+  }
   function explain(){
     if(!result) return empty();
     const finite=result.metrics.filter(acceptedMetric);
@@ -75,6 +90,7 @@ export function panels(state,lang,t,action){
     <div class="fd-buttons">${btn('export-csv',t('导出指标 CSV','Export metrics CSV'))}${btn('save',t('保存方案','Save plan'))}</div></div>
     ${wrap([t('指标','Indicator'),t('数值','Value'),t('单位','Unit'),t('计算依据或缺失原因','Basis or reason unavailable')],result.metrics.map(m=>`<tr data-bd-metric="${esc(m.key)}"><th scope="row">${metricName(m)}<small>${esc(m.key)}</small></th><td class="bd-value">${acceptedMetric(m)?readable(m.value):t('不可用','Unavailable')}</td><td>${unit(m)}</td><td>${esc(m.reason||m.source||'')}</td></tr>`).join(''))}
     ${result.warnings?.length?`<ul class="bd-warnings">${result.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
+    ${nativeLand()}
     <details><summary>${t('分项核算明细','Component calculations')}</summary><pre>${esc(JSON.stringify(result.modules,null,2))}</pre></details>
     </section>`;
   }

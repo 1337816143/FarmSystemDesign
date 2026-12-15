@@ -55,6 +55,14 @@ def verify_case_catalog(browser,base,out,check):
         source=json.loads((ROOT/AUTHOR_ASSET).read_text())
         record('exported source JSON equals the existing published input',json.loads(event.value.path().read_text())==source['cases'][1])
         record('published source download does not replace project',fd.locator('#fd-case').input_value()=='79')
+        fd.locator('[data-fd-tab=results]').click()
+        limits=fd.locator('[data-bd-native-land]')
+        limits.locator('summary').click()
+        record('one author land limit is checked, other source conditions stay visible but unverified',
+            limits.locator('[data-land-check=within]').count()==1
+            and '1.07 ha' in limits.locator('[data-land-check=within]').inner_text()
+            and limits.locator('[data-land-check=unverified]').count()==11)
+        fd.locator('[data-fd-tab=cases]').click()
         fixture_code="""import {syntheticAnnualExample} from './tests/fixtures/farmdesign-annual-synthetic.mjs';console.log(JSON.stringify(syntheticAnnualExample().data));"""
         data=subprocess.check_output(['node','--input-type=module','-e',fixture_code],cwd=ROOT)
         fixture={'name':'fabricated-for-browser-test.json','mimeType':'application/json','buffer':data}

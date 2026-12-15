@@ -1,6 +1,6 @@
 {
-  "version": "0.4.7",
-  "name": "FarmDESIGN case catalog and local input preview",
+  "version": "0.4.8",
+  "name": "FarmDESIGN crop flows and land limit checks",
   "channel": "research-preview",
   "releasedOn": "2026-12-15",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,12 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Added a FarmDESIGN catalog: two bundled published cases and six course index entries without shared data.",
-    "Added local JSON input preview before replacing a current project.",
-    "Preserved model engines, original Windows access, FarmSTEPS, Route B, and site datasets."
+    "FarmDESIGN nutrient pilot adds independent crop bedding and pre-intake feed losses.",
+    "Six archived 4.21.7.0 course cases confirm all 72 comparable values for this one flow; no private inputs or outputs are published.",
+    "Added four separately checked crop product flows (288 case-by-metric comparisons with archived original outputs).",
+    "FarmDESIGN shows original-source area and crop-group frequency limits for current inputs, without altering the optimizer.",
+    "This module remains separate from whole-farm balances and optimization."
   ],
-  "engineDigest": "794791465bc01654854e1f94c7d907fb72b15479e6be2526f3d272a154e4165f",
+  "engineDigest": "3c2297f7844cd7d739780b2579ed222e5729df9315a79ce61a9ad7a5e5babfeb",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

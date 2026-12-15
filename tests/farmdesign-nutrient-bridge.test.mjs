@@ -54,3 +54,16 @@ test('older edition and invalid area fail closed; no overclaimed full emissions 
  assert.ok(calculateComponent('soil',input(),{...S,area:'3'}).rows.flatMap(r=>r.cells).every(c=>c.value===null));
  assert.throws(()=>calculateComponent('all-emissions',input(),S),{code:'scope'});
 });
+
+test('bedding needs new confirmation, handles expected units and area without mixing flows',()=>{
+ const d=input();
+ const c={'bedding-ledger':'confirmed','bedding-units':'confirmed','bedding-crop-2':'confirmed',area:'2.5'};
+ assert.throws(()=>calculateComponent('bedding',d,{...c,'bedding-crop-2':''}),{code:'confirmation'});
+ assert.throws(()=>calculateComponent('bedding',d,{...c,area:'2'}),{code:'bedding-area'});
+ const r=calculateComponent('bedding',d,c);
+ assert.equal(r.rows.find(r=>r.id==='bedding-dm').cells[0].value,20);
+ assert.equal(r.rows.find(r=>r.id==='feed-loss-dm').cells[0].value,2);
+ assert.deepEqual(r.rows.find(r=>r.id==='bedding-total-DM').cells.map(v=>v.value),[22,8.8]);
+ d.tables.PRD[0].FeedLoss=null;
+ assert.throws(()=>calculateComponent('bedding',d,c),{code:'bedding-input'});
+});
