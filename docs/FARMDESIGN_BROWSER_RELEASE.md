@@ -1,0 +1,30 @@
+# FarmDESIGN 独立网页试算 · v0.4.4 / Browser preview
+
+网页入口：[FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/#farmdesign)。公开网站运行独立的浏览器实现 **0.1.2-preview**，不调用原作者的 EXE、DLL 或后台 API。**4.21.7.0** 是本轮原程序核验目标，不是网站引擎版本，也不是现有 Windows 便携包（后者仍为作者原版 4.21.5.0）。这里不是完成了同等功能的 FarmDESIGN，也不是 F-AMS。
+
+## 能做什么
+
+1. 使用公开的 2019 年越南案例 79、80，或导入相同结构的 JSON；可编辑 24 张参数表、核算已支持项目、比较和保存方案。本网页计算、导入及当前存档均在浏览器内。
+2. 基础核算提供土地与面积、多样性、水、部分养分施入、劳动、作物产出与直接成本等指标。产值不作利润。面积优化仅在同一轮作内重新分配选择的面积，检查页面声明的约束；候选是本次样本内的非支配方案，不是原版优化器或全场可行性、最优性结论。
+3. 专项核算按独立口径显示 2019 年越南研究的家庭收支、作物底物发酵、排放分项，以及明确启用后的土壤和饲料研究情景。这些结果不作为普通核算、原版约束或优化目标。缺值不按零。见 [家庭收支](FARMDESIGN_HOUSEHOLD_STUDY.md)、[作物发酵](FARMDESIGN_CROP_DIGESTION.md)、[排放分项](FARMDESIGN_EMISSIONS_COMPONENTS.md)、[土壤](FARMDESIGN_SOIL_STUDY.md)、[饲料](FARMDESIGN_FEED_STUDY.md)。
+4. 未上线完整原版经济、养分、排放和原版优化模块；没有接起 FarmSTEPS 或 ROTAT。保持既有 [Windows 本地原版入口](FARMDESIGN_WORKBENCH.md)。
+
+## 六例核验：按检查项次统计
+
+同一输入分别用 FarmDESIGN **4.21.7.0** 原程序运行一次及用独立核算程序计算。下表只公开聚合结果，不附课件、受限数据库、六例的原输入、逐行输出或程序二进制。
+
+|范围|检查项次|有可比数值|双精度逐位相同|浮点舍入差异|暂无网页结果|
+|---|---:|---:|---:|---:|---:|
+|本次发布的年度基础核算（6 × 34）|204|115|97|18|89|
+|未发布的面积及频次核验（面积 14、频次 10）|24|24|19|5|0|
+|合并|228|139|116|23|89|
+
+绝对允许差为 1e−8 加参照值绝对值乘 1e−12；可比的数值均符合。18 个上线核算差异分别为 16 个差 1 个最低有效位间隔（ULP）、2 个差 2 ULP；另外 5 个均差 1 ULP。更改求和次序或分组能复现这些差异。原版指标通过同一键、经单位检查的聚合或名称映射进行比较；少数测试仅证明这次输入下得到的零值能对照，不证明非零算法。检查项次不等同功能数或覆盖百分比，未进行原版完整优化等价验证。
+
+## 来源与操作
+
+公开示例及原版 4.21.5.0 的来源为 [Ditzler 等，2019 年作者资料，Mendeley Data v1](https://data.mendeley.com/datasets/n3sk27ggwf/1)，许可 CC BY 4.0。4.21.7 手册用于解释公式口径，不因此把网页做成原版。原版运行方式、模型版本对照及其余工具见 [版本登记](MODEL_VERSION_REGISTER.md)。应用更新保留浏览器存档；站点没有跨设备同步，也不自动迁移 Windows 原版项目存档。
+
+## English summary
+
+The public page runs the independent JavaScript preview, not the original Windows program. It supports editable inputs, partial annual accounting, selected research calculations, and a search limited to area reallocations within one rotation. The current comparison target is the original **4.21.7.0**. The released annual accounting was checked on six cases against the original program: 115 of 204 checks had comparable values (97 bit-identical and 18 differing by 1–2 floating-point steps); 89 had no browser result. A separate, not-released area/frequency candidate contributes 24 more checks. Together: 139 comparable, 116 bit-identical, 23 rounding-only, 89 unavailable. These are check instances, not a count of implemented functions. Original optimizer parity was not verified. No restricted inputs or outputs are included.

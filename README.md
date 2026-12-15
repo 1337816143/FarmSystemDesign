@@ -1,4 +1,4 @@
-# FarmSystem Design · v0.4.3 研究预览
+# FarmSystem Design · v0.4.4 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
@@ -8,9 +8,9 @@
 
 Windows 完整便携版：[下载 ZIP](https://github.com/1337816143/FarmSystemDesign/releases/download/v0.3.26/FarmSystemDesign-Windows-v0.3.26.zip) · [发行说明及 SHA-256](https://github.com/1337816143/FarmSystemDesign/releases/tag/v0.3.26)
 
-在线版包含 A/B 工作台、公开地图、FarmSTEPS 轮作与多活动规划、FarmDESIGN 案例输入编辑和 JSON 导出，以及案例村数字孪生的供水变化演示。FarmSTEPS 网页使用独立实现的兼容模型。数字孪生默认使用示例数据。
+在线版包含 A/B 工作台、公开地图、FarmSTEPS 轮作与多活动规划、FarmDESIGN 独立网页试算，以及案例村数字孪生的供水变化演示。FarmSTEPS 网页使用独立实现的兼容模型。数字孪生默认使用示例数据。
 
-FarmDESIGN 4.21.5.0 原版核算、优化、XML 交换和原版界面由 Windows 便携版提供。解压整个文件夹后双击 `启动Farm.cmd`。
+[FarmDESIGN 网页试算](https://1337816143.github.io/FarmSystemDesign/#farmdesign)支持部分年度核算、同一轮作内的面积搜索、方案比较和导出。网页引擎不运行作者程序；比较目标为 4.21.7.0，未验证原版模型和优化器整体验收。见[功能范围和聚合对照](docs/FARMDESIGN_BROWSER_RELEASE.md)。FarmDESIGN 4.21.5.0 原版核算、优化、XML 交换和原版界面仍由 Windows 便携版提供。解压后双击 `启动Farm.cmd`。
 
 项目在浏览器或本地便携文件夹保存，没有云端自动同步。旧版浏览器存档保留；已下载旧版完整离线包的用户需下载当前版才使用新版全量离线内容。旧批次仍可查看和导出；若引擎声明变化，续算请新建批次。发布包不含个人 UserData。原计算程序集及作者案例来源、系统条件和验收边界见 [原版界面说明](docs/FARMDESIGN_ORIGINAL_INTERFACE.md)。软件验收不是海南实测校准；原案例缺失照片和另一台实体电脑复验仍为明确边界。
 

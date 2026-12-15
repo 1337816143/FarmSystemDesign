@@ -11,6 +11,7 @@ import time
 def verify_upgrade(browser, url, out, check):
     root = Path(__file__).resolve().parents[1]
     out = Path(out)
+    expected_version = json.loads((root / 'version.json').read_text())['version']
     fixture = json.loads((root / 'tests/fixtures/upgrade-shell-0.3.15.json').read_text())
     for name, text in fixture['files'].items():
         payload = text.encode()
@@ -96,7 +97,7 @@ def verify_upgrade(browser, url, out, check):
         # Await the full async observation explicitly, then poll its boolean result.
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
-            ready = target_page.evaluate("""async key=>{
+            ready = target_page.evaluate("""async ({key,expected})=>{
                 const registration=await navigator.serviceWorker.getRegistration();
                 const controller=navigator.serviceWorker.controller;
                 if(!controller || !registration?.active || registration.active.state!=='activated' ||
@@ -113,8 +114,8 @@ def verify_upgrade(browser, url, out, check):
                 const app=await cache.match(new URL('src/app.js',location.href));
                 const version=await cache.match(new URL('src/version.js',location.href));
                 return !!app && !!version && (await app.text()).includes('infeasibleDetails') &&
-                       (await version.text()).includes("VERSION = '0.4.3'");
-            }""", expected_cache)
+                       (await version.text()).includes("VERSION = '"+expected+"'");
+            }""", {"key": expected_cache, "expected": expected_version})
             if ready:
                 return
             time.sleep(0.1)
@@ -151,7 +152,7 @@ def verify_upgrade(browser, url, out, check):
         snapshot('warm-legacy')
         state['phase'] = 'candidate'
         page.reload(wait_until='networkidle')
-        new_cache = 'farmsystem-shell-%2F-v0.4.3'
+        new_cache = 'farmsystem-shell-%2F-v'+expected_version
         wait_current_worker(page, new_cache)
         first_version = page.locator('.top-version').inner_text()
         report['firstReloadAppVersion'] = first_version
@@ -165,7 +166,7 @@ def verify_upgrade(browser, url, out, check):
         # Activation cannot replace code already running. Do not auto-reload or clear user state.
         page.reload(wait_until='networkidle')
         snapshot('after-second-ordinary-reload')
-        wait_version('0.4.3')
+        wait_version(expected_version)
         run_zero()
         page.wait_for_selector('.infeasible-details')
         page.locator('.infeasible-details summary').click()
@@ -180,7 +181,7 @@ def verify_upgrade(browser, url, out, check):
                page.evaluate("JSON.parse(localStorage.getItem('farmsystem-workspace-v2')).plans") == saved)
         context.set_offline(True)
         page.reload(wait_until='domcontentloaded')
-        wait_version('0.4.3')
+        wait_version(expected_version)
         run_zero()
         verify('offline reload retains new code and old saved plans',
                page.locator('.infeasible-violations li').count() == 78 and
@@ -207,7 +208,7 @@ def verify_upgrade(browser, url, out, check):
             probe = mixed.new_page()
             probe.on('pageerror', lambda error: errors.append('mixed: ' + str(error)))
             probe.goto(f'http://127.0.0.1:{server.server_port}/#planner', wait_until='networkidle')
-            probe.wait_for_function("document.querySelector('.top-version')?.textContent==='v0.4.3'")
+            probe.wait_for_function("(version)=>document.querySelector('.top-version')?.textContent===version",arg="v"+expected_version)
             probe.wait_for_function('navigator.serviceWorker.controller !== null', timeout=60000)
             for name in ['water', 'labour']:
                 probe.locator('#' + name).press('Home')

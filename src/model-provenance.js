@@ -16,7 +16,7 @@ export const PROVENANCE = Object.freeze({
 export function modelProvenance(key,language){
  const m=PROVENANCE[key],t=(zh,en)=>language==='en'?en:language==='both'?zh+' / '+en:zh;
  const fd=key==='farmdesign';
- const web=fd?t('网页可浏览作者案例、编辑输入并导出 JSON；原版核算和优化需要 Windows 便携版。','The site shows author cases, edits inputs and exports JSON. Original calculation and optimization need the Windows portable app.'):
+ const web=fd?t('网页可浏览作者案例、编辑输入、部分核算和搜索面积方案。原版核算和优化仍需 Windows 便携版。','The site has author cases, editable inputs, partial accounting and area search. Original calculation and optimization still need the Windows portable app.'):
  t('网页独立兼容实现，不是原版运行。论文复现、原包案例与网页示例分开。','Independent browser implementation, not the original runtime. Published-case reproduction, original package cases and browser examples are distinct.');
  const tests=fd?t('越南作者案例 79、80：4.21.5.0 本机原版窗体与本机适配引擎比对公开验收。','Vietnam author cases 79 and 80: acceptance comparison of the 4.21.5.0 native GUI and local adapter.'):
  t('论文八作物系数用于教学配置；未复现论文完整计划集合。','The eight published crop coefficients support a teaching fixture; the published plan set has not been reproduced.');

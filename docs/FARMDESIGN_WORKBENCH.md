@@ -16,7 +16,7 @@ python -X utf8 tools/serve.py --directory _site --port 4174
 
 程序使用 Windows 已有的 32 位 .NET Framework / PowerShell 以及原作者的 Access 数据库。准备工具读取原数据库，复制到独立运行目录；每个计算进程再使用自己的临时数据库副本。原始包不被回写。网页和计算服务都绑定本机，不需要互联网，也不发送模型输入到外部网站。
 
-**原版计算需要本机服务保持运行。** 关闭服务后，已有地图和 A/B 浏览器离线功能继续保留；FarmDESIGN 原生计算无法仅靠浏览器缓存完成。GitHub Pages 静态托管不能执行这些 Windows 程序，未来在线发布需要部署相应计算服务。当前没有推送或部署。
+**原版计算需要本机服务保持运行。** 关闭服务后，已有地图和 A/B 浏览器离线功能继续保留；FarmDESIGN 原生计算无法仅靠浏览器缓存完成。GitHub Pages 不执行这些 Windows 程序。公开版另有[独立网页试算](FARMDESIGN_BROWSER_RELEASE.md)，在浏览器中运行，允许部分核算和面积搜索；原版仍用本机。已启动本机服务后，可用 `?fd=browser#farmdesign` 明确切换到浏览器试算；不带参数的回环地址保留本地原版模式。
 
 另提供 Windows 便携构建：整包包含网页、官方嵌入式 Python、原版引擎和数据库，双击包内“启动Farm.cmd”运行，不需要目标电脑安装 Python、Node 或 Office。便携版将应用持久存档同步写入包内 `UserData/workspace.json`，关闭服务后可随目录复制。旧网址的浏览器存档需先导出项目，再在便携版导入；复制代码不会自动带走旧浏览器数据。具体电脑条件、启动检查和恢复方法见便携包根目录“使用说明.md”。
 

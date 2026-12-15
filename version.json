@@ -1,6 +1,6 @@
 {
-  "version": "0.4.3",
-  "name": "Shared Map Tools and Model Provenance",
+  "version": "0.4.4",
+  "name": "FarmDESIGN independent browser preview",
   "channel": "research-preview",
   "releasedOn": "2026-12-15",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Recorded model archive, implementation versions, source links and validation boundaries.",
-    "Added the acquisition dates to regional Sentinel-2 and preserved the local single-scene date.",
-    "Shared map controls, sketches, measurement and authorized online basemap connections across the atlas and case farm."
+    "Added standalone browser FarmDESIGN accounting, same-rotation area search, plan comparison and local export.",
+    "Added scoped study calculations and published aggregate checks against reference release 4.21.7.0.",
+    "Preserved the original Windows route, FarmSTEPS, maps, case inputs and offline project records."
   ],
-  "engineDigest": "0c52de08f458f40f2314a5013b384147ec4d84f31861fcb224715b60b4631136",
+  "engineDigest": "989ba9999ac38b694296cd64d9efe0b1814c7b8801b4327efc42b48f2cf0e355",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

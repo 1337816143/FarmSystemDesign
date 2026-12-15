@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.3';
+const VERSION='0.4.4';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -11,6 +11,10 @@ SHELL.push(...LANGUAGE_SHELL,'./src/spatial-inputs.js','./data/derived/spatial-i
 SHELL.push('./route-b/index.html','./route-b/src/app.js','./route-b/src/build.generated.js','./route-b/src/dated-contract.js','./route-b/src/dated-errors.js','./route-b/src/dated-events.mjs','./route-b/src/dated-ui.en.js','./route-b/src/dated-ui.js','./route-b/src/engine.js','./route-b/src/fixture.js','./route-b/src/i18n.js','./route-b/src/np-interface.js','./route-b/src/recovery.js','./route-b/src/research.en.js','./route-b/src/research.js','./route-b/src/ui-dynamic.en.js','./route-b/src/ui-static.en.js','./route-b/styles.css');
 SHELL.push('./src/manure-np.js','./src/manure-np-input.js','./src/manure-np-ui.js','./docs/ROUTE_A_NP_CONTRACT.md');
 SHELL.push('./offline.html','./src/offline-ui.js','./src/offline-bundle.js','./src/offline-downloads.js');
+SHELL.push('./src/farmdesign/browser-workbench.js','./src/farmdesign/browser-state.js','./src/farmdesign/browser-panels.js','./src/farmdesign/browser-search.worker.js','./src/farmdesign/accounting.js','./src/farmdesign/browser-optimizer.js','./src/farmdesign/input-panel.js');
+SHELL.push('./src/farmdesign/study-preview.js','./src/farmdesign/study-preview-panel.js','./src/farmdesign/household-study.js','./src/farmdesign/crop-digestion.js','./src/farmdesign/emissions-components.js','./docs/FARMDESIGN_HOUSEHOLD_STUDY.md','./docs/FARMDESIGN_CROP_DIGESTION.md','./docs/FARMDESIGN_EMISSIONS_COMPONENTS.md');
+SHELL.push('./src/farmdesign/study-optional-panel.js','./src/farmdesign/soil-balances.js','./src/farmdesign/feed-study.js','./docs/FARMDESIGN_SOIL_STUDY.md','./docs/FARMDESIGN_FEED_STUDY.md');
+SHELL.push('./src/farmdesign/release-evidence.js','./docs/FARMDESIGN_BROWSER_RELEASE.md');
 SHELL.push('./farmdesign.css','./src/farmdesign/ui.js','./src/farmdesign/api.js','./src/farmdesign/document.js','./src/farmdesign/input-controls.js','./src/farmdesign/original-ui.js','./src/farmdesign/original-language.js','./docs/FARMDESIGN_ORIGINAL_INTERFACE.md','./data/farmdesign/author-cases-2019.json','./data/farmdesign/native-field-map.json');
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
