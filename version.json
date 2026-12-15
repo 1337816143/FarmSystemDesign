@@ -1,6 +1,6 @@
 {
-  "version": "0.4.10",
-  "name": "FarmDESIGN animal product flows and land trials",
+  "version": "0.4.11",
+  "name": "FarmDESIGN feed, labour limits and pesticide ledger",
   "channel": "research-preview",
   "releasedOn": "2026-12-15",
   "modelVersion": "screening-0.2.3",
@@ -10,11 +10,11 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Added independent annual milk and meat product flows, using the existing replacement-herd resolver.",
-    "130 compared entries match archived original 4.21.7.0 outputs across six course cases; this is a scoped module.",
-    "New land-only trials allow area changes across rotations within source land limits. They do not rank objectives or assess other constraints.",
-    "No native binaries, private course inputs, field intake estimates, or whole-farm optimization in this module."
+    "Added grazing and non-grazing feed intake and structure calculations, and current-input source limits for these supported terms.",
+    "Added source regular labour limits alongside explicitly confirmed annual results.",
+    "Added a scoped whole-farm pesticide purchase ledger with explicit mass or volume and price units.",
+    "All are current-input diagnostics or reports, not an original optimizer."
   ],
-  "engineDigest": "f93757c028d92face165bf572d84d25bfc345d457d8d9d3f250e97bea88b58b9",
+  "engineDigest": "2e65f76de2fd2caf788e286f03b5471323287fc767d05f703c2391654b5261fa",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

@@ -1,3 +1,4 @@
+import {evaluatePesticideLedger} from '../src/farmdesign/native-pesticide-ledger.js';
 import {evaluateCropProductFlows} from './engines/crop-product-flows.js';
 import {evaluateBeddingToManure, BEDDING_DECLARATION} from './engines/bedding-to-manure.js';
 import {evaluateFertilizerImports} from './engines/fertilizer-imports.js';
@@ -12,7 +13,8 @@ export const componentLabels={
   imports:['肥料购入及养分输入','Fertilizer purchases and nutrient inputs'],
   soil:['土壤与氮分项','Soil and nitrogen components'],
   bedding:['作物垫料与饲喂前损耗','Crop bedding and pre-intake feed loss'],
-  products:['作物产品流向','Crop product flows']
+  products:['作物产品流向','Crop product flows'],
+  pesticides:['全场农药购入台账','Whole-farm pesticide ledger']
 };
 const definitions={
   ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
@@ -47,6 +49,15 @@ const soilNames={
   DepositionCO2eq:['氮沉降途径历史 CO₂ 当量','Historical CO₂e from deposition']
 };
 const reasons={
+ 'product-amount-or-unit-unconfirmed':['数量或质量、体积单位尚未核准。','Quantity or its mass/volume unit is unconfirmed.'],
+ 'one-or-more-product-concentrations-unconfirmed':['至少一项有效成分浓度、数量或单位未核准。','A quantity, concentration or concentration unit is unconfirmed.'],
+ 'active-ingredient-total-unavailable':['有效成分总量未核定。','The total active-ingredient mass is unavailable.'],
+ 'unknown-or-zero-whole-farm-area':['全场面积缺失或未核准。','Whole-farm area is missing or unconfirmed.'],
+ 'pesticide-area-mismatch':['填报的全场面积与面积台账不一致。','Declared farm area differs from the area ledger.'],
+ 'unconfirmed-source-currency':['原币标签没有核准。','Source currency label is unconfirmed.'],
+ 'one-or-more-quantity-or-price-units-unconfirmed':['至少一项价格、数量或计价单位未核准。','At least one price, amount or unit is unconfirmed.'],
+ 'unknown-amount-concentration-or-unit':['数量或浓度单位未核准。','Quantity or concentration units were not confirmed.'],
+ 'unknown-amount-price-or-currency':['价格、计价单位或原币未核准。','Price, price basis or source currency was not confirmed.'],
  'missing-or-invalid-FRT':['缺少有效 FRT 表。','There is no valid FRT table.'],
  'no-records':['FRT 为空表；未记载并非实测零。','No FRT records; not observed zero.'],
  'invalid-or-unknown-area':['全场面积未核准。','Whole-farm area not verified.'],
@@ -66,8 +77,42 @@ function reason(code){
  if(/^missing-or-invalid-(Fixation|Deposition)-(N|EF)$/.test(code||''))return ['氮输入或排放因子缺失或无效。','Missing or invalid N input or emission factor.'];
  return ['分项输入缺失、无效或超出范围。','Component input is missing, invalid or out of range.'];
 }
+const pesticideOptions={
+  quantity:[['kg','千克','kg'],['L','升','L']],
+  concentration:[['g/kg','克/千克','g/kg'],['g/L','克/升','g/L']],
+  price:[['currency/kg','原币/千克','source currency/kg'],['currency/L','原币/升','source currency/L'],
+    ['currency/tonne','原币/公吨（不计算费用）','source currency/tonne (cost withheld)']]
+};
+function pesticideSpecification(d) {
+  const {PST,CPR,ECN}=d.tables||{};
+  if(d.runtimeOptions?.networkMetrics!=='None')return {blocked:'pesticide-input'};
+  if(!Array.isArray(PST)||!Array.isArray(CPR))return {blocked:'pesticide-input'};
+  if(CPR.length)return {blocked:'pesticide-crop-links'};
+  if(PST.length>250)return {blocked:'row-limit'};
+  const currency=ECN?.[0]?.Currenc;
+  const fields=[checkbox('pst-no-cpr','我确认同一个农场和模拟年内，PST 覆盖全场购入且 CPR 无逐作物分配记录。',
+    'I confirm that PST covers one farm and one model year and that no crop-level CPR allocation records apply.',true)];
+  if(!PST.length)fields.push(checkbox('pst-empty','我已核对本年度没有农药购入，空表不是漏报。',
+    'I checked that the empty table means no pesticide purchases for this year, not missing records.',true));
+  fields.push(areaField(false));
+  if(typeof currency==='string'&&currency.trim()&&currency.length<=100)
+    fields.push({key:'pst-currency',text:true,label:['原币标签（填入以确认）: '+currency,'Source currency label (type to confirm): '+currency]});
+  const value=x=>Number.isFinite(x)?' ['+x+']':'';
+  for(const row of PST) {
+    const name=(row.Name||'PST')+' #'+row.PstID;
+    fields.push(
+      {key:'pst-quantity-'+row.PstID,options:pesticideOptions.quantity,label:[
+        name+' 数量单位'+value(row.Amount),name+' amount unit'+value(row.Amount)]},
+      {key:'pst-concentration-'+row.PstID,options:pesticideOptions.concentration,label:[
+        name+' 有效成分浓度单位'+value(row.ActiveIngredients),name+' active-ingredient concentration unit'+value(row.ActiveIngredients)]},
+      {key:'pst-price-'+row.PstID,options:pesticideOptions.price,label:[
+        name+' 单价口径'+value(row.Price),name+' price unit'+value(row.Price)]});
+  }
+  return {fields};
+}
 export function specification(section,d){
  if(!keyOK(d))return {blocked:'version'};
+ if(section==='pesticides')return pesticideSpecification(d);
  if(section==='imports'){
   const frt=Array.isArray(d.tables.FRT)?d.tables.FRT:[];
   if(frt.length>250)return {blocked:'row-limit'};
@@ -199,11 +244,45 @@ function products(d,a){
   ['逐产品计算时，年产出不足以覆盖用途分配的差额列为调入，未分配的产出列为调出。它们不是交易单据，也不推算销售额。','For each product, allocations above production are recorded as inferred inputs, and unallocated production as inferred outputs. These are not transaction records or sales revenue.'],
   ['家庭分配不等于实际摄入；不从本表推算全场收支或优化指标。','Household allocations do not measure actual intake. These results are not used for whole-farm balances or optimization.']]};
 }
+const pesticideMetrics={
+ ProductKg:['购入量（质量）','Product purchases by mass'],
+ ProductL:['购入量（体积）','Product purchases by volume'],
+ ActiveIngredientKg:['有效成分总量','Total active ingredient'],
+ ActiveIngredientKgPerHa:['按全场面积折算的有效成分','Active ingredient per whole-farm hectare'],
+ PesticideCost:['购入成本','Purchase cost']
+};
+function pesticides(d,claims,area){
+  const form={referenceVersion:'4.21.7.0',emptyCPRConfirmed:yes(claims,'pst-no-cpr'),emptyPSTConfirmed:yes(claims,'pst-empty'),
+    sourceCurrency:claims['pst-currency'],units:d.tables.PST.map(({PstID})=>({pstId:PstID,
+      quantity:claims['pst-quantity-'+PstID],concentration:claims['pst-concentration-'+PstID],price:claims['pst-price-'+PstID]}))};
+  const r=evaluatePesticideLedger(d,form);
+  if(r.native!==false||!['calculated','partial'].includes(r.status)||
+    r.scope!=='whole-farm-PST-only-not-field-recommendation'||r.metrics.length!==Object.keys(pesticideMetrics).length||
+    r.products.length!==d.tables.PST.length)throw fault('pesticide-input');
+  const areaIssue=area===null||r.areaHa===null?'unknown-or-zero-whole-farm-area':
+    Math.abs(area-r.areaHa)>1e-8+Math.abs(area)*1e-12?'pesticide-area-mismatch':null;
+  const names=new Map(d.tables.PST.map(row=>[row.PstID,row.Name||'PST #'+row.PstID]));
+  const rows=r.metrics.map(m=>{
+    const key=m.key.slice('PesticideLedger.'.length),problem=key==='ActiveIngredientKgPerHa'?areaIssue:null;
+    if(!Object.hasOwn(pesticideMetrics,key))throw fault('pesticide-input');
+    return {id:'pst-'+key,label:pesticideMetrics[key],cells:[cell(annual,problem?null:m.value,m.unit,problem||m.reason)]};
+  });
+  for(const row of r.products)rows.push({id:'pst-product-'+row.pstId,label:[names.get(row.pstId),names.get(row.pstId)],
+    cells:[cell(['购入量','Product purchased'],row.quantityUnit===null?null:row.quantity,row.quantityUnit&&row.quantityUnit+' product/year',
+      'product-amount-or-unit-unconfirmed'),
+      cell(['有效成分','Active ingredient'],row.activeIngredientKg,'kg active ingredient/year',row.activeStatus),
+      cell(['购入成本','Purchase cost'],row.sourceCurrencyCost,r.sourceCurrency&&r.sourceCurrency+'/year',row.costStatus)]});
+  return {method:['按年度核算全场农药购入','Annual whole-farm pesticide purchases'],rows,notes:[
+    ['千克和升分列；只有独立核准的全场面积与台账一致时才给每公顷量。','Kilograms and litres are separate. Per-hectare values require an independent area confirmation matching the ledger.'],
+    ['单价的质量或体积单位须与购入数量一致。未知、每公吨或不相符的单位不计算费用。','Price must be stated per the purchase unit. Unknown, tonne-based and unmatched prices do not produce a cost.'],
+    ['购入量和有效成分不是实际施药量。只核算全场 PST 台账，不用于逐作物施药或优化。','Purchases and active ingredients are not field-applied amounts. No crop-level dose or optimizer uses this ledger.']
+  ]};
+}
 export function calculateComponent(section,d,claims={}){
  const spec=specification(section,d);
  if(spec.blocked)throw fault(spec.blocked);
  if(spec.fields.some(f=>f.required&&(f.number?!claims[f.key]:!yes(claims,f.key))))throw fault('confirmation');
  const entered=typeof claims.area==='string'&&claims.area.trim()?Number(claims.area):NaN;
  const a=Number.isFinite(entered)&&entered>0?entered:null;
- return section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a):section==='products'?products(d,a):soil(d,claims,a);
+ return section==='pesticides'?pesticides(d,claims,a):section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a):section==='products'?products(d,a):soil(d,claims,a);
 }

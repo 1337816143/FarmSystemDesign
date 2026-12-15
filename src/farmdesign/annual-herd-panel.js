@@ -92,6 +92,7 @@ export function herdAnnualFeedback(state,doc,lang,t){
     '</span><h2 id="bd-herd-annual-results" tabindex="-1">'+t('畜群与用工结果','Herd and labour results')+'</h2></div>'+
     '<button type="button" data-fd-action="herd-annual-export">'+t('导出声明与结果','Export declarations and results')+'</button></div>'+
     (warnings.length?'<ul class="bd-warnings">'+warnings.map(code=>'<li>'+t(...NOTICES[code])+'</li>').join('')+'</ul>':'')+
+    '<div data-regular-constraint-slot aria-live="polite"></div>'+
     (cohorts.length?'<details class="bd-study-details" open><summary>'+t('畜群头数：原记录和模型值','Headcounts: recorded and modeled')+
       '</summary><ul data-herd-annual-cohorts>'+cohorts.map(row=>'<li>'+label(row.animalId)+'：'+
       count(row.recordedHeads,lang)+' → '+count(row.modeledHeads,lang)+(row.parentId===null?'':' · '+t('来源畜群：','Parent herd: ')+label(row.parentId))+

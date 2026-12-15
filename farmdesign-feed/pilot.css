@@ -1,0 +1,21 @@
+:root{font:16px/1.5 system-ui,sans-serif;color:#142b25;background:#f1f6f2}
+body{margin:0}main{max-width:1080px;margin:0 auto;padding:1rem clamp(.85rem,4vw,3.1rem) 4rem}
+nav,.feed-actions{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}
+header,section{background:#fff;border:1px solid #cadbd2;border-radius:.9rem;margin-top:1rem;padding:clamp(.9rem,3vw,2rem)}
+header{border-top:.35rem solid #307655}h1,h2,h3,p{margin:0 0 .6rem}h1{font-size:clamp(1.65rem,4vw,2.55rem);line-height:1.18}
+small,.feed-note{color:#415f55}.feed-tab{font:inherit;font-size:.85rem;color:inherit;background:#fff;border:1px solid #a6bbae;padding:.25rem .65rem;border-radius:.45rem}
+button,.feed-file{cursor:pointer}button[aria-pressed=true],button[type=submit]{color:white;background:#206344}
+button[type=submit]{font:inherit;padding:.5rem .9rem;border:0;border-radius:.45rem}
+button[type=submit]:disabled{background:#52685e;cursor:default}
+a{color:#155c3d}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #b57625;outline-offset:3px}
+fieldset{min-width:0;border:1px solid #c9d7d0;margin:.75rem 0;padding:.8rem;border-radius:.5rem}
+label{display:block;margin:.55rem 0}input[type=file]{font:inherit;max-width:100%}
+summary{cursor:pointer;font-weight:650}ul{padding-left:1.3rem}
+.feed-status{overflow-wrap:anywhere}p[role=alert]{color:#8b2430;font-weight:600}
+.feed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.feed-grid article{min-width:0;border:1px solid #d0ddd6;border-radius:.65rem;padding:.8rem}
+.feed-grid h3{font-size:1.03rem}dl{margin:0}dl>div{display:flex;justify-content:space-between;gap:.5rem;border-top:1px solid #e2ebe7;padding:.42rem 0}
+dd{margin:0;text-align:right;overflow-wrap:anywhere}.feed-scroll{overflow:auto}table{width:100%;border-collapse:collapse;margin:.55rem 0}
+td,th{text-align:left;padding:.4rem;border-bottom:1px solid #e2ebe7;white-space:nowrap}table th[scope=row]{font-weight:500}
+.feed-digest{font-size:.81rem;overflow-wrap:anywhere;margin-top:1rem}
+@media(max-width:620px){.feed-grid{grid-template-columns:1fr}}

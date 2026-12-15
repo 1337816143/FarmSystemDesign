@@ -11,7 +11,7 @@ const local=location.protocol==='http:'&&['127.0.0.1','localhost','[::1]','::1']
 if(!live&&!local){
  root.textContent='请从 FarmSystem Design 站点打开。 Open from the FarmSystem Design site.';
 }else{
- const names=['imports','soil','bedding','products'],langs=['zh','en','both'];
+ const names=['imports','soil','bedding','products','pesticides'],langs=['zh','en','both'];
  const fromLink=new URLSearchParams(location.search).get('lang');
  const separate=()=>Object.fromEntries(names.map(k=>[k,null]));
  let lang=langs.includes(fromLink)?fromLink:'zh',doc=null,seq=0,inputError='',origin='',
@@ -19,6 +19,8 @@ if(!live&&!local){
  const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
  const tx=tuple=>t(...tuple);
  const messages={
+  'pesticide-input':['同一年度的农药台账不完整或口径不符。','The pesticide ledger is incomplete or outside the annual scope.'],
+  'pesticide-crop-links':['项目已关联逐作物农药记录，不能按全场 PST 台账核算这类数据。','Crop-level pesticide allocations are present; this whole-farm PST calculation does not apply.'],
   'bedding-row-limit':['此项最多逐条确认 250 个无产品或无分配记录。','This component supports at most 250 confirmations of non-product or unallocated records.'],
   'bedding-area':['填报面积与轮作台账不一致，未出数。','No result: confirmed farm area differs from the rotation ledger.'],
   'bedding-input':['作物产品台账不完整、口径不符或含无效记录，未出数。','No result: the crop-product ledger is incomplete, outside scope or has invalid records.'],
@@ -31,7 +33,8 @@ if(!live&&!local){
   size:['文件大于 8 MiB。','The file is larger than 8 MiB.']
  };
  const notice=(key)=>'<p role="alert" class="fd-alert warning" data-issue="'+esc(key)+'">'+tx(messages[key]||messages.scope)+'</p>';
- const title=mode=>mode==='products'?t('调入、调出、饲喂和家庭分配分开。','Shows input, output, feeding and household allocations separately.'):
+ const title=mode=>mode==='pesticides'?t('按已声明的单位列出购入量和有效成分；不计算施药剂量。','Reports product and active-ingredient purchases using declared units; does not calculate field doses.'):
+  mode==='products'?t('调入、调出、饲喂和家庭分配分开。','Shows input, output, feeding and household allocations separately.'):
   mode==='bedding'?t('单列垫料和饲喂前损耗，不作还田量。','Crop bedding and feed loss are separate from field application.'):
   mode==='imports'?t('购入不是逐田块施用。','Purchases are not field application.'):
   t('只列独立路径，不合计排放。','Individual paths only, without a combined emissions value.');
@@ -39,6 +42,11 @@ if(!live&&!local){
   const spec=doc?specification(kind,doc):null,status=reports[kind];
   function control(f){
    const current=claims[kind]?.[f.key]||'';
+   if(f.options)return '<label class="np-number">'+tx(f.label)+'<select name="'+esc(f.key)+'">'+
+     '<option value="">'+t('未核定','Unconfirmed')+'</option>'+f.options.map(([v,zh,en])=>'<option value="'+
+       esc(v)+'"'+(current===v?' selected':'')+'>'+t(zh,en)+'</option>').join('')+'</select></label>';
+   if(f.text)return '<label class="np-number">'+tx(f.label)+'<input type="text" autocomplete="off" maxlength="100" name="'+
+     esc(f.key)+'" value="'+esc(current)+'"></label>';
    if(f.number)return '<label class="np-number">'+tx(f.label)+(f.required?'':' '+t('（可选）','(optional)'))+
      '<input type="number" step="any" min="0" name="'+esc(f.key)+'" value="'+esc(current)+'"'+(f.required?' required':'')+'></label>';
    return '<label><input type="checkbox" name="'+esc(f.key)+'" value="confirmed"'+(current==='confirmed'?' checked':'')+
@@ -49,6 +57,7 @@ if(!live&&!local){
     '<form class="np-form" method="dialog" data-component="'+kind+'"><fieldset><legend>'+t('核对输入口径','Confirm the input basis')+
     '</legend>'+spec.fields.map(control).join('')+'</fieldset><button type="submit" class="np-action">'+
     t('核算这一部分','Calculate this section')+'</button></form>')+
+   (kind==='pesticides'?'<a href="../docs/FARMDESIGN_PESTICIDE_LEDGER.md">'+t('查看原版核对范围与价格限制','Original comparison and price bounds')+'</a>':'')+
    '<div class="np-results" data-results="'+kind+'" aria-live="polite">'+
     (status?.report?result(status.report,kind):status?.error?notice(status.error):'')+'</div></section>';
  }
@@ -60,8 +69,8 @@ if(!live&&!local){
     (v===lang)+'">'+['中文','English','中英'][i]+'</button>').join('')+'</nav></div>'+
    '<header class="np-header"><div><span class="np-kicker">'+t('独立试算 · 4.21.7.0 输入结构','INDEPENDENT PILOT · 4.21.7.0 INPUT STRUCTURE')+
    '</span><h1>'+t('FarmDESIGN 养分与土壤','FarmDESIGN nutrients and soil')+'</h1><p>'+
-   t('肥料购入、土壤有机质、两条氮途径及作物垫料与饲喂前损耗分开核算；不运行原程序，不接入面积优化。',
-    'Separate estimates for fertilizer purchases, soil organic matter, two nitrogen pathways, and crop bedding and feed loss; no original program or area search.')+
+   t('肥料及农药购入、土壤有机质、两条氮途径、作物产品和饲喂分项分别核算；不运行原程序，不接入面积优化。',
+    'Separate estimates for fertilizer and pesticide purchases, soil organic matter, two nitrogen pathways, crop products and feed; no original program or area search.')+
    '</p><a class="np-method-link" href="../docs/FARMDESIGN_NUTRIENT_PILOT.md">'+t('方法、单位与适用范围','Methods, units and supported scope')+'</a></div></header>'+
    '<section class="fd-panel" aria-labelledby="np-import-heading"><h2 id="np-import-heading" tabindex="-1">'+t('选择项目','Select a project')+'</h2><p>'+
    t('只读取你选择的 NativeTables v1 JSON，不读取已保存的项目，也不上传。','Reads only the selected NativeTables v1 JSON. No access to saved projects or uploads.')+

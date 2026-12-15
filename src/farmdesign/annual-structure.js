@@ -4,6 +4,7 @@
  * A valid envelope permits a model calculation, not an equivalence claim.
  */
 import {validateDocument} from './document.js';
+import {FEED_INTAKE_SCHEMA,calculatePeriodIntakeAndStructure,inspectIntakeStructureBounds} from './annual-feed-intake.js';
 import {APR_DECLARATION,APR_ENGINE_VERSION,APR_MASS_UNIT,APR_PROFILE,APR_SCOPE,APR_TOTAL_FIELDS,APR_UNITS} from './annual-animal-products-contract.js';
 import {HERD_DECLARATION,HERD_ENGINE_VERSION,HERD_INDICATORS,HERD_PROFILE,HERD_SCOPE,HERD_UNITS} from './annual-herd-contract.js';
 export const ANNUAL_PROFILE='FarmSystemDesign/annual-accounting/4.21.7.0/structure-pilot-2';
@@ -428,4 +429,14 @@ export function evaluateAnnualAnimalProducts(document,declaration) {
   return {engine:'FarmSystemDesign animal product ledger',engineVersion:APR_ENGINE_VERSION,profile:APR_PROFILE,
     native:false,nativeParity:false,searchEligible:false,farmId:d.farmId,unit:APR_MASS_UNIT,byProduct,
     totals:byProduct.length?totalMass:null,availability:byProduct.length?'calculated':'empty-ledger'};
+}
+
+/** Two-period intake/structure pilot; never enters search or other accounting. */
+export function evaluateAnnualFeedIntake(document,declaration) {
+  const d=structuredClone(document),claim=structuredClone(declaration);
+  guard(plain(claim)&&claim.schema===FEED_INTAKE_SCHEMA&&claim.sourceComplete===true,'feed-coverage-unconfirmed');
+  shape(d,{schema:ANNUAL_DECLARATION,coverage:'complete-annual-document',tableCounts:claim.tableCounts});
+  const t=d.tables,{heads}=resolveHerd(t,true);
+  const result={...calculatePeriodIntakeAndStructure(t,heads,claim),farmId:d.farmId};
+  return {...result,bounds:inspectIntakeStructureBounds(d,result)};
 }

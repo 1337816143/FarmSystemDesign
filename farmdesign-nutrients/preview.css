@@ -10,6 +10,8 @@
 .np-form label{display:flex;align-items:flex-start;gap:7px;font-size:.86rem;line-height:1.55;margin:8px 0}
 .np-form input[type=checkbox]{width:1rem;height:1rem;flex:0 0 1rem;padding:0;margin-top:.2rem;accent-color:#23634c}
 .np-form label.np-number{display:grid}.np-form input[type=number]{max-width:15rem}
+.np-form .np-number :is(input,select){width:min(100%,24rem);min-width:0}
+.np-form .np-number{overflow-wrap:anywhere}
 .np-results h3{font-size:1rem}.np-rows{display:grid;gap:8px;padding:0}
 .np-row{list-style:none;border:1px solid #dbe5de;border-radius:8px;padding:9px}
 .np-row h4{margin:0;font-size:.91rem;overflow-wrap:anywhere}.np-row p{margin:.2rem 0 .55rem}
