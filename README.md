@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.2 研究预览
+# FarmSystem Design · v0.4.3 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+[模型版本、作者来源与验证范围](docs/MODEL_VERSION_REGISTER.md) · [影像时间、在线底图与地图操作](docs/ONLINE_IMAGERY.md)
 
 Windows 完整便携版：[下载 ZIP](https://github.com/1337816143/FarmSystemDesign/releases/download/v0.3.26/FarmSystemDesign-Windows-v0.3.26.zip) · [发行说明及 SHA-256](https://github.com/1337816143/FarmSystemDesign/releases/tag/v0.3.26)
 

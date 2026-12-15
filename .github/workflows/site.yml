@@ -49,6 +49,7 @@ jobs:
         run: |
           python3 -m http.server 4173 > /tmp/farmsystem-http.log 2>&1 &
           python tests/browser.py --url http://127.0.0.1:4173 --output test-results
+          python tests/shared_map_tools_browser.py --url http://127.0.0.1:4173/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

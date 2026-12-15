@@ -1,0 +1,22 @@
+# 模型版本、来源与验证 / Model versions, sources and validation
+
+FarmSystemDesign 是农业系统模型试验网站，不是已校准的 F-AMS。版本记录分别标识：作者的软件包、论文和案例所用输入、本站网页实现。三者不能用同一个版本号。
+
+| 对象 | 版本和取得来源 | 已实现和验证 | 未完成 |
+|---|---|---|---|
+| **FarmDESIGN 原版** | **4.21.5.0**，Ditzler 等 (2019) 的 [Mendeley Data v1](https://data.mendeley.com/datasets/n3sk27ggwf/1)，归档许可 CC BY 4.0；[原版论文](https://doi.org/10.1016/j.agsy.2019.02.008) | [Windows 便携版](https://github.com/1337816143/FarmSystemDesign/releases/tag/v0.3.26)调用作者原 EXE/程序集。越南两个作者案例（79、80）在原界面与本机适配引擎对照，覆盖 20 组输出；也检查原 XML、优化器和输入回写。公开网页可打开作者案例、编辑输入并导出 JSON。 | GitHub Pages 不执行 Windows 原版；不是论文每一项结果或海南现实效果都已复现；更新版须分别验收。 |
+| **FarmSTEPS 作者软件** | [WUR GitLab](https://git.wur.nl/jeroen.groot/farmsteps.package)，已核原包标识 `221d777ca84c565613ddb7643f9fd0211e7f2914`，手册和发行说明 **1.0.3（2023-05-24）**；[2026 论文](https://doi.org/10.1007/s13593-026-01097-8) | 已记录原包结构、参数和运行方法；有本地原版启动入口。论文的作物和系数、软件包里的数据库及时间窗口分开核对。 | 2023 原包不是论文最终运行输入。未把本站项目自动转成原 MDB、未独立复现论文的 213,679 个可行计划与 128 个非支配计划。未找到可公开重发原始软件的许可，因此不打包发布其二进制、数据库或手册。 |
+| **FarmSTEPS 网页** | `farmsteps-compatible-0.1.1`，按 2026 论文规则独立编写 | 浏览器可运行：编辑地块与活动、设置规则及逐期约束，搜索候选、查看结果、导出 JSON/CSV；教学例采用论文公开系数。果园、禽畜和鱼塘现为固定活动扩展示例。 | 与原版全部算法和完整原案例尚未逐项对齐；不是新增活动的动态生物模型。 |
+| **ROTAT / ROTAT+** | [ROTAT 论文](https://doi.org/10.1016/S1161-0301(02)00047-3)；FarmSTEPS 论文说明 ROTAT+ 用于地块作序及输入记录。 | 本站把它列作**地块可行作序生成和对照来源**；可先对照相同日历、前后茬、重复间隔和频率下的候选集合。 | 未作为第三个整场模型接入。先取得特定版软件的授权及案例基准，再决定接原版导出的候选还是实现公开规则；同名工具的不同版本不默认等价。 |
+
+## 取用与校验 / Downloads and checksums
+
+- FarmDESIGN 4.21.5.0：在 [Mendeley Data v1](https://data.mendeley.com/datasets/n3sk27ggwf/1) 下载作者软件与案例。本站接入参考档 ZIP 的 SHA-256 为 `eb1df6b8c72c109c97891d58be811d22f8fd74cba5257e8c1dd57b4adc69c391`。需要本站现成 Windows 入口，使用上述便携版而非下载网页壳。
+- FarmSTEPS：原作者入口是上表 WUR GitLab。核验的原 ZIP SHA-256 为 `b96dcd1b6823910259722861f2326ea00627beed5783a5bad3e393d310da7751`；论文和公开事实表可直接阅读，不作为原包下载替代。
+- 更多证据：[FarmDESIGN 原版验收](FARMDESIGN_ORIGINAL_INTERFACE.md) · [FarmSTEPS 网页工作台](FARMSTEPS.md) · [FarmSTEPS 论文与原包对照](research/FarmSTEPS-integration-and-activities.md) · [论文事实表](research/farmsteps-published-case-facts.json)。
+
+## 一体化目前做到哪 / What is integrated today
+
+1. 网站已共享导航、语言和部分证据与导出方式。独立情景规划使用本站核算；它并不调用 FarmDESIGN 原版或把两个模型串成统一优化器。
+2. 案例村模块可导入符合一年、月初开始等特定条件的 FarmSTEPS JSON，再做合成条件下的适应演示。不支持所有 FarmSTEPS 项目，暂未实现区域地图直接生成统一农场情景，也未接进 FarmDESIGN 的原版预算、资源账和优化结果。
+3. 下一步先固定共同输入输出：地块身份与面积、作物与活动、日期和年份、资源及单位、证据标签、引擎与限制版本。具体顺序是区域候选→地块序列→整场配置及核算→季中调整。把 ROTAT/ROTAT+ 放在**地块作序**，让 FarmSTEPS 负责跨地块跨期组合，FarmDESIGN 负责整场年度核账或对照；将选择和评价留给经营者。用作者原例、合成接口测试及适用的田野案例分别验收。

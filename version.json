@@ -1,8 +1,8 @@
 {
-  "version": "0.4.2",
-  "name": "Hainan Atlas Workspace Redesign",
+  "version": "0.4.3",
+  "name": "Shared Map Tools and Model Provenance",
   "channel": "research-preview",
-  "releasedOn": "2026-12-14",
+  "releasedOn": "2026-12-15",
   "modelVersion": "screening-0.2.3",
   "dataVersion": "evidence-2025-r1+assumptions-r2",
   "regionalEvidenceVersion": "hainan-regional-2026-10-06-task6-r5",
@@ -10,11 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Replaced the sidebar shell with a new atlas masthead, workspace shortcuts, and an on-demand directory.",
-    "Rebuilt the Hainan atlas around the interactive map, with layer controls and evidence arranged below.",
-    "Reorganized the scenario page around its inputs and full-width results while retaining the calculation and archive contracts.",
-    "The integrated route B laboratory and offline manager use a matching layout; their engines, data, and storage contracts remain unchanged."
+    "Recorded model archive, implementation versions, source links and validation boundaries.",
+    "Added the acquisition dates to regional Sentinel-2 and preserved the local single-scene date.",
+    "Shared map controls, sketches, measurement and authorized online basemap connections across the atlas and case farm."
   ],
-  "engineDigest": "c888c56eced59dd3ca6d647bee771a806e1b35c3753bf8c10bd187e6e862c281",
+  "engineDigest": "0c52de08f458f40f2314a5013b384147ec4d84f31861fcb224715b60b4631136",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

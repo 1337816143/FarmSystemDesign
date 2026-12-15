@@ -120,7 +120,8 @@ const REVIEWED = {
   "非官方位置参照": "Non-authoritative orientation",
   "含五指山，未混入琼山区；三沙完整面缺失，不代表权威现势界或可直接用于县域统计。": "Includes Wuzhishan without mixing in Qiongshan district. Complete Sansha polygon missing; not authoritative current boundaries or ready for county statistics.",
 
-  "全域 Sentinel-2 · 10 m": "Regional Sentinel-2 \u00b7 10 m",
+  "全域 Sentinel-2 · 2025 年 · 10 m": "Regional Sentinel-2 · 2025 · 10 m",
+  "海南本岛：2025-01-03—12-20，20 个成像日；离岸另计": "Hainan island: 3 Jan–20 Dec 2025, 20 acquisition dates; offshore sources differ.",
   "2025-03-22 原快照": "2025-03-22 original snapshot",
   "影像2025多日期 · SCL排云": "2025 multi-date imagery \u00b7 SCL cloud masking",
   "影像2025-03-22 · 历史快照": "2025-03-22 historical snapshot",
