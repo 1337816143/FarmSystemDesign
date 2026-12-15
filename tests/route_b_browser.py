@@ -8,21 +8,49 @@ from pathlib import Path
 import copy
 import hashlib
 import json
+import time
+from collections import deque
+
+
+# Chromium's LocalFrame silently throttles the eleventh download in a
+# one-second burst, before Playwright can receive the native download event.
+# These acceptance tests issue many human actions unusually quickly. Preserve
+# the real click, download event, bytes and timeout, but pace the test actions.
+# https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/frame/local_frame.cc#L4326
+class _BrowserDownloadPacer:
+    def __init__(self, clock=time.monotonic, pause=time.sleep):
+        self.timestamps = deque(maxlen=10)
+        self.clock = clock
+        self.pause = pause
+
+    def before_click(self):
+        if len(self.timestamps) == self.timestamps.maxlen:
+            remaining = self.timestamps[0] + 1.1 - self.clock()
+            if remaining > 0:
+                self.pause(remaining)
+
+    def download_began(self):
+        # Record after the event arrives, not before the potentially delayed
+        # action. This conservatively starts the cooldown after Chromium did.
+        self.timestamps.append(self.clock())
 
 
 def exercise_route_b(page, out, check):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     report = {'checks': [], 'downloads': []}
+    pace = _BrowserDownloadPacer()
 
     def verify(label, value=True):
         check('route-b: ' + label, value)
         report['checks'].append(label)
 
     def export_record(label):
+        pace.before_click()
         with page.expect_download() as event:
             page.locator('#export-run').click()
         item = event.value
+        pace.download_began()
         path = out / (label + '.json')
         item.save_as(path)
         assert item.failure() is None, item.failure()
@@ -34,9 +62,11 @@ def exercise_route_b(page, out, check):
         return record
 
     def export_snapshot(label, expected_input):
+        pace.before_click()
         with page.expect_download() as event:
             page.locator('#export-snapshot').click()
         item = event.value
+        pace.download_began()
         path = out / (label + '.json')
         item.save_as(path)
         assert item.failure() is None, item.failure()
