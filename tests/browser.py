@@ -13,6 +13,7 @@ from route_a_np_browser import verify_route_a_np
 from farmsteps_browser import verify_farmsteps
 from farmdesign_annual_browser import verify_annual
 from farmdesign_nutrient_browser import verify_nutrient_pilot
+from farmdesign_case_catalog_browser import verify_case_catalog
 from workbench_browser import verify_workbench_shell
 from editorial_ui_browser import verify_editorial_ui, verify_offline_b_navigation
 parser=argparse.ArgumentParser();parser.add_argument('--url',default='http://127.0.0.1:4173');parser.add_argument('--output',default='test-results');args=parser.parse_args()
@@ -173,6 +174,7 @@ with sync_playwright() as p:
     verify_farmsteps(browser,args.url,out,check)
     verify_annual(browser,args.url,out,check)
     verify_nutrient_pilot(browser,args.url,out,check)
+    verify_case_catalog(browser,args.url,out,check)
     verify_workbench_shell(browser,args.url,out,check)
     verify_editorial_ui(browser,args.url,out,check)
     verify_offline_b_navigation(browser,args.url,check)

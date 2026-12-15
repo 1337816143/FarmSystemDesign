@@ -33,12 +33,15 @@ def verify_nutrient_pilot(browser,base,out,check):
             done.append(msg)
         if offline:
             p.wait_for_function('navigator.serviceWorker.controller !== null')
-            test('0.4.6 shell cache contains pilot HTML, engine, demo and bridge before first visit',
-              p.evaluate('''async()=>{const keys=await caches.keys();
-                return keys.some(k=>k.endsWith('-v0.4.6'))&&
-                  (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js']
-                    .map(path=>caches.match('./farmdesign-nutrients/'+path)))).every(Boolean);
-              }'''))
+            release=json.loads((ROOT/'version.json').read_text())['version']
+            test(f'v{release} active shell caches pilot HTML, engines, demo and bridge before first visit',
+              p.evaluate('''async version=>{const scope=(await navigator.serviceWorker.ready).scope;
+                const key='farmsystem-shell-'+encodeURIComponent(new URL(scope).pathname)+'-v'+version;
+                if(!(await caches.keys()).includes(key))return false;
+                const active=await caches.open(key);
+                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js']
+                    .map(path=>active.match(new URL('./farmdesign-nutrients/'+path,scope).href)))).every(Boolean);
+              }''',release))
             c.set_offline(True)
         assert snapshot is not None
         link=workbench.locator('a[href*="farmdesign-nutrients/index.html"]')

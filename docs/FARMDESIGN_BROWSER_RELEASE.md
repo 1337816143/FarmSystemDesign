@@ -1,4 +1,4 @@
-# FarmDESIGN 独立网页试算 · v0.4.5 / Browser preview
+# FarmDESIGN 独立网页试算 / Browser preview
 
 网页入口：[FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/#farmdesign)。公开网站运行独立的浏览器实现 **0.1.2-preview**，不调用原作者的 EXE、DLL 或后台 API。**4.21.7.0** 是本轮原程序核验目标，不是网站引擎版本，也不是现有 Windows 便携包（后者仍为作者原版 4.21.5.0）。这里不是完成了同等功能的 FarmDESIGN，也不是 F-AMS。0.4.5 另加[独立年度核算 0.2.0](FARMDESIGN_ANNUAL_STRUCTURE.md)，只对明确符合结构与单位的自备年度输入开放，现有面积搜索不变。
 
@@ -8,6 +8,14 @@
 2. 基础核算提供土地与面积、多样性、水、部分养分施入、劳动、作物产出与直接成本等指标。产值不作利润。面积优化仅在同一轮作内重新分配选择的面积，检查页面声明的约束；候选是本次样本内的非支配方案，不是原版优化器或全场可行性、最优性结论。
 3. 专项核算按独立口径显示 2019 年越南研究的家庭收支、作物底物发酵、排放分项，以及明确启用后的土壤和饲料研究情景。这些结果不作为普通核算、原版约束或优化目标。缺值不按零。见 [家庭收支](FARMDESIGN_HOUSEHOLD_STUDY.md)、[作物发酵](FARMDESIGN_CROP_DIGESTION.md)、[排放分项](FARMDESIGN_EMISSIONS_COMPONENTS.md)、[土壤](FARMDESIGN_SOIL_STUDY.md)、[饲料](FARMDESIGN_FEED_STUDY.md)。
 4. 未上线完整原版经济、养分、排放和原版优化模块；没有接起 FarmSTEPS 或 ROTAT。保持既有 [Windows 本地原版入口](FARMDESIGN_WORKBENCH.md)。
+
+## 案例与来源
+
+工作台的「案例与来源」列出已内置的两个公开作者案例，支持载入试算以及下载未编辑的网页输入 JSON；这是从原作者数据库转换的浏览器输入，不是 Windows 数据库或计算结果。现有项目单独保存与导出。案例数据来自 4.21.5.0 的公开归档，和网站独立计算版本、4.21.7.0 对照版本分开。
+
+0.4.7 案例目录也列出 4.21.7.0 的六个课程核验案例编号和名称（编号 0 是模板）；网页不内置课程原输入或原版输出。自备、获准使用的兼容 JSON 可以选取后先预览、再确认载入。网页不直接读 MDB、XML 或 ZIP，且导入成功不意味着全部指标和原版优化均兼容。养分与土壤页面自带的虚构示例不计入作者案例。
+
+The `Cases and sources` tab gives eight case entries: two bundled published studies and six course index entries without files. It distinguishes these from private local imports, the Windows portable program, and synthetic examples. Choose a supported JSON file to preview before loading; imported metadata does not establish native provenance or full compatibility.
 
 ## 六例核验：按检查项次统计
 

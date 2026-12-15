@@ -1,6 +1,6 @@
 {
-  "version": "0.4.6",
-  "name": "FarmDESIGN nutrients and soil preview",
+  "version": "0.4.7",
+  "name": "FarmDESIGN case catalog and local input preview",
   "channel": "research-preview",
   "releasedOn": "2026-12-15",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Added an independent nutrient and soil pilot for declared 4.21.7.0 project inputs.",
-    "Separated purchased fertilizer, soil organic matter and two nitrogen pathways, with explicit units and unsupported states.",
-    "Preserved earlier accounting, area search, FarmSTEPS, Route B, maps and saved projects."
+    "Added a FarmDESIGN catalog: two bundled published cases and six course index entries without shared data.",
+    "Added local JSON input preview before replacing a current project.",
+    "Preserved model engines, original Windows access, FarmSTEPS, Route B, and site datasets."
   ],
-  "engineDigest": "a50f88ffdb66e3d6025a7e87596b0f0cc950a604d46d32846417dd0146c85ac9",
+  "engineDigest": "794791465bc01654854e1f94c7d907fb72b15479e6be2526f3d272a154e4165f",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
