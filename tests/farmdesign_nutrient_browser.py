@@ -137,8 +137,19 @@ def verify_nutrient_pilot(browser,base,out,check):
              '120 kg product/year' in row('purchase-1').inner_text() and row('import-N').locator('[data-state="unavailable"]').count()==2
              and not p.locator('#invalid-farmdesign-name').count())
         d=sample();d['provenance']['version']='4.21.5.0';load(d)
+        blocked_sections=('imports','soil','bedding','products','pesticides')
+        for section_name in blocked_sections:
+            section=p.locator('[data-section="'+section_name+'"]')
+            warning=section.locator('[data-issue="version"]')
+            test('historical 4.21.5.0 input blocked in '+section_name,
+                 section.count()==1 and warning.count()==1 and warning.is_visible()
+                 and not section.locator('form,[data-row]').count())
         test('historical 4.21.5.0 input cannot enter this pilot but has the original workbench',
-             p.locator('[data-issue="version"]').count()==4 and not p.locator('[data-row]').count())
+             p.locator('[data-section]').count()==len(blocked_sections)
+             and p.locator('[data-issue="version"]').count()==len(blocked_sections)
+             and not p.locator('[data-row],[data-component]').count()
+             and p.locator('#np-return').is_visible()
+             and p.locator('#np-return').get_attribute('href').endswith('#farmdesign'))
         p.locator('#np-project').set_input_files({'name':'malformed.json','mimeType':'application/json','buffer':b'{not json'})
         p.locator('[data-issue="read"]').wait_for()
         test('invalid input cannot leave stale values',not p.locator('[data-row],[data-imported]').count())
