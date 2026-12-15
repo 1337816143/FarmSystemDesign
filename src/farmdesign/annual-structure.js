@@ -4,6 +4,7 @@
  * A valid envelope permits a model calculation, not an equivalence claim.
  */
 import {validateDocument} from './document.js';
+import {APR_DECLARATION,APR_ENGINE_VERSION,APR_MASS_UNIT,APR_PROFILE,APR_SCOPE,APR_TOTAL_FIELDS,APR_UNITS} from './annual-animal-products-contract.js';
 import {HERD_DECLARATION,HERD_ENGINE_VERSION,HERD_INDICATORS,HERD_PROFILE,HERD_SCOPE,HERD_UNITS} from './annual-herd-contract.js';
 export const ANNUAL_PROFILE='FarmSystemDesign/annual-accounting/4.21.7.0/structure-pilot-2';
 export const ANNUAL_DECLARATION='FarmSystemDesign.AnnualDeclaration.v1';
@@ -388,4 +389,43 @@ export function evaluateAnnualHerdLabour(document,declaration) {
   return {engine:'FarmSystemDesign annual herd and labour',engineVersion:HERD_ENGINE_VERSION,
     profile:HERD_PROFILE,native:false,nativeParity:false,nativeValidation:'not-established-by-evaluator',
     searchEligible:false,verifiedForEdits:false,farmId:d.farmId,metrics,cohorts,warnings};
+}
+
+/** Original-version animal product quantities, separate from money and feed balances. */
+export function evaluateAnnualAnimalProducts(document,declaration) {
+  const d=structuredClone(document),claim=structuredClone(declaration);
+  guard(plain(claim)&&claim.schema===APR_DECLARATION&&claim.scope===APR_SCOPE&&
+    claim.coverage==='complete-annual-document','coverage-unconfirmed');
+  guard(plain(claim.units)&&Object.keys(claim.units).length===Object.keys(APR_UNITS).length&&
+    Object.entries(APR_UNITS).every(([k,v])=>Object.hasOwn(claim.units,k)&&claim.units[k]===v),'apr-units-unconfirmed');
+  shape(d,{schema:ANNUAL_DECLARATION,coverage:claim.coverage,tableCounts:claim.tableCounts});
+  const t=d.tables,{heads}=resolveHerd(t,true);
+  const animals=new Map(t.ANM.map(row=>[row.AnmID,row]));
+  const byProduct=[],totalMass=Object.fromEntries(APR_TOTAL_FIELDS.map(([k])=>[k,0]));
+  for(const r of t.APR){
+    const type=typeof r.ProductType==='string'?r.ProductType.toLowerCase():null;
+    guard(type!==null&&typeof r.FullSelfSupply==='boolean','apr-product-and-allocation');
+    const fraction=num(r,'MarketableProportion',1),marketableFresh=num(r,'Production')*fraction*heads.get(r.AnmID)*APR_UNITS.yearDays;
+    guard(Number.isFinite(marketableFresh)&&marketableFresh<=Number.MAX_SAFE_INTEGER,'apr-overflow');
+    if(marketableFresh>0) {
+      guard(type==='meat'||type==='milk','apr-positive-product-type');
+      if(type==='meat')guard(num(animals.get(r.AnmID),'Carcass',100)/100===fraction,'apr-carcass-marketability-conflict');
+    }
+    const feed=num(r,'ToAnimals'),householdFresh=num(r,'ToHomeUse'),nonGrazing=num(r,'FractionNonGrazPeriod',1);
+    if(r.FullSelfSupply)guard(marketableFresh===0&&feed===0&&householdFresh===0,'apr-self-supply');
+    const feedGrazingFresh=feed*(1-nonGrazing),feedNonGrazingFresh=feed*nonGrazing;
+    const allUses=feedGrazingFresh+feedNonGrazingFresh+householdFresh;
+    guard(Number.isFinite(allUses)&&allUses<=Number.MAX_SAFE_INTEGER,'apr-overflow');
+    const netImportFresh=allUses-marketableFresh;
+    const row={aprId:r.AprID,anmId:r.AnmID,marketableFresh,feedGrazingFresh,feedNonGrazingFresh,householdFresh,
+      netImportFresh,importFresh:Math.max(0,netImportFresh),exportFresh:Math.max(0,-netImportFresh)};
+    byProduct.push(row);
+    for(const [k] of APR_TOTAL_FIELDS){
+      totalMass[k]+=row[k];
+      guard(Number.isFinite(totalMass[k])&&totalMass[k]<=Number.MAX_SAFE_INTEGER,'apr-overflow');
+    }
+  }
+  return {engine:'FarmSystemDesign animal product ledger',engineVersion:APR_ENGINE_VERSION,profile:APR_PROFILE,
+    native:false,nativeParity:false,searchEligible:false,farmId:d.farmId,unit:APR_MASS_UNIT,byProduct,
+    totals:byProduct.length?totalMass:null,availability:byProduct.length?'calculated':'empty-ledger'};
 }

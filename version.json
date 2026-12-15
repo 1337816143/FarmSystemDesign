@@ -1,6 +1,6 @@
 {
-  "version": "0.4.9",
-  "name": "FarmDESIGN annual herd replacement and labour",
+  "version": "0.4.10",
+  "name": "FarmDESIGN animal product flows and land trials",
   "channel": "research-preview",
   "releasedOn": "2026-12-15",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,11 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "FarmDESIGN adds a separate annual herd replacement and labour calculation.",
-    "Six archived 4.21.7.0 cases match all 108 compared indicators. This is not an optimizer or profit validation.",
-    "Original case data remain private; existing accounting and search stay separate."
+    "Added independent annual milk and meat product flows, using the existing replacement-herd resolver.",
+    "130 compared entries match archived original 4.21.7.0 outputs across six course cases; this is a scoped module.",
+    "New land-only trials allow area changes across rotations within source land limits. They do not rank objectives or assess other constraints.",
+    "No native binaries, private course inputs, field intake estimates, or whole-farm optimization in this module."
   ],
-  "engineDigest": "4344374fc3b477fc1848c2c8d687da3059acad755beac26b04cc8634bcfa5bae",
+  "engineDigest": "f93757c028d92face165bf572d84d25bfc345d457d8d9d3f250e97bea88b58b9",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

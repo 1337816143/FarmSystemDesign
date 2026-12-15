@@ -1,3 +1,4 @@
+import {mountLandIntervals} from './land-interval-panel.js';
 import {esc,csv,download} from '../utils.js';
 import {pair,unitLabel} from './i18n.js';
 import {clone,describeFarm,parseDocument} from './document.js';
@@ -5,6 +6,7 @@ import {structuredKind,editEncoded,reorderModules} from './input-controls.js';
 import {inputPanel,ID_FIELDS,REF} from './input-panel.js';
 import {panels,searchIssue,names,readable} from './browser-panels.js';
 import {WEB_PREVIEW_RELEASE,ORIGINAL_REFERENCE_RELEASE} from './release-evidence.js';
+import {annualProductsDeclaration,annualProductsFeedback,annualProductsPanel,emptyAnnualProducts,productsEligibility,refreshAnnualProductsForm,runAnnualProductsTrial} from './annual-animal-products-panel.js';
 import {emptyHerdAnnual,herdAnnualDeclaration,herdAnnualFeedback,herdAnnualPanel,refreshHerdAnnualForm,runHerdAnnualTrial} from './annual-herd-panel.js';
 import {annualEligibility,annualPanel,annualFeedback,annualDraft,annualDeclaration,emptyAnnual,refreshAnnualForm,runAnnualTrial} from './annual-structure-panel.js';
 import {studyPreviewPanel} from './study-preview-panel.js';
@@ -17,6 +19,15 @@ import {
 
 let memory=null;
 const dl=(name,value)=>download(name,JSON.stringify(value,null,2));
+const ANNUAL_FORMS=[
+  {key:'annual',empty:emptyAnnual,form:'[data-annual-form]',feedback:'[data-annual-feedback]',result:'#bd-annual-results',
+    refresh:refreshAnnualForm,declare:annualDeclaration,run:runAnnualTrial,render:(trial,_doc,lang,t)=>annualFeedback(trial,lang,t)},
+  {key:'annualHerd',empty:emptyHerdAnnual,form:'[data-herd-annual-form]',feedback:'[data-herd-annual-feedback]',result:'#bd-herd-annual-results',
+    refresh:refreshHerdAnnualForm,declare:herdAnnualDeclaration,run:runHerdAnnualTrial,render:herdAnnualFeedback,loadError:'herd-annual-load'},
+  {key:'annualProducts',empty:emptyAnnualProducts,form:'[data-annual-products-form]',feedback:'[data-annual-products-feedback]',result:'#bd-annual-products-results',
+    refresh:refreshAnnualProductsForm,declare:annualProductsDeclaration,run:runAnnualProductsTrial,render:annualProductsFeedback,loadError:'annual-products-load'}
+];
+const annualForm=ANNUAL_FORMS.map(f=>f.form).join(',');
 const numeric=el=>el.value.trim()===''?null:el.valueAsNumber;
 
 export function mountBrowserDesign(root,lang='zh'){
@@ -27,14 +38,14 @@ export function mountBrowserDesign(root,lang='zh'){
     plans:[],catalog:null,expanded:false,rawDraft:null
   };
   let closed=false,worker=null;
-  state.annual||=emptyAnnual();
-  state.annualHerd||=emptyHerdAnnual();
+  for(const {key,empty} of ANNUAL_FORMS)state[key]||=empty();
+  const clearAnnual=()=>{for(const {key,empty} of ANNUAL_FORMS)state[key]=empty();};
   const mutable=()=>!state.busy;
   const action=(key,text,style='',disabled=false)=>
     `<button type="button" data-fd-action="${key}" class="${style}" ${disabled?'disabled':''}>${text}</button>`;
   const tabs=[
     ['overview','概览','Overview'],['cases','案例与来源','Cases and sources'],['input','输入','Inputs'],['results','核算','Results'],
-    ['study','专项核算','Components'],['annual','年度核算','Annual accounting'],['setup','面积优化','Area search'],['plans','保存的方案','Saved plans'],['sources','版本与验证','Versions']
+    ['study','专项核算','Components'],['annual','年度核算','Annual accounting'],['land','土地约束试算','Land limits'],['setup','面积优化','Area search'],['plans','保存的方案','Saved plans'],['sources','版本与验证','Versions']
   ];
   function saveLocal(){
     try{
@@ -50,7 +61,7 @@ export function mountBrowserDesign(root,lang='zh'){
       studyOptional:{soil:null,feed:null},studyRevision:(state.studyRevision||0)+1});
   }
   function dirty(){
-    clearSearch();clearStudy();state.annual=emptyAnnual();state.annualHerd=emptyHerdAnnual();state.documentOrigin='edited';
+    clearSearch();clearStudy();clearAnnual();state.documentOrigin='edited';
     state.error='';state.message='';state.result=null;state.rawDraft=null;state.settings=null;
     saveLocal();
   }
@@ -74,12 +85,15 @@ export function mountBrowserDesign(root,lang='zh'){
   function useDocument(doc,tab='overview',documentOrigin='unknown'){
     const next=clone(ensureDocument(doc)),result=recalculate(next);
     const settings=planSettings(next,result);
-    clearSearch();clearStudy();state.annual=emptyAnnual();state.annualHerd=emptyHerdAnnual();
+    clearSearch();clearStudy();clearAnnual();
     Object.assign(state,{document:next,documentOrigin,result,settings,table:'RCR',row:0,tab,rawDraft:null,caseImport:null,error:'',message:''});
     saveLocal();
   }
+  let disposeLand;
+  signal.addEventListener('abort',()=>disposeLand?.(),{once:true});
   function render(){
     if(closed)return;
+    disposeLand?.();disposeLand=null;
     const {document:doc,catalog,tab,busy,error,message,result}=state;
     if(!doc||!catalog){
       root.innerHTML=`<div role="status" class="fd-alert ${error?'error':''}">${esc(error||t('正在读取作者案例…','Loading published case inputs…'))}</div>`;
@@ -91,9 +105,11 @@ export function mountBrowserDesign(root,lang='zh'){
       catch{state.studyError=t('无法对当前输入生成专项结果。基础核算仍可查看。','Component methods could not read the current inputs. Basic results remain available.');}
     }
     const panel=tab==='input'?inputPanel({state,t,action,lang,mutable,browser:true})
+      :tab==='land'?'<div data-land-panel></div>'
       :tab==='study'?studyPreviewPanel(state,lang,t,action)
       :tab==='annual'?(annualPanel(doc,state.annual,lang,t)+
-        (annualEligibility(doc)?'':herdAnnualPanel(doc,state.annualHerd,lang,t)))
+        (annualEligibility(doc)?'':herdAnnualPanel(doc,state.annualHerd,lang,t))+
+        (productsEligibility(doc)?annualProductsPanel(doc,state.annualProducts,lang,t):''))
       :tab==='cases'?renderCaseCatalog(state,t,action):panels(state,lang,t,action)[tab]();
     const blocked=busy?'disabled':'';
     const scroll=[...root.querySelectorAll('.bd-scroll,.fd-table-nav')].map(el=>[el.scrollLeft,el.scrollTop]);
@@ -116,6 +132,7 @@ export function mountBrowserDesign(root,lang='zh'){
     ${error?`<p role="alert" class="fd-alert error">${esc(error)}</p>`:''}
     ${message?`<p role="status" class="fd-alert">${esc(message)}</p>`:''}
     ${panel}</div>`;
+    if(tab==='land')disposeLand=mountLandIntervals(root.querySelector('[data-land-panel]'),doc,t);
     root.querySelectorAll('.bd-scroll,.fd-table-nav').forEach((el,i)=>{
       const p=scroll[i];if(p){el.scrollLeft=p[0];el.scrollTop=p[1];}
     });
@@ -278,6 +295,10 @@ export function mountBrowserDesign(root,lang='zh'){
       state.busy=false;render();
       dl('farmdesign-'+report.farmId+'-component-results.json',report);return;
     }
+    else if(key==='annual-products-export'){
+      if(state.tab==='annual'&&state.annualProducts.run)dl('farmdesign-'+state.document.farmId+'-animal-products.json',state.annualProducts.run);
+      return;
+    }
     else if(key==='herd-annual-export'){
       if(state.tab==='annual'&&state.annualHerd.run)dl('farmdesign-'+state.document.farmId+'-herd-labour.json',state.annualHerd.run);
       return;
@@ -309,7 +330,7 @@ export function mountBrowserDesign(root,lang='zh'){
   }
   async function change(e){
     const el=e.target,d=el.dataset;
-    if(state.busy||el.closest('[data-annual-form],[data-herd-annual-form]'))return;
+    if(state.busy||el.closest(annualForm))return;
     state.error='';state.message='';
     if(el.id==='fd-case'){
       const input=publishedCases(state.catalog).find(c=>c.farmId===Number(el.value));
@@ -377,41 +398,38 @@ export function mountBrowserDesign(root,lang='zh'){
     render();
   }
   async function annualSubmit(e){
-    const form=e.target,isHerd=form.matches('[data-herd-annual-form]');
-    if(!isHerd&&!form.matches('[data-annual-form]'))return;
+    const form=e.target,view=ANNUAL_FORMS.find(v=>form.matches(v.form));
+    if(!view)return;
     e.preventDefault();
-    const key=isHerd?'annualHerd':'annual',trial=state[key];
+    const {key}=view,trial=state[key];
     if(closed||state.busy||trial.pending||state.tab!=='annual')return;
     const doc=state.document;
     trial.draft=annualDraft(form);trial.run=null;trial.issue='';trial.pending=true;
     render();
     try{
-      const declaration=(isHerd?herdAnnualDeclaration:annualDeclaration)(doc,trial.draft);
-      const report=await (isHerd?runHerdAnnualTrial:runAnnualTrial)(doc,declaration);
+      const report=await view.run(doc,view.declare(doc,trial.draft));
       if(!closed&&state[key]===trial&&state.document===doc)trial.run=report;
     }catch(error){
-      if(!closed&&state[key]===trial)trial.issue=error.code||(isHerd?'herd-annual-load':'annual-load');
+      if(!closed&&state[key]===trial)trial.issue=error.code||view.loadError||'annual-load';
     }finally{
       if(!closed&&state[key]===trial){
         trial.pending=false;
         if(state.tab==='annual'){
-          render();root.querySelector(isHerd?'#bd-herd-annual-results':'#bd-annual-results')?.focus({preventScroll:true});
+          render();root.querySelector(view.result)?.focus({preventScroll:true});
         }
       }
     }
   }
   function annualChange(e){
-    const form=e.target.closest('[data-annual-form],[data-herd-annual-form]');
+    const form=e.target.closest(annualForm);
     if(!form||state.busy)return;
-    const isHerd=form.matches('[data-herd-annual-form]');
-    const trial=isHerd?state.annualHerd:state.annual;
+    const view=ANNUAL_FORMS.find(v=>form.matches(v.form)),trial=state[view.key];
     if(trial.pending)return;
-    (isHerd?refreshHerdAnnualForm:refreshAnnualForm)(form);
+    view.refresh(form);
     trial.draft=annualDraft(form);
     const hadFeedback=trial.run||trial.issue;
     trial.issue='';trial.run=null;
-    if(hadFeedback)root.querySelector(isHerd?'[data-herd-annual-feedback]':'[data-annual-feedback]').innerHTML=
-      isHerd?herdAnnualFeedback(trial,state.document,lang,t):annualFeedback(trial,lang,t);
+    if(hadFeedback)root.querySelector(view.feedback).innerHTML=view.render(trial,state.document,lang,t);
   }
   root.addEventListener('click',e=>click(e).catch(fail),{signal});
   root.addEventListener('change',e=>{annualChange(e);change(e).catch(fail);},{signal});
@@ -443,7 +461,7 @@ export function mountBrowserDesign(root,lang='zh'){
   }
   function close(){
     closed=true;cancel();controller.abort();
-    state.annual.pending=false;state.annualHerd.pending=false;
+    for(const {key} of ANNUAL_FORMS)state[key].pending=false;
     if(state.document&&state.catalog)memory=state;
   }
   render();startup().catch(fail);

@@ -1,7 +1,7 @@
 """End-to-end UI test against a real static HTTP server; no external map tile scraping."""
 from navigation_ui import navigate_workspace
 from pathlib import Path
-import argparse,json,os
+import argparse,json,os,subprocess,sys
 from playwright.sync_api import sync_playwright
 from pareto_browser import verify_pareto
 from provenance_browser import verify_provenance
@@ -13,6 +13,7 @@ from route_a_np_browser import verify_route_a_np
 from farmsteps_browser import verify_farmsteps
 from farmdesign_annual_browser import verify_annual
 from farmdesign_annual_herd_browser import verify_annual_herd
+from farmdesign_annual_animal_products_browser import verify_annual_animal_products
 from farmdesign_nutrient_browser import verify_nutrient_pilot
 from farmdesign_case_catalog_browser import verify_case_catalog
 from workbench_browser import verify_workbench_shell
@@ -175,6 +176,7 @@ with sync_playwright() as p:
     verify_farmsteps(browser,args.url,out,check)
     verify_annual(browser,args.url,out,check)
     verify_annual_herd(browser,args.url,check)
+    verify_annual_animal_products(browser,args.url,check)
     verify_nutrient_pilot(browser,args.url,out,check)
     verify_case_catalog(browser,args.url,out,check)
     verify_workbench_shell(browser,args.url,out,check)
@@ -182,5 +184,10 @@ with sync_playwright() as p:
     verify_offline_b_navigation(browser,args.url,check)
     verify_offline(browser,out,check)
     browser.close()
+land_out=out/'farmdesign-land'
+subprocess.run([sys.executable,str(Path(__file__).with_name('farmdesign_land_interval_browser.py').resolve()),'--output',str(land_out)],check=True)
+for variant in json.loads((land_out/'report.json').read_text()):
+    for label in variant['checks']:
+        check(f"FarmDESIGN land {variant['width']} {variant['language']}: {label}")
 (out/'browser-report.json').write_text(json.dumps({'passed':len(checks),'checks':checks,'errors':errors,'upgrade':json.loads((out/'upgrade-browser-report.json').read_text()),'offline':json.loads((out/'offline-browser-report.json').read_text())},ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps({'passed':len(checks),'checks':checks,'errors':errors,'upgrade':json.loads((out/'upgrade-browser-report.json').read_text()),'offline':json.loads((out/'offline-browser-report.json').read_text())},ensure_ascii=False))
