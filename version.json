@@ -1,6 +1,6 @@
 {
-  "version": "0.4.4",
-  "name": "FarmDESIGN independent browser preview",
+  "version": "0.4.5",
+  "name": "FarmDESIGN annual-accounting preview",
   "channel": "research-preview",
   "releasedOn": "2026-12-15",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Added standalone browser FarmDESIGN accounting, same-rotation area search, plan comparison and local export.",
-    "Added scoped study calculations and published aggregate checks against reference release 4.21.7.0.",
-    "Preserved the original Windows route, FarmSTEPS, maps, case inputs and offline project records."
+    "Added independent annual labour and household finance for an explicitly supported single-household input structure.",
+    "Require input coverage, source currency and per-row cost units. Annual results stay outside the optimizer.",
+    "Keep the existing FarmDESIGN preview, original Windows route, FarmSTEPS, maps and browser records."
   ],
-  "engineDigest": "989ba9999ac38b694296cd64d9efe0b1814c7b8801b4327efc42b48f2cf0e355",
+  "engineDigest": "14431784b2cf83c26215bfd3d8c8ffa80978338b9a864796424cb52110f4c234",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

@@ -5,6 +5,7 @@ import {structuredKind,editEncoded,reorderModules} from './input-controls.js';
 import {inputPanel,ID_FIELDS,REF} from './input-panel.js';
 import {panels,searchIssue,names,readable} from './browser-panels.js';
 import {WEB_PREVIEW_RELEASE,ORIGINAL_REFERENCE_RELEASE} from './release-evidence.js';
+import {annualPanel,annualFeedback,annualDraft,annualDeclaration,emptyAnnual,refreshAnnualForm,runAnnualTrial} from './annual-structure-panel.js';
 import {studyPreviewPanel} from './study-preview-panel.js';
 import {runStudySections,runStudyHypothesis,exportStudyPreview,runOptionalStudy} from './study-preview.js';
 import {
@@ -24,12 +25,13 @@ export function mountBrowserDesign(root,lang='zh'){
     plans:[],catalog:null,expanded:false,rawDraft:null
   };
   let closed=false,worker=null;
+  state.annual||=emptyAnnual();
   const mutable=()=>!state.busy;
   const action=(key,text,style='',disabled=false)=>
     `<button type="button" data-fd-action="${key}" class="${style}" ${disabled?'disabled':''}>${text}</button>`;
   const tabs=[
     ['overview','概览','Overview'],['input','输入','Inputs'],['results','核算','Results'],
-    ['study','专项核算','Components'],['setup','面积优化','Area search'],['plans','保存的方案','Saved plans'],['sources','版本与验证','Versions']
+    ['study','专项核算','Components'],['annual','年度核算','Annual accounting'],['setup','面积优化','Area search'],['plans','保存的方案','Saved plans'],['sources','版本与验证','Versions']
   ];
   function saveLocal(){
     try{
@@ -45,7 +47,7 @@ export function mountBrowserDesign(root,lang='zh'){
       studyOptional:{soil:null,feed:null},studyRevision:(state.studyRevision||0)+1});
   }
   function dirty(){
-    clearSearch();clearStudy();state.documentOrigin='edited';
+    clearSearch();clearStudy();state.annual=emptyAnnual();state.documentOrigin='edited';
     state.error='';state.message='';state.result=null;state.rawDraft=null;state.settings=null;
     saveLocal();
   }
@@ -69,7 +71,7 @@ export function mountBrowserDesign(root,lang='zh'){
   function useDocument(doc,tab='overview',documentOrigin='unknown'){
     const next=clone(ensureDocument(doc)),result=recalculate(next);
     const settings=planSettings(next,result);
-    clearSearch();clearStudy();
+    clearSearch();clearStudy();state.annual=emptyAnnual();
     Object.assign(state,{document:next,documentOrigin,result,settings,table:'RCR',row:0,tab,rawDraft:null,error:'',message:''});
     saveLocal();
   }
@@ -86,7 +88,8 @@ export function mountBrowserDesign(root,lang='zh'){
       catch{state.studyError=t('无法对当前输入生成专项结果。基础核算仍可查看。','Component methods could not read the current inputs. Basic results remain available.');}
     }
     const panel=tab==='input'?inputPanel({state,t,action,lang,mutable,browser:true})
-      :tab==='study'?studyPreviewPanel(state,lang,t,action):panels(state,lang,t,action)[tab]();
+      :tab==='study'?studyPreviewPanel(state,lang,t,action)
+      :tab==='annual'?annualPanel(doc,state.annual,lang,t):panels(state,lang,t,action)[tab]();
     const blocked=busy?'disabled':'';
     const scroll=[...root.querySelectorAll('.bd-scroll,.fd-table-nav')].map(el=>[el.scrollLeft,el.scrollTop]);
     root.innerHTML=`<div class="fd-workbench bd-workbench" data-browser-design>
@@ -245,6 +248,10 @@ export function mountBrowserDesign(root,lang='zh'){
       state.busy=false;render();
       dl('farmdesign-'+report.farmId+'-component-results.json',report);return;
     }
+    else if(key==='annual-export'){
+      if(state.tab==='annual'&&state.annual.run)dl('farmdesign-'+state.document.farmId+'-annual-results.json',state.annual.run);
+      return;
+    }
     else if(key==='save'){await save();}
     else if(key==='export-csv'){
       const rows=[[t('指标代码','Key'),t('指标','Indicator'),t('数值','Value'),t('单位','Unit'),t('状态','Status'),t('核算依据','Basis'),t('引擎','Engine')]];
@@ -268,7 +275,7 @@ export function mountBrowserDesign(root,lang='zh'){
   }
   async function change(e){
     const el=e.target,d=el.dataset;
-    if(state.busy)return;
+    if(state.busy||el.closest('[data-annual-form]'))return;
     state.error='';state.message='';
     if(el.id==='fd-case'){
       const c=state.catalog.cases.find(c=>c.farmId===Number(el.value));useDocument(c,'overview','bundled');
@@ -326,9 +333,43 @@ export function mountBrowserDesign(root,lang='zh'){
     else return;
     render();
   }
+  async function annualSubmit(e){
+    const form=e.target;
+    if(!form.matches('[data-annual-form]'))return;
+    e.preventDefault();
+    const trial=state.annual;
+    if(closed||state.busy||trial.pending||state.tab!=='annual')return;
+    const doc=state.document;
+    trial.draft=annualDraft(form);trial.run=null;trial.issue='';trial.pending=true;
+    render();
+    try{
+      const declaration=annualDeclaration(doc,trial.draft);
+      const report=await runAnnualTrial(doc,declaration);
+      if(!closed&&state.annual===trial&&state.document===doc)trial.run=report;
+    }catch(error){
+      if(!closed&&state.annual===trial)trial.issue=error.code||'annual-load';
+    }finally{
+      if(!closed&&state.annual===trial){
+        trial.pending=false;
+        if(state.tab==='annual'){
+          render();root.querySelector('#bd-annual-results')?.focus({preventScroll:true});
+        }
+      }
+    }
+  }
+  function annualChange(e){
+    const form=e.target.closest('[data-annual-form]');
+    if(!form||state.busy||state.annual.pending)return;
+    refreshAnnualForm(form);
+    state.annual.draft=annualDraft(form);
+    const hadFeedback=state.annual.run||state.annual.issue;
+    state.annual.issue='';state.annual.run=null;
+    if(hadFeedback)root.querySelector('[data-annual-feedback]').innerHTML=annualFeedback(state.annual,lang,t);
+  }
   root.addEventListener('click',e=>click(e).catch(fail),{signal});
-  root.addEventListener('change',e=>change(e).catch(fail),{signal});
-  root.addEventListener('input',e=>{if(e.target.id==='fd-json')state.rawDraft=e.target.value;},{signal});
+  root.addEventListener('change',e=>{annualChange(e);change(e).catch(fail);},{signal});
+  root.addEventListener('submit',e=>annualSubmit(e).catch(fail),{signal});
+  root.addEventListener('input',e=>{if(e.target.id==='fd-json')state.rawDraft=e.target.value;annualChange(e);},{signal});
   root.addEventListener('toggle',e=>{if(e.target.matches('.bd-params')&&root.contains(e.target))state.expanded=e.target.open;},{signal,capture:true});
   async function startup(){
     if(!state.catalog){
@@ -353,6 +394,7 @@ export function mountBrowserDesign(root,lang='zh'){
   }
   function close(){
     closed=true;cancel();controller.abort();
+    state.annual.pending=false;
     if(state.document&&state.catalog)memory=state;
   }
   render();startup().catch(fail);

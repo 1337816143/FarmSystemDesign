@@ -1,6 +1,6 @@
-# FarmDESIGN 独立网页试算 · v0.4.4 / Browser preview
+# FarmDESIGN 独立网页试算 · v0.4.5 / Browser preview
 
-网页入口：[FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/#farmdesign)。公开网站运行独立的浏览器实现 **0.1.2-preview**，不调用原作者的 EXE、DLL 或后台 API。**4.21.7.0** 是本轮原程序核验目标，不是网站引擎版本，也不是现有 Windows 便携包（后者仍为作者原版 4.21.5.0）。这里不是完成了同等功能的 FarmDESIGN，也不是 F-AMS。
+网页入口：[FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/#farmdesign)。公开网站运行独立的浏览器实现 **0.1.2-preview**，不调用原作者的 EXE、DLL 或后台 API。**4.21.7.0** 是本轮原程序核验目标，不是网站引擎版本，也不是现有 Windows 便携包（后者仍为作者原版 4.21.5.0）。这里不是完成了同等功能的 FarmDESIGN，也不是 F-AMS。0.4.5 另加[独立年度核算 0.2.0](FARMDESIGN_ANNUAL_STRUCTURE.md)，只对明确符合结构与单位的自备年度输入开放，现有面积搜索不变。
 
 ## 能做什么
 
@@ -10,6 +10,8 @@
 4. 未上线完整原版经济、养分、排放和原版优化模块；没有接起 FarmSTEPS 或 ROTAT。保持既有 [Windows 本地原版入口](FARMDESIGN_WORKBENCH.md)。
 
 ## 六例核验：按检查项次统计
+
+本节保留 0.4.4 基础核算验收，不包括 0.4.5 的新增试验。
 
 同一输入分别用 FarmDESIGN **4.21.7.0** 原程序运行一次及用独立核算程序计算。下表只公开聚合结果，不附课件、受限数据库、六例的原输入、逐行输出或程序二进制。
 
@@ -27,4 +29,6 @@
 
 ## English summary
 
-The public page runs the independent JavaScript preview, not the original Windows program. It supports editable inputs, partial annual accounting, selected research calculations, and a search limited to area reallocations within one rotation. The current comparison target is the original **4.21.7.0**. The released annual accounting was checked on six cases against the original program: 115 of 204 checks had comparable values (97 bit-identical and 18 differing by 1–2 floating-point steps); 89 had no browser result. A separate, not-released area/frequency candidate contributes 24 more checks. Together: 139 comparable, 116 bit-identical, 23 rounding-only, 89 unavailable. These are check instances, not a count of implemented functions. Original optimizer parity was not verified. No restricted inputs or outputs are included.
+The public page runs the independent JavaScript preview, not the original Windows program. It supports editable inputs, partial annual accounting, selected research calculations, and a search limited to area reallocations within one rotation. The current comparison target is the original **4.21.7.0**. The v0.4.4 base accounting was checked on six cases against the original program: 115 of 204 checks had comparable values (97 bit-identical and 18 differing by 1–2 floating-point steps); 89 had no browser result. A separate, not-released area/frequency candidate contributes 24 more checks. Together: 139 comparable, 116 bit-identical, 23 rounding-only, 89 unavailable. These are check instances, not a count of implemented functions. Original optimizer parity was not verified. No restricted inputs or outputs are included.
+
+The separate v0.4.5 annual profile is tested against fabricated inputs and hand calculations. It is not part of those six original-program checks and does not extend optimization coverage.
