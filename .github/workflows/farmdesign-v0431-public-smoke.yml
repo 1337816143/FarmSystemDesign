@@ -1,0 +1,95 @@
+name: FarmDESIGN v0.4.31 canonical household browser smoke
+on:
+  push:
+    branches: ['qa/farmdesign-v0431-public-smoke']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0431-public-smoke-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check exact production parent and smoke-only branch
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0431-public-smoke"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "27bb50880cc84ba168a4b1dda402fe95e6fef86b"
+          temporary_index="$(mktemp -d)/index"
+          trap 'rm -f "$temporary_index"; rmdir "$(dirname "$temporary_index")"' EXIT
+          export GIT_INDEX_FILE="$temporary_index"
+          git read-tree HEAD
+          git update-index --force-remove .github/workflows/farmdesign-v0431-public-smoke.yml
+          test "$(git write-tree)" = "7197d572028e2b2a7fb19c063c794ad590308b17"
+      - name: Install Chromium on the hosted worker
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Check exact deployed bytes and run synthetic tests on canonical Pages
+        env:
+          PYTHONPATH: tests
+        run: |
+          python - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          from hashlib import sha256
+          import json
+          from urllib.request import Request,urlopen
+          from playwright.sync_api import sync_playwright
+          from farmdesign_annual_household_food_browser import verify_annual_food
+          e=json.loads('{"baseUrl":"https://1337816143.github.io/FarmSystemDesign/","version":"0.4.31","commit":"27bb50880cc84ba168a4b1dda402fe95e6fef86b","manifestId":"682d3b4fdeed5bbc8355a72dfadae72898abe235f145e5344f1f1a83ca3cda33","entries":2717,"bytes":286324123,"assets":{"index.html":"e20614e09e75d3253a223d7cd41ec8ff256421739fec6a66eb89c2e6c0006064","version.json":"1c0b6c004a19428f9badf92915f1a683f969be27215c1bfadb984ac13db537d2","sw.js":"b52f949306dbad2d13e0ee249ca2c4effb44ad64dbe2a507cd287427eb05f296","offline-manifest.json":"3f02457fe0f4c6867951e82c67e83c622efc7047d18ff7d841b80133704df67c","CHANGELOG.md":"85381cd41c5105e0fd7aab3e740bc927fa9f62f93d8f44c7b36be141ce344f22","farmdesign.css":"fb276ee065e8b25bd673db79aa44b795a46ad29d43e5a3bf3560af868daa0b9a","src/version.js":"34ee309ce7f72903d42a7cd0713efacef56bcc6698cd437469216aa4afbced3a","src/engine-identity.generated.js":"b4d1a7ca092ca99d533ed1558daf1f67944d84c48874fdf51ba6a10f344e27f4","src/farmdesign/annual-household-food.js":"27602d30e1215204b2e4fb7a2b581f7b18e2d7ca9614b3dcfafbe33981be8026","src/farmdesign/annual-household-food-panel.js":"2790aaf29bbbbd61209f81a07762f309f1f74c06ab427949d74f3d3665c017cf","src/farmdesign/annual-household-food-contract.js":"45631e29177c0bad545c6897ade372702b38e86bc69a9df0f9fe274f8d12547b","src/farmdesign/annual-household-food-demo.js":"c2ad42d04ad07b5a54a9c801864ecec60c7897363a2a367394ffd61ba88a18e3","docs/FARMDESIGN_HOUSEHOLD_FOOD.md":"813340fd3736f69ee750e3ba943c8ab5ee6e7831aa60ebe041db13590132462d","docs/MODEL_VERSION_REGISTER.md":"5556c5ff15280173ea1d0fc5d05be58d9fefe166e6733b4a12a5a23ebc7b95a2"}}')
+          base=e['baseUrl']
+          assert base=='https://1337816143.github.io/FarmSystemDesign/'
+          def get(path):
+              assert all(x not in path for x in ('..','?', '#', '%', ':','\\'))
+              url=base+path
+              with urlopen(Request(url,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'}),timeout=20) as response:
+                  assert response.status==200 and response.geturl()==url
+                  data=response.read(64*1024*1024+1)
+                  assert len(data)<=64*1024*1024
+                  return data
+          def check_version():
+              v=json.loads(get('version.json'))
+              assert v['version']==e['version'] and v['commit']==e['commit']
+              return v
+          check_version()
+          paths=['',*e['assets']]
+          with ThreadPoolExecutor(max_workers=5) as pool:
+              bodies=dict(zip(paths,pool.map(get,paths)))
+          for path in paths:
+              assert sha256(bodies[path]).hexdigest()==e['assets'][path or 'index.html'],path
+          manifest=json.loads(bodies['offline-manifest.json'])
+          assert manifest['version']==e['version'] and manifest['id']==e['manifestId'] and manifest['totalFiles']==len(manifest['entries'])==e['entries']
+          assert sha256(json.dumps(manifest['entries'],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==e['manifestId']
+          checks=[]
+          def check(label,valid):
+              assert valid,label
+              checks.append(label)
+          with sync_playwright() as p:
+              browser=p.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 1337816143.github.io'])
+              try:
+                  chromium=browser.version
+                  verify_annual_food(browser,base,check,strict=True)
+              finally:
+                  browser.close()
+          check_version()
+          assert len(checks)==81
+          counts={k:sum(s.startswith(k+':') for s in checks) for k in (
+              'Annual food 1280 en online','Annual food 390 both offline','Annual food 360 zh offline')}
+          assert sum(counts.values())==81 and all(v>0 for v in counts.values())
+          assert any(s.startswith('Annual food 390 both offline: fresh tab loads') for s in checks)
+          assert any(s.startswith('Annual food 360 zh offline: fresh tab loads') for s in checks)
+          print(json.dumps({'commit':e['commit'],'version':e['version'],'metadataChecks':2,
+            'canonicalHashes':len(paths),'offlineManifestEntries':e['entries'],'manifestId':e['manifestId'],
+            'browserChecks':len(checks),'chromium':chromium,'contexts':counts,
+            'fixtureType':'artificial only','pageErrors':0,'externalRequests':0,'outsideProjectRequests':0}))
+          PY
