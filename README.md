@@ -1,10 +1,10 @@
-# FarmSystem Design · v0.4.35 研究预览
+# FarmSystem Design · v0.4.36 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
 
-v0.4.35：海南图谱和案例农场分开显示「我的位置」和「全图」。浏览器允许后才获得位置；使用在线底图时，确认后再移到附近。见[地图操作](docs/ONLINE_IMAGERY.md#地图操作)。
+v0.4.36：海南图谱和案例农场都可直接点「OSM 底图」，不用填网址或参数。再次点按或加载失败后恢复原图层。见[地图操作](docs/ONLINE_IMAGERY.md#地图操作)。
 
 v0.4.34：在「FarmDESIGN → 土地约束试算 → 项目决策与约束」核对原项目启用的临时用工余缺与家庭闲暇限值；家庭闲暇也可作为最大化目标。按年度工时核算，保留负值。[用工口径与原版对照](docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md#年度临时用工与家庭闲暇--annual-casual-labour-and-household-leisure)。
 

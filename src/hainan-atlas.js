@@ -170,7 +170,7 @@ export class HainanAtlas {
           if(layer&&!on&&!this.map.hasLayer(layer)&&
             (layer===this.overlay||!hasAtlasExternalTiles(this.layer)||this.tools.allowLocationSources([this.onlineSource],false)))layer.addTo(this.map);
         }
-        if(!on){this.updateRasterViewStatus();this.updateScaleStatus();this.updateCoverage();}
+        if(!on){this.chooseDefaultLayer();this.updateRasterViewStatus();this.updateScaleStatus();this.updateCoverage();}
       }
     });
     L.control.scale({imperial:false,position:'bottomleft'}).addTo(this.map);
@@ -309,12 +309,12 @@ export class HainanAtlas {
     if (!button || !this.host.contains(button)) return;
     const next=button.dataset.atlas;
     if(hasAtlasExternalTiles(next)&&!this.tools.allowLocationSources(null,event.isTrusted))return;
+    this.hasChosenLayer=true;
     this.tools?.clearOnline();
     if (button.dataset.atlas === this.layer && !this.host.classList.contains('atlas-error')) return;
     if(this.remoteLayer){this.map.removeLayer(this.remoteLayer);this.remoteLayer=null;}
     this.host.querySelector('#atlas-regional-legend').hidden=true;
     this.host.querySelector('#atlas-runtime-coverage').textContent='';this.host.querySelector('#atlas-retry-raster').hidden=true;
-    this.hasChosenLayer=true;
     this.layer = next;
     const source=this.onlineSource=hasAtlasExternalTiles(next)?Symbol(next):null;
     this.coverageFailure=false;this.updateCoverage();
@@ -419,9 +419,13 @@ export class HainanAtlas {
     this.host.querySelector('#atlas-regional-status').textContent=this.variant(en=>atlasCoverageSummary({layer:this.layer,config:this.remoteLayer?.regionalConfig,id:this.host.querySelector('#atlas-region').value||'main',zoom:this.map.getZoom(),bounds:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],en,failed:this.coverageFailure,isMainlandSelection:this.inventory?.places?.find(x=>x.id===this.host.querySelector('#atlas-region').value)?.group==='main'}));
   }
 
+  chooseDefaultLayer(){
+    if(this.inventory&&!this.hasChosenLayer&&!this.tools.hasOnline()&&!this.tools.isPrivateView())
+      this.host.querySelector('[data-atlas="imagery"]').click();
+  }
   async loadRegionalInventory(){
     try{this.inventory=await regionInventory();if(!this.map)return;const select=this.host.querySelector('#atlas-region');select.innerHTML='';for(const r of [...this.inventory.groups,...this.inventory.places]){const option=document.createElement('option');option.value=r.id;option.textContent=this.txt(r.name_zh||r.name_en||r.id,r.name_en||r.name_zh||r.id);select.append(option);}select.disabled=false;this.addCountyViews();
-      if(!this.hasChosenLayer)this.host.querySelector('[data-atlas="imagery"]').click();
+      this.chooseDefaultLayer();
       const res=await fetch('./data/hainan/regional/landcover2025-main-island-summary.json');if(!res.ok)return;const data=await res.json();if(!this.map)return;const crop=data.classes.find(r=>r.code===5);this.host.querySelector('#atlas-2025-area').textContent=this.txt(`2025原始Crops=5：推测主岛掩膜内 ${crop.km2.toLocaleString('zh-CN',{maximumFractionDigits:2})} km²。非官方耕地；与WorldCover分类体系不同，不能作为增长比较。`,`2025 source Crops=5: ${crop.km2.toLocaleString('en-US',{maximumFractionDigits:2})} km² in an inferred main-island mask. Not official cultivated land. Different from WorldCover definitions; not a growth comparison.`);
     }catch{if(this.map)this.host.querySelector('#atlas-view-status').textContent=this.txt('区域清单暂不可用','Regional manifest unavailable');}
   }

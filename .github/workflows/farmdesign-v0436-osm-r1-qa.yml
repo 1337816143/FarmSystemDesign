@@ -1,0 +1,140 @@
+name: FarmSystemDesign v0.4.36 OSM candidate QA
+on:
+  push:
+    branches: ['qa/farmdesign-v0436-osm-r1']
+permissions:
+  contents: read
+jobs:
+  invariants:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0436-osm-r1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Enforce the reviewed product and sole parent
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "da4bf87f84c217bb579cb4a66381295ea62baa11"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0436-osm-r1-qa.yml
+          test "$(git write-tree)" = "cc16a7a339c4b616780b0ffe38c41c7f6373624f"
+      - name: Run all existing model tests and layered map invariants
+        run: |
+          npm run check
+          npm test
+          npm run test:route-b
+          python -m py_compile tests/map_osm_browser.py tests/map_geolocation_browser.py tests/shared_map_tools_browser.py tests/farmdesign_annual_labour_roles_browser.py
+      - name: Build exact offline manifest and verify no OSM tile cache reaches it
+        run: |
+          node tools/build.mjs
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          site=Path('_site')
+          m=json.loads((site/'offline-manifest.json').read_text())
+          assert (m['version'],m['totalFiles'],m['totalBytes'],m['id'])==(
+            '0.4.36',2718,286376672,'da377d88954cd743e1855d88fb36861fd476224d8cd1f240fad5f41ee044587a')
+          assert len(m['entries'])==2718
+          for e in m['entries']:
+            assert 'tile.openstreetmap.org' not in e['path']
+            raw=site.joinpath(e['path']).read_bytes()
+            assert len(raw)==e['bytes'] and hashlib.sha256(raw).hexdigest()==e['sha256']
+          assert hashlib.sha256(json.dumps(m['entries'],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==m['id']
+          print('Verified exact v0.4.36 application and 2718 same-origin offline files.')
+          PY
+  browser:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0436-osm-r1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [desktop, mobile, atlas-startup, gps, legacy]
+    env:
+      OSM_QA_GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Enforce the reviewed product and sole parent
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "da4bf87f84c217bb579cb4a66381295ea62baa11"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0436-osm-r1-qa.yml
+          test "$(git write-tree)" = "cc16a7a339c4b616780b0ffe38c41c7f6373624f"
+      - name: Build the exact app
+        run: node tools/build.mjs
+      - name: Use hosted Chrome with official Chromium fallback
+        run: |
+          set -euo pipefail
+          python -m pip install playwright
+          browser=""
+          for name in google-chrome google-chrome-stable chromium chromium-browser; do
+            candidate="$(command -v "$name" || true)"
+            if [ -n "$candidate" ] && "$candidate" --version; then browser="$candidate"; break; fi
+          done
+          if [ -n "$browser" ]; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$browser" >> "$GITHUB_ENV"
+          else
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Run browser tests with all external tile requests intercepted
+        run: |
+          set -euo pipefail
+          case "$OSM_QA_GROUP" in
+            desktop|mobile|atlas-startup)
+              python tests/map_osm_browser.py --built --group "$OSM_QA_GROUP" --output "$RUNNER_TEMP/osm.json"
+              python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'osm.json').read_text())
+          group=os.environ['OSM_QA_GROUP']
+          n={'desktop':22,'mobile':4,'atlas-startup':1}[group]
+          assert r['version']=='0.4.36' and r['routePrefix']=='/FarmSystemDesign/' and r['group']==group and r['browser']
+          assert r['count']==len(r['groups'][group])==n
+          assert r['externalTiles']=='fully mocked; zero actual OSM service requests'
+          print(f'Confirmed {n} real-browser {group} OSM checks, zero external OSM tile traffic.')
+          PY
+              ;;
+            gps)
+              python tests/map_geolocation_browser.py --built --output "$RUNNER_TEMP/gps.json"
+              python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'gps.json').read_text())
+          assert r['version']=='0.4.36' and r['routePrefix']=='/FarmSystemDesign/' and r['total']==83 and r['browser']
+          assert [(q['width'],q['language'],q['offline'],len(q['passed'])) for q in r['contexts']]==[
+             (1280,'both',False,48),(1100,'en',False,15),(360,'zh',True,20)]
+          print('Confirmed all 83 previous GPS, reset and true-offline Chromium checks.')
+          PY
+              ;;
+            legacy)
+              python -m http.server 4173 --bind 127.0.0.1 --directory _site > "$RUNNER_TEMP/map-http.log" 2>&1 &
+              http_pid=$!
+              trap 'kill "$http_pid" 2>/dev/null || true' EXIT
+              python tests/shared_map_tools_browser.py --url http://127.0.0.1:4173/
+              python tests/farmdesign_annual_labour_roles_browser.py --built --output "$RUNNER_TEMP/annual-labour.json"
+              python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'annual-labour.json').read_text())
+          assert r['version']=='0.4.36' and r['groups']==31 and r['fixture']=='synthetic only' and r['chromium']
+          assert r['nativeOptimizerParity'] is False
+          print('Confirmed original Leaflet tools and 31 FarmDESIGN workbench checks.')
+          PY
+              ;;
+            *) exit 2 ;;
+          esac

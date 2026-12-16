@@ -1,0 +1,343 @@
+"""Test the common OSM switch. Every OSM request is intercepted; no tile scraping."""
+import argparse
+import base64
+import json
+import os
+import re
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from urllib.parse import urlsplit
+from playwright.sync_api import expect, sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+PREFIX='/FarmSystemDesign/'
+P=argparse.ArgumentParser()
+P.add_argument('--built',action='store_true')
+P.add_argument('--base',help='Optional canonical public Pages URL; external tiles are still mocked.')
+P.add_argument('--output',type=Path,required=True)
+P.add_argument('--group',choices=('all','desktop','mobile','atlas-startup'),default='all')
+A=P.parse_args()
+BASE=A.base
+VERSION='0.4.36'
+TILE=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=')
+MAPS={'atlas':'#hainan-atlas-map','overview':'#farm-map'}
+OSM_HOST='tile.openstreetmap.org'
+MOCK_CUSTOM='view.example.test'
+OSM_PATTERN=re.compile(r'https://tile\.openstreetmap\.org/(\d+)/(\d+)/(\d+)\.png')
+POINT={'latitude':46.234567,'longitude':6.123456,'accuracy':72}
+OUTSIDE=[50.71,9.23]
+INSTRUMENT=r"""
+(()=>{let lib;window.__osmGPS=0;const g=navigator.geolocation;
+ Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(...args){
+  window.__osmGPS++;return g.getCurrentPosition(...args);
+ }}});
+ Object.defineProperty(window,'L',{configurable:true,get:()=>lib,set(v){
+  lib=v;if(v?.Map)v.Map.addInitHook(function(){this.getContainer().__osmMap=this;});
+ }});
+})();
+"""
+MAP=r"""el=>(el.matches('.leaflet-container')?el:el.querySelector('.leaflet-container')).__osmMap"""
+VIEW=r"""el=>{const m=(el.matches('.leaflet-container')?el:el.querySelector('.leaflet-container')).__osmMap;
+ const c=m.getCenter();return [c.lat,c.lng,m.getZoom()];}"""
+DELTA=r"""(el,v)=>{const m=(el.matches('.leaflet-container')?el:el.querySelector('.leaflet-container')).__osmMap;
+ if(m.getZoom()!==v[2])return -1;
+ return m.project(m.getCenter(),v[2]).distanceTo(m.project(v.slice(0,2),v[2]));}"""
+OSM_CREDIT='a[href="https://www.openstreetmap.org/copyright"]'
+
+class Handler(SimpleHTTPRequestHandler):
+    def translate_path(self,path):
+        return super().translate_path('/'+path[len(PREFIX):])
+    def do_GET(self):
+        return super().do_GET() if self.path.startswith(PREFIX) else self.send_error(404)
+    def do_HEAD(self):
+        return super().do_HEAD() if self.path.startswith(PREFIX) else self.send_error(404)
+    def log_message(self,*_): pass
+
+def assert_view(el,v):
+    dx=el.evaluate(DELTA,v)
+    assert 0<=dx<=1,(v,el.evaluate(VIEW),dx)
+
+def button(el,name):
+    return el.locator(f'button[data-map="{name}"]')
+
+def osm_state(el,phase,term=None):
+    b=button(el,'osm')
+    expect(b).to_have_attribute('data-state',phase,timeout=17000)
+    expect(b).to_have_attribute('aria-pressed',str(phase in ('loading','ready','partial')).lower())
+    if term:
+        expect(el.locator('[data-map-status]')).to_contain_text(term,timeout=4000)
+
+def map_on(pg,part,wait_atlas=True):
+    response=pg.goto(BASE+'#'+part,wait_until='domcontentloaded',timeout=35000)
+    el=pg.locator(MAPS[part])
+    expect(button(el,'osm')).to_be_visible(timeout=35000)
+    if part=='atlas' and wait_atlas:
+        expect(pg.locator('#atlas-region')).to_be_enabled(timeout=16000)
+    if part=='overview':
+        expect(el.locator('.parcel')).to_have_count(110,timeout=22000)
+    return el,response
+
+def select_local(pg,el,part):
+    if part=='atlas':
+        b=pg.locator('[data-atlas="landcover"]');b.click()
+        expect(b).to_have_attribute('aria-pressed','true')
+    else:
+        b=pg.locator('[data-basemap="context"]');b.click()
+        expect(b).to_have_class('active')
+    expect(button(el,'fit')).to_be_visible()
+
+def make_context(browser,lang,mobile=False,worker=False):
+    width=360 if mobile else 1280
+    c=browser.new_context(viewport={'width':width,'height':900},is_mobile=mobile,has_touch=mobile,
+        locale='zh-CN' if lang!='en' else 'en-US',geolocation=POINT,permissions=['geolocation'],
+        service_workers='allow' if worker else 'block')
+    c.add_init_script(INSTRUMENT)
+    c.add_init_script(f"localStorage.setItem('farmsystem-language-v1',{json.dumps(lang)})")
+    received=[];fake=[];mode={'value':'good','successes':0,'held':[]}
+    origin=urlsplit(BASE).netloc
+    def mock(route):
+        req=route.request;u=urlsplit(req.url)
+        if u.netloc==origin: route.continue_();return
+        if u.hostname==OSM_HOST:
+            received.append({'url':req.url,'headers':req.headers,'method':req.method,'type':req.resource_type})
+            status=mode['value']
+            if status=='hold':mode['held'].append(route);return
+            success=status=='good' or status=='partial' and mode['successes']==0
+            if success:mode['successes']+=1
+            route.fulfill(status=200 if success else 503,body=TILE if success else b'',content_type='image/png');return
+        if u.hostname==MOCK_CUSTOM:
+            fake.append(req.url);route.fulfill(status=200,body=TILE,content_type='image/png');return
+        route.abort()
+    c.route('**/*',mock)
+    return c,received,fake,mode
+
+def request_contract(rows):
+    assert rows,rows
+    for row in rows:
+        u=OSM_PATTERN.fullmatch(row['url'])
+        assert u and row['method']=='GET' and row['type']=='image',row
+        z,x,y=map(int,u.groups())
+        assert 0<=z<=19 and 0<=x<2**z and 0<=y<2**z,row
+        assert urlsplit(row['headers'].get('referer','')).netloc==urlsplit(BASE).netloc,row
+        assert 'no-cache' not in row['headers'].get('cache-control','').lower(),row
+
+def claim_outside(rows):
+    matched=[]
+    for row in rows:
+        z,x,y=map(int,OSM_PATTERN.fullmatch(row['url']).groups())
+        n=2**z;lon=(x+.5)/n*360-180
+        if -25<lon<50:matched.append((z,x,y))
+    assert matched,'no European tile was requested for the deliberate outside-Hainan view'
+    return matched
+
+def desktop(browser):
+    c,received,fake,mode=make_context(browser,'both')
+    bad=[];passed=[]
+    for part in MAPS:
+        pg=c.new_page()
+        pg.on('pageerror',lambda e:bad.append(str(e)))
+        prefix=part+': '
+        def ok(test):passed.append(prefix+test)
+        mark=len(received)
+        el,_=map_on(pg,part)
+        select_local(pg,el,part)
+        expect(button(el,'osm')).to_have_text('OSM 底图 / OSM map')
+        expect(button(el,'osm')).to_have_count(1)
+        expect(pg.locator('[data-basemap="osm"],[data-map="street"]')).to_have_count(0)
+        expect(el.locator('.map-online-form')).not_to_be_visible()
+        assert len(received)==mark and pg.evaluate('window.__osmGPS')==0
+        ok('one bilingual direct control; no form, geolocation, or requests during load')
+        prior=el.evaluate(VIEW)
+        if part=='atlas':
+            expect(pg.locator('#atlas-osm-status')).to_have_attribute('data-status','ready',timeout=17000)
+            pg.locator('#atlas-osm-boundaries').check()
+            assert el.locator('.leaflet-atlas-reference-boundaries-pane path').count()>0
+            overlay_count=el.locator('.leaflet-atlas-reference-boundaries-pane path').count()
+        else:
+            overlay_count=el.locator('.parcel').count();assert overlay_count==110
+        before_credit=el.locator('.leaflet-control-attribution '+OSM_CREDIT).count()
+        mode.update(value='hold',successes=0)
+        button(el,'osm').click()
+        osm_state(el,'loading','正在载入')
+        assert_view(el,prior)
+        ok('loading has visible status and keeps the current zoom and center')
+        pg.wait_for_function('document.querySelectorAll(".leaflet-shared-online-basemap-pane img").length>0')
+        expect(button(el,'osm')).to_have_attribute('aria-pressed','true')
+        pg.wait_for_timeout(100)
+        assert mode['held'],mode
+        mode['value']='good'
+        for item in mode['held']:
+            item.fulfill(status=200,content_type='image/png',body=TILE,headers={'cache-control':'max-age=86400'})
+        mode['held'].clear()
+        osm_state(el,'ready','Showing OpenStreetMap')
+        expect(el.locator('.leaflet-control-attribution '+OSM_CREDIT).last).to_be_visible()
+        assert el.locator('.leaflet-control-attribution '+OSM_CREDIT).count()==before_credit+1
+        attr=el.locator('.leaflet-control-attribution').inner_text()
+        assert 'OpenStreetMap' in attr and 'contributors' in attr,attr
+        request_contract(received[mark:]);assert_view(el,prior)
+        actual=el.locator('.leaflet-shared-online-basemap-pane img').first
+        assert actual.evaluate('i=>i.referrerPolicy')=='strict-origin-when-cross-origin'
+        if part=='overview':
+            expect(pg.locator('.map-osm-footer')).to_be_visible()
+            expect(pg.locator('.map-evidence-footer>.resolution-note')).not_to_be_visible()
+        ok('first viewport renders official URL tiles and visible linked attribution')
+        mark=len(received)
+        el.evaluate(r'(el,args)=>{const m=(el.matches(".leaflet-container")?el:el.querySelector(".leaflet-container")).__osmMap;m.stop();m.setView(args,8,{animate:false,reset:true});}',OUTSIDE)
+        pg.wait_for_function('l=> l.querySelector(".leaflet-shared-online-basemap-pane img.leaflet-tile-loaded")',
+                             arg=el.element_handle(),timeout=16000)
+        osm_state(el,'ready')
+        claim_outside(received[mark:]);request_contract(received[mark:])
+        ok('outside-Hainan viewport has real browser tile calculations with no study-site bounds')
+        if part=='atlas':
+            assert el.locator('.leaflet-atlas-reference-boundaries-pane path').count()==overlay_count
+        else:assert el.locator('.parcel').count()==overlay_count
+        ok('existing map overlays are retained')
+        button(el,'osm').click();osm_state(el,'idle')
+        assert_view(el,prior)
+        assert el.locator('.leaflet-control-attribution '+OSM_CREDIT).count()==before_credit
+        if part=='overview':
+            expect(pg.locator('.map-osm-footer')).not_to_be_visible()
+            expect(pg.locator('.map-evidence-footer>.resolution-note')).to_be_visible()
+        ok('switch off restores original view and removes only the OSM provider credit')
+        mode.update(value='bad',successes=0)
+        mark=len(received)
+        button(el,'osm').click()
+        osm_state(el,'failed','previous layer was restored')
+        request_contract(received[mark:]);assert_view(el,prior)
+        assert el.locator('.leaflet-control-attribution '+OSM_CREDIT).count()==before_credit
+        ok('all expected tiles return 503; a fallback restores the original viewport')
+        mode.update(value='partial',successes=0)
+        button(el,'osm').click()
+        osm_state(el,'partial','Some OSM tiles did not load')
+        button(el,'osm').click();osm_state(el,'idle')
+        ok('partial failure is visible and can be explicitly closed')
+        mode.update(value='good',successes=0)
+        button(el,'osm').click();osm_state(el,'ready')
+        button(el,'locate').click()
+        f=el.locator('[data-map-location-status]')
+        expect(f).to_have_attribute('data-state','confirm',timeout=16000)
+        assert_view(el,prior)
+        mr=len(received)
+        button(el,'locate-cancel').click()
+        expect(f).to_have_attribute('data-state','cancelled')
+        assert len(received)==mr
+        assert_view(el,prior)
+        ok('on active OSM, reading GPS stays local and cancellation does not pan or fetch')
+        button(el,'locate').click()
+        expect(f).to_have_attribute('data-state','confirm',timeout=16000)
+        button(el,'locate-confirm').click()
+        expect(f).to_have_attribute('data-state','located')
+        osm_state(el,'ready')
+        assert el.locator('.map-my-location-marker').count()==1
+        claim_outside(received[mr:])
+        before_fake=len(fake)
+        button(el,'imagery').click()
+        form=el.locator('.map-online-form')
+        form.locator('[name="endpoint"]').fill('https://view.example.test/{z}/{x}/{y}.png')
+        form.locator('[name="attribution"]').fill('Mock other provider')
+        button(el,'apply').click()
+        expect(f).to_have_attribute('data-state','layer-locked')
+        assert len(fake)==before_fake
+        button(el,'close').click()
+        button(el,'osm').click();osm_state(el,'idle')
+        assert_view(el,prior)
+        assert el.locator('.map-my-location-marker').count()==0
+        ok('GPS consent is provider-specific; switching off restores pre-location view')
+        button(el,'locate').click()
+        expect(f).to_have_attribute('data-state','located')
+        mr=len(received)
+        button(el,'osm').click()
+        expect(f).to_have_attribute('data-state','layer-locked')
+        osm_state(el,'idle')
+        assert len(received)==mr and el.locator('.map-my-location-marker').count()==1
+        button(el,'fit').click()
+        ok('cannot activate OSM from a private local view until an explicit safe reset')
+        pg.close()
+    assert not bad,bad
+    c.close()
+    return passed
+
+def mobile(browser):
+    c,received,_,mode=make_context(browser,'zh',mobile=True,worker=True)
+    pg=c.new_page();bad=[];passed=[]
+    pg.on('pageerror',lambda e:bad.append(str(e)))
+    pg.goto(BASE,wait_until='domcontentloaded')
+    pg.wait_for_function('!!navigator.serviceWorker.controller',timeout=65000)
+    for part in MAPS:
+        page_map,_=map_on(pg,part)
+        b=button(page_map,'osm')
+        expect(b).to_have_text('OSM 底图')
+        assert b.evaluate("""e=>{const a=e.getBoundingClientRect(),m=e.closest('.leaflet-container').getBoundingClientRect();return a.left>=m.left&&a.right<=m.right&&a.top>=m.top&&a.bottom<=m.bottom;}""")
+        assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        select_local(pg,page_map,part)
+        mode.update(value='good',successes=0)
+        b.tap();osm_state(page_map,'ready','正在显示 OSM')
+        expect(page_map.locator('.leaflet-control-attribution '+OSM_CREDIT).last).to_be_visible()
+        assert page_map.locator('.leaflet-control-attribution '+OSM_CREDIT).last.evaluate(
+            'e=>{const r=e.getBoundingClientRect(),a=e.closest(".leaflet-container").getBoundingClientRect();return r.left>=a.left&&r.right<=a.right&&r.top>=a.top&&r.bottom<=a.bottom;}')
+        passed.append(part+': visible OSM attribution and reachable switch on a 360 px touchscreen')
+        b.tap();osm_state(page_map,'idle')
+    before=len(received)
+    assert pg.evaluate("""async()=>{for(const key of await caches.keys())for(const r of await (await caches.open(key)).keys())if(new URL(r.url).hostname==='tile.openstreetmap.org')return false;return true;}""")
+    pg.close();c.set_offline(True)
+    for part in MAPS:
+        pg=c.new_page();pg.on('pageerror',lambda e:bad.append(str(e)))
+        el,r=map_on(pg,part,False)
+        assert r and r.from_service_worker and not pg.evaluate('navigator.onLine')
+        view=el.evaluate(VIEW)
+        button(el,'osm').tap()
+        osm_state(el,'offline','OSM 需要联网')
+        assert_view(el,view)
+        assert len(received)==before
+        assert pg.evaluate('window.__osmGPS')==0
+        passed.append(part+': real offline visit uses the built-in map without fetching or caching OSM')
+        pg.close()
+    assert not bad,bad
+    c.close()
+    return passed
+
+def startup(browser):
+    c,received,_,_=make_context(browser,'en')
+    pending=[]
+    c.route('**/data/hainan/regional/aoi-inventory.json',lambda rt:pending.append(rt))
+    pg=c.new_page();bad=[];pg.on('pageerror',lambda e:bad.append(str(e)))
+    with pg.expect_request('**/data/hainan/regional/aoi-inventory.json',timeout=25000):
+        el,_=map_on(pg,'atlas',False)
+    expect(button(el,'osm')).to_have_text('OSM map')
+    assert pending
+    button(el,'osm').click();osm_state(el,'ready','Showing OpenStreetMap')
+    pending[0].continue_()
+    expect(pg.locator('#atlas-region')).to_be_enabled(timeout=18000)
+    osm_state(el,'ready')
+    expect(pg.locator('[data-atlas="landcover"]')).to_have_attribute('aria-pressed','true')
+    button(el,'osm').click()
+    expect(pg.locator('[data-atlas="imagery"]')).to_have_attribute('aria-pressed','true',timeout=20000)
+    assert not bad,bad;request_contract(received)
+    c.close()
+    return ['English direct control holds when delayed Atlas inventory finishes; close restores the normal default layer']
+
+def main():
+    global BASE
+    srv=None
+    if not BASE:
+        site=ROOT/'_site' if A.built else ROOT
+        srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=site))
+        Thread(target=srv.serve_forever,daemon=True).start()
+        BASE=f'http://127.0.0.1:{srv.server_port}'+PREFIX
+    assert BASE.endswith(PREFIX),BASE
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH') or None)
+            suites={'desktop':desktop,'mobile':mobile,'atlas-startup':startup}
+            groups={k:f(browser) for k,f in suites.items() if A.group in ('all',k)}
+            result={'version':VERSION,'browser':browser.version,'group':A.group,'routePrefix':PREFIX,
+             'externalTiles':'fully mocked; zero actual OSM service requests','groups':groups,'count':sum(map(len,groups.values()))}
+            A.output.parent.mkdir(parents=True,exist_ok=True);A.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+            print(json.dumps(result,ensure_ascii=False))
+            browser.close()
+    finally:
+        if srv:srv.shutdown();srv.server_close()
+
+if __name__=='__main__': main()

@@ -1,6 +1,6 @@
 {
-  "version": "0.4.35",
-  "name": "Separate device location and map reset",
+  "version": "0.4.36",
+  "name": "One-click OpenStreetMap basemap",
   "channel": "research-preview",
   "releasedOn": "2026-12-17",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Show separate My location and Reset view controls on the Hainan atlas and Case Farm maps.",
-    "Show the browser-provided location and accuracy estimate; ask before moving on an active online map.",
-    "Keep coordinates temporary. Map imagery sources, data and model calculations are unchanged."
+    "Open the same OpenStreetMap street basemap in Hainan Atlas and Case Farm without entering service parameters.",
+    "Show network or tile failures and restore the original map; online viewing uses the provider’s normal HTTP caching, not the offline bundle.",
+    "Keep device-location consent, map data and model calculations unchanged."
   ],
-  "engineDigest": "8d8d70fd64d7b1e68de9876c9c055ac6c4b80945b388341a8aa0349c6aea9573",
+  "engineDigest": "181e9b733f41b7ef55681197c57d4d2c74ae6b8642dfac22b20fd85cf865d037",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

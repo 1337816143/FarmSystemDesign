@@ -8,10 +8,21 @@ const labels={
  finish:['完成','Finish'],remove:['清除绘图','Clear drawings'],save:['导出 GeoJSON','Export GeoJSON'],
  imagery:['在线底图','Online basemap'],close:['关闭','Close'],wheel:['滚轮缩放','Wheel zoom'],
  'locate-confirm':['在在线底图显示','Show on online map'],'locate-cancel':['暂不移动','Keep current view'],
- apply:['载入在线图层','Load online layer'],reset:['关闭在线图层','Remove online layer'],global:['全球 Sentinel-2 2025 · 10 m','Global Sentinel-2 2025 · 10 m'],street:['OSM 街道底图','OSM street map']
+ apply:['载入在线图层','Load online layer'],reset:['关闭在线图层','Remove online layer'],global:['全球 Sentinel-2 2025 · 10 m','Global Sentinel-2 2025 · 10 m'],osm:['OSM 底图','OSM map']
+};
+export const OSM_TILE_URL='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ONLINE=Object.freeze({key:'osm',kind:'xyz',endpoint:OSM_TILE_URL,maxNativeZoom:19,
+ attribution:'OpenStreetMap',credit:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'});
+const osmMessages={
+ loading:['正在载入 OSM 街道底图…','Loading OpenStreetMap street map…'],
+ ready:['正在显示 OSM 街道底图。再次点击「OSM 底图」可恢复原地图。','Showing OpenStreetMap. Select OSM map again to restore the previous map.'],
+ partial:['部分 OSM 瓦片未载入。可关闭底图后重新打开。','Some OSM tiles did not load. Turn OSM map off and on to retry.'],
+ failed:['OSM 未能载入，已恢复原图层。可点击「OSM 底图」重试。','OSM did not load. The previous layer was restored. Select OSM map to retry.'],
+ offline:['OSM 需要联网，当前使用原图层。恢复网络后可重试。','OSM requires a network connection. The previous layer remains available. Reconnect and try again.']
 };
 const zoomMark={plus:'+',minus:'−',compare:icon('layers'),fullscreen:icon('expand')};
 const gpsGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.7" fill="currentColor" stroke="none"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>';
+const osmGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5 9 3l6 2.5L21 3v15l-6 2.5L9 18l-6 2.5v-15Zm6-2.5v15m6-12.5v15"/></svg>';
 const fitGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="8" width="10" height="8" rx="1"/><path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4"/></svg>';
 const region=(map,p)=>map.containerPointToLatLng(map.mouseEventToContainerPoint(p));
 const isActivePoint=p=>!!p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=85.051129;
@@ -57,6 +68,41 @@ export function parseOnlineLayer({kind,endpoint,layers,attribution,maxNativeZoom
  if(!Number.isInteger(z)||z<1||z>23)throw Error('Invalid maximum source zoom');
  return {kind,endpoint,layers:String(layers??'').trim(),attribution,maxNativeZoom:z};
 }
+// Track only the visible viewport. Browser caching follows the provider's HTTP headers;
+// the public tiles never enter the application's service-worker or offline bundle.
+export function watchOsmViewport(layer,container,report,{wait=12000,events=globalThis,schedule=setTimeout,cancel=clearTimeout}={}){
+ let handle=null,generation=0,errors=0,ended=false;
+ function stopTimer(){if(handle!==null){cancel(handle);handle=null;}}
+ function visible(){
+  const b=container.getBoundingClientRect();
+  return Array.from(layer.getContainer()?.querySelectorAll('img.leaflet-tile-loaded')||[]).some(img=>{
+   if(!img.complete||img.naturalWidth===0)return false;
+   const r=img.getBoundingClientRect();return r.right>b.left&&r.left<b.right&&r.bottom>b.top&&r.top<b.bottom;
+  });
+ }
+ function finish(epoch,expired=false){
+  if(ended||epoch!==generation)return;
+  stopTimer();
+  report(visible()?(errors||expired?'partial':'ready'):'failed');
+ }
+ function loading(){
+  if(ended)return;
+  const epoch=++generation;errors=0;stopTimer();
+  report('loading');handle=schedule(()=>finish(epoch,true),wait);
+ }
+ function failedTile(){errors+=1;}
+ // Do not remove the layer inside Leaflet's tile-ready event dispatch.
+ function loaded(){
+  const epoch=generation;stopTimer();handle=schedule(()=>finish(epoch),0);
+ }
+ function offline(){if(!ended)report('offline');}
+ layer.on('loading',loading);layer.on('tileerror',failedTile);layer.on('load',loaded);
+ events.addEventListener('offline',offline);loading();
+ return ()=>{
+  ended=true;stopTimer();events.removeEventListener('offline',offline);
+  layer.off('loading',loading);layer.off('tileerror',failedTile);layer.off('load',loaded);
+ };
+}
 export function mountMapTools(L,map,{language='zh',fit,onResetView=()=>{},compare,fullHost=map.getContainer(),wheel=true,onOnline=()=>{},
  locationTileNotice=()=>[],locationInCoverage=()=>true}={}){
  const t=(zh,en)=>language==='en'?en:language==='both'?zh+' / '+en:zh;
@@ -80,10 +126,12 @@ export function mountMapTools(L,map,{language='zh',fit,onResetView=()=>{},compar
  const symbols={box:'⊡',draw:'⬠',measure:'↔',imagery:'▧',wheel:'⇅'};
  for(const k of ['box','draw','measure','imagery','wheel'])make(k,task,symbols[k]);
  const navigation=document.createElement('div');navigation.className='map-viewport-actions';
- for(const [key,glyph] of [['fit',fitGlyph],['locate',gpsGlyph]]){
+ for(const [key,glyph] of [['fit',fitGlyph],['locate',gpsGlyph],['osm',osmGlyph]]){
   const b=make(key,navigation,glyph),caption=document.createElement('span');
   caption.textContent=name(key);b.append(caption);
  }
+ const osmButton=buttons.get('osm');
+ osmButton.setAttribute('aria-pressed','false');osmButton.dataset.state='idle';
  const feedback=document.createElement('div');feedback.className='map-location-feedback';feedback.hidden=true;
  const locationText=document.createElement('output');locationText.dataset.mapLocationStatus='';locationText.setAttribute('aria-live','polite');
  const consent=document.createElement('div');consent.className='map-tool-buttons';consent.hidden=true;
@@ -110,7 +158,7 @@ export function mountMapTools(L,map,{language='zh',fit,onResetView=()=>{},compar
  const onActions=document.createElement('div');onActions.className='map-tool-buttons';
  const load=make('apply',onActions);load.type='submit';make('reset',onActions);make('close',onActions);
  const presets=document.createElement('div');presets.className='map-tool-buttons map-source-presets';
- make('global',presets);make('street',presets);
+ make('global',presets);
  const higher=document.createElement('a');
  higher.href='https://www.arcgis.com/apps/mapviewer/index.html?webmap=c03a526d94704bfb839445e80de95495&center=109.16,18.35&level=18';
  higher.target='_blank';higher.rel='noopener noreferrer';higher.textContent=t('到 Esri 查看高分影像（崖州示例）','View higher-resolution imagery at Esri (Yazhou)');
@@ -210,14 +258,22 @@ export function mountMapTools(L,map,{language='zh',fit,onResetView=()=>{},compar
   state.points.push(e.latlng);preview();
  }
  function statusReady(){if(state.disposed)return;showWork();}
- let credit='',originalView=null;const initialMin=map.getMinZoom(),initialMax=map.getMaxZoom();
- function clearOnline(){
+ let credit='',originalView=null,onlineKey=null,stopOsm=null;const initialMin=map.getMinZoom(),initialMax=map.getMaxZoom();
+ function osmStatus(phase,announce=true){
+  osmButton.dataset.state=phase;
+  osmButton.setAttribute('aria-pressed',String(onlineKey==='osm'));
+  osmButton.setAttribute('aria-busy',String(phase==='loading'));
+  osmButton.title=phase==='idle'?name('osm'):t(...osmMessages[phase]);
+  if(announce&&phase!=='idle')say(...osmMessages[phase]);
+ }
+ function clearOnline(announce=true){
   if(!state.layer)return;
   const leavingPrivate=locationFlow.isPrivateView();
   if(leavingPrivate)locationFlow.cancelPending();
-  map.removeLayer(state.layer);state.layer=null;
+  stopOsm?.();stopOsm=null;
+  map.removeLayer(state.layer);state.layer=null;onlineKey=null;osmStatus('idle',false);
   if(credit&&map.attributionControl)map.attributionControl.removeAttribution(credit);
-  credit='';container.classList.remove('map-online-active');map.setMinZoom(initialMin);map.setMaxZoom(initialMax);
+  credit='';container.classList.remove('map-online-active','map-osm-active');map.setMinZoom(initialMin);map.setMaxZoom(initialMax);
   // The old viewport was recorded before the online layer was loaded and is never
   // personal. Restore it synchronously before an underlying provider can resume.
   const previous=originalView;originalView=null;
@@ -232,43 +288,60 @@ export function mountMapTools(L,map,{language='zh',fit,onResetView=()=>{},compar
    if(restored)locationFlow.clear();else paintLocation('reset-unavailable');
   }
   onOnline(false);
-  say('已恢复原专题与视窗。','Restored the original layer and viewport.');
+  if(announce)say('已恢复原专题与视窗。','Restored the original layer and viewport.');
  }
  function submit(e){
   e.preventDefault();
   let v;
   try{v=parseOnlineLayer(Object.fromEntries(new FormData(online)));}catch{
    say('请输入授权的公开 HTTPS 瓦片地址、署名和原生最高缩放。XYZ 需含 z/x/y 占位；WMS 需图层名。不要填密钥。','Enter an authorized public HTTPS tile URL, credit and maximum source zoom. Provide XYZ placeholders or WMS layers. Do not enter keys.');return;}
+  if(/(?:^|\.)tile\.openstreetmap\.org$/i.test(new URL(v.endpoint).hostname)){toggleOsm();return;}
   showOnline(v);
  }
  const presetsData={
    global:{kind:'xyz',endpoint:'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg',maxNativeZoom:14,
     attribution:'EOxCloudless 2025 · Sentinel-2 10 m',
-    credit:'<a href="https://cloudless.eox.at/" target="_blank" rel="noopener noreferrer">EOxCloudless</a> by <a href="https://eox.at/" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · <a href="https://cloudless.eox.at/license-non-commercial" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>'},
-   street:{kind:'xyz',endpoint:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',maxNativeZoom:19,
-    attribution:'OpenStreetMap · ODbL',
-    credit:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'}
+    credit:'<a href="https://cloudless.eox.at/" target="_blank" rel="noopener noreferrer">EOxCloudless</a> by <a href="https://eox.at/" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · <a href="https://cloudless.eox.at/license-non-commercial" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>'}
  };
+ function toggleOsm(){
+  if(onlineKey==='osm'){clearOnline();return;}
+  if(globalThis.navigator?.onLine===false){osmStatus('offline');return;}
+  showOnline(OSM_ONLINE);
+ }
  function showOnline(v){
   if(!allowLocationSources(null))return;
   if(state.layer){
+    stopOsm?.();stopOsm=null;
     map.removeLayer(state.layer);
     if(credit&&map.attributionControl)map.attributionControl.removeAttribution(credit);
   }else{
     originalView={center:map.getCenter(),zoom:map.getZoom()};
     onOnline(true);
   }
-  credit=v.credit||v.attribution;container.classList.add('map-online-active');
-  const options={pane:'shared-online-basemap',opacity:1,maxZoom:23,maxNativeZoom:v.maxNativeZoom,keepBuffer:1};
+  onlineKey=v.key||null;container.classList.add('map-online-active');
+  const osm=onlineKey==='osm';
+  container.classList.toggle('map-osm-active',osm);
+  if(!osm)osmStatus('idle',false);
+  credit=v.credit||v.attribution;
+  const options={pane:'shared-online-basemap',opacity:1,maxZoom:23,maxNativeZoom:v.maxNativeZoom,keepBuffer:osm?0:1};
+  if(osm)Object.assign(options,{referrerPolicy:'strict-origin-when-cross-origin',updateWhenIdle:true});
   state.layer=v.kind==='wms'?L.tileLayer.wms(v.endpoint,{...options,layers:v.layers,format:'image/png',version:'1.1.1'}):L.tileLayer(v.endpoint,options);
   if(map.attributionControl) map.attributionControl.addAttribution(credit);
   map.setMinZoom(2);map.setMaxZoom(23);
   const layer=state.layer;let shown=false;
-  layer.on('tileload',()=>{if(!shown&&state.layer===layer){shown=true;say('在线底图 · '+v.attribution+'；原专题暂时隐藏。','Online basemap · '+v.attribution+'; original thematic layer hidden.');}});
-  layer.on('tileerror',()=>{if(!shown&&state.layer===layer)say('当前位置瓦片不可用。检查覆盖、地址或服务许可。','No tiles at this viewport. Check coverage, address and service access.');});
-  layer.addTo(map);
-  say('正在载入在线底图 · '+v.attribution+'；原专题暂时隐藏。','Loading online basemap · '+v.attribution+'; original thematic layer hidden.');
+  if(osm){
+   stopOsm=watchOsmViewport(layer,container,(phase)=>{
+    if(state.disposed||state.layer!==layer)return;
+    if(phase==='failed'||phase==='offline')clearOnline(false);
+    osmStatus(phase);
+   });
+  }else{
+   layer.on('tileload',()=>{if(!shown&&state.layer===layer){shown=true;say('在线底图 · '+v.attribution+'；原专题暂时隐藏。','Online basemap · '+v.attribution+'; original thematic layer hidden.');}});
+   layer.on('tileerror',()=>{if(!shown&&state.layer===layer)say('当前位置瓦片不可用。检查覆盖、地址或服务许可。','No tiles at this viewport. Check coverage, address and service access.');});
+   say('正在载入在线底图 · '+v.attribution+'；原专题暂时隐藏。','Loading online basemap · '+v.attribution+'; original thematic layer hidden.');
+  }
   online.hidden=true;
+  layer.addTo(map);
  }
  online.addEventListener('submit',submit);
  const locationMessages={
@@ -362,7 +435,8 @@ export function mountMapTools(L,map,{language='zh',fit,onResetView=()=>{},compar
   if(k==='imagery'){const open=online.hidden;setMode(null);online.hidden=!open;tray.hidden=!open&&!state.features.length;if(open){tray.scrollTop=0;buttons.get('global').focus({preventScroll:true});}}
   if(k==='close'){online.hidden=true;tray.hidden=!state.features.length&&!state.layer;buttons.get('imagery').focus({preventScroll:true});}
   if(k==='reset'){clearOnline();online.hidden=true;}
-  if(k==='global'||k==='street')showOnline(presetsData[k]);
+  if(k==='global')showOnline(presetsData.global);
+  if(k==='osm')toggleOsm();
   statusReady();
  }
  const escape=e=>{if(e.key==='Escape'){locationFlow.decline();setMode(null);online.hidden=true;tray.hidden=!state.features.length&&!state.layer;}};
@@ -394,7 +468,7 @@ export function mountMapTools(L,map,{language='zh',fit,onResetView=()=>{},compar
  showWork();
  return {isActive:()=>state.mode!==null||Date.now()<state.ignoreUntil,hasOnline:()=>!!state.layer,clearOnline,
   resetView,isPrivateView:locationFlow.isPrivateView,allowLocationSources,destroy(){
-  state.disposed=true;locationFlow.clear(true);ro.disconnect();controlsObserver.disconnect();document.removeEventListener('fullscreenchange',resized);map.off('click',clicked);
+  state.disposed=true;stopOsm?.();stopOsm=null;locationFlow.clear(true);ro.disconnect();controlsObserver.disconnect();document.removeEventListener('fullscreenchange',resized);map.off('click',clicked);
   for(const [ev,fn] of Object.entries({pointerdown:pointerDown,pointermove:pointerMove,pointerup:pointerUp,pointercancel:pointerCancel,keydown:escape}))container.removeEventListener(ev,fn);
  }};
 }

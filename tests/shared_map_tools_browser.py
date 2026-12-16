@@ -2,6 +2,7 @@
 import argparse
 import base64
 import json
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 P=argparse.ArgumentParser()
@@ -26,7 +27,7 @@ def button(el,key):
 
 def main():
     with sync_playwright() as p:
-        b=p.chromium.launch()
+        b=p.chromium.launch(executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
         c=b.new_context(viewport={'width':1280,'height':900},geolocation={'latitude':18.35,'longitude':109.16},
                         permissions=['geolocation'],accept_downloads=True,service_workers='block')
         online=[]
@@ -40,7 +41,8 @@ def main():
         errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
         for part,root in [('#atlas','#hainan-atlas-map'),('#overview','#farm-map')]:
             el=open_page(pg,args.url,part,root)
-            assert el.locator('.shared-map-tools button:visible').count()==11
+            assert el.locator('.shared-map-tools button:visible').count()==12
+            assert button(el,'osm').count()==1
             assert button(el,'wheel').get_attribute('aria-pressed')=='true'
             button(el,'wheel').click();assert button(el,'wheel').get_attribute('aria-pressed')=='false'
             button(el,'wheel').click()
@@ -106,6 +108,7 @@ def main():
         for width,mode in [(390,'zh'),(320,'both')]:
             mobile=b.new_context(viewport={'width':width,'height':844},is_mobile=True,has_touch=True)
             mobile.add_init_script("localStorage.setItem('farmsystem-language-v1', "+json.dumps(mode)+")")
+            mobile.route('https://**/*', lambda route: route.abort())
             m=mobile.new_page()
             for part,root in [('#atlas','#hainan-atlas-map'),('#overview','#farm-map')]:
                 el=open_page(m,args.url,part,root)

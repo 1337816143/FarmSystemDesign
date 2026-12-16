@@ -9,7 +9,7 @@ export function project([lon,lat],z){const n=256*2**z,s=Math.sin(lat*Math.PI/180
 export function unproject([x,y],z){const n=256*2**z;return [x/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI];}
 const palette=['#82c9b0','#e4bd7a','#97bad0','#b7a0cb','#a9bf86','#e0a49a'];
 const ll=p=>[p[1],p[0]];
-const hasCaseExternalTiles=type=>type==='osm'||type==='regional';
+const hasCaseExternalTiles=type=>type==='regional';
 export class FarmMap{
  constructor(el,options){
   this.el=el;this.o=options;this.layers={};this.plotLayers={};this.hidden=false;
@@ -116,7 +116,6 @@ export class FarmMap{
   this.el.querySelector('.map-coordinate').textContent='WGS84 · EPSG:4326';
   if(type==='regional'){this.el.querySelector('.map-coordinate').textContent='2025 多日期影像加载中 · 云区保留缺口';regionalLayer(L,'imagery',{pane:'imagery',opacity:1,attribution:'Copernicus Sentinel-2 C1 L2A · 2025 multi-date · RGB 10 m / SCL 20 m'}).then(layer=>{if(!this.map||this.baseToken!==baseToken)return;this.base=layer;if(!this.tools?.hasOnline()&&(!this.tools||this.tools.allowLocationSources([source],false)))layer.addTo(m);layer.on('tileerror',()=>{if(this.map&&this.base===layer)this.el.querySelector('.map-coordinate').textContent='影像服务暂不可用；可在海南图谱查看同源整岛概览';});layer.on('load',()=>{if(this.map&&this.base===layer)this.el.querySelector('.map-coordinate').textContent='2025多日期 · RGB原生10m · WGS84 · 无数据透明';});}).catch(()=>{if(this.map&&this.baseToken===baseToken)this.el.querySelector('.map-coordinate').textContent='全域影像暂不可用，请重试';});}
   if(type==='satellite'&&o.imagery){const im=o.imagery;this.base=L.imageOverlay('./data/evidence/'+im.filename,[[im.bbox[1],im.bbox[0]],[im.bbox[3],im.bbox[2]]],{pane:'imagery',className:'satellite-snapshot',opacity:1,attribution:'Contains modified Copernicus Sentinel data (2025) · 2025-03-22 · 10 m'}).addTo(m);this.base.on('error',()=>{if(this.map&&this.baseToken===baseToken)this.el.querySelector('.map-coordinate').textContent='影像加载失败 · 边界不是影像替代';});}
-  if(type==='osm')this.base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'}).addTo(m);
   if(type==='context'||type==='satellite'&&!o.imagery){this.contextLayer=L.geoJSON(o.context||{type:'FeatureCollection',features:[]},{pane:'context',interactive:false,style:f=>{const t=f.properties?.tags||f.properties||{};const water=t.waterway||t.natural==='water';return {color:water?'#83aab5':t.highway?'#b2b9ad':'#7a9e88',weight:t.highway?1.8:1,fillColor:water?'#bad8df':t.landuse==='farmland'?'#dce8d8':'#ebeee7',fillOpacity:.75,opacity:.8};}}).addTo(m);}
  }
  destroy(){this.tools?.destroy();this.baseToken=(this.baseToken||0)+1;this.resize?.disconnect();if(this.map){
