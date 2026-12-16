@@ -113,3 +113,71 @@ test('Annual household food: example and current inputs never share an identity;
  assert.doesNotMatch(html,/private input|<script>|undefined|NaN/);
  assert.match(html,/4,600/);assert.match(html,/5,095/);assert.match(html,/mg\/year/);
 });
+
+test('Annual household food: sources are modeled aggregate amounts, not per-product purchases',()=>{
+ const d=example(), result=run(d), source=result.supplyBySource;
+ assert.equal(source.method,'annual-allocation-by-modelled-farm-share');
+ assert.equal(source.householdMembers,1);
+ assert.equal(source.groups.length,19);
+ assert.deepEqual(source.groups.filter(x=>x.farmSourced||x.estimatedPurchaseComplement),[
+  {group:'Milk and milk products',unit:'kg fresh/year',farmSourced:20,estimatedPurchaseComplement:0},
+  {group:'Other fruits',unit:'kg fresh/year',farmSourced:100,estimatedPurchaseComplement:100}]);
+ assert.deepEqual(source.nutrients.map(x=>[x.key,x.unit,x.farmSourced,x.estimatedPurchaseComplement]),[
+  ['Protein','g/year',2600,2000],['Fat','g/year',800,0],
+  ['Phosphorus','mg/year',95000,75000],['Potassium','g/year',165,125]]);
+ for(const [sources,baseline,total] of [[source.groups,result.groups,'suppliedFreshKg'],[source.nutrients,result.nutrients,'supplied']]){
+  sources.forEach((x,i)=>{
+   almost(x.farmSourced+x.estimatedPurchaseComplement,baseline[i][total]);
+   if(!baseline[i][total])assert.deepEqual([x.farmSourced,x.estimatedPurchaseComplement,baseline[i].selfSupplyPercent],[0,0,null]);
+  });
+ }
+ assert.doesNotMatch(JSON.stringify(source),/ToHomeUse|PrdID|AprID|purchaseCost|productSources/i);
+});
+test('Annual household food: no source split by member, after unsupported inputs or on unobserved household size',async()=>{
+ const d=example(), first=d.tables.HMR[0];
+ d.tables.HMR.push({...first,HmrID:first.HmrID+1});
+ const regular=run(d);
+ assert.equal(regular.supplyBySource,null);
+ assert.equal(regular.homeProducts,2);
+ assert.equal(find(regular,'Protein').supplied,4600);
+ const result=await runFoodTrial(d,foodDeclaration(d,checked));
+ for(const [lang,t] of [['zh',zh=>zh],['en',(_,en)=>en],['both',(zh,en)=>zh+' '+en]]) {
+  const skipped=foodFeedback({run:result},d,lang,t);
+  assert.doesNotMatch(skipped,/data-food-source-split|外购补足量按|Estimated purchase complement is/);
+  assert.match(skipped,/data-food-group=/);
+ }
+ d.tables.HMR.length=1;first._Number=2;
+ assert.equal(run(d).supplyBySource,null);
+ first._Number=1;
+ d.tables.DRF[0].Protein=.5;
+ assert.throws(()=>run(d),e=>e.code==='food-retention');
+});
+test('Annual household food: bilingual/original example source table and export remain aggregate only',async()=>{
+ const d=example();
+ const report=await runFoodTrial(d,foodDeclaration(d,checked));
+ for(const [lang,t,label] of [['zh',zh=>zh,'按来源查看年供给量'],['en',(_,en)=>en,'Annual supply by source'],
+     ['both',(zh,en)=>zh+' '+en,'按来源查看年供给量 Annual supply by source']]) {
+  const html=foodFeedback({run:report},d,lang,t);
+  assert.ok(html.includes(label));
+  assert.match(html,/<details class="bd-food-origins" data-food-source-split>/);
+  assert.equal((html.match(/data-food-source-group=/g)||[]).length,2);
+  assert.equal((html.match(/data-food-source-nutrient=/g)||[]).length,4);
+  assert.match(html,/data-food-source-own>2,600<\/td>/);
+  assert.match(html,/data-food-source-complement>75,000<\/td>/);
+  assert.doesNotMatch(html,/NaN|undefined|<script>/);
+ }
+ d.tables.PRD[0].ToHomeUse=d.tables.APR[0].ToHomeUse=0;
+ const zero=await runFoodTrial(d,foodDeclaration(d,checked));
+ assert.doesNotMatch(foodFeedback({run:zero},d,'en',(_,en)=>en),/data-food-source-split/);
+ assert.ok([...zero.result.supplyBySource.groups,...zero.result.supplyBySource.nutrients].
+  every(x=>x.farmSourced===0&&x.estimatedPurchaseComplement===0));
+});
+test('Annual household food: signed and positive reference intakes remain unused, and are never emitted',async()=>{
+ const d=example(),before=await runFoodTrial(d,foodDeclaration(d,checked));
+ d.tables.DRI.push({DriID:1,Age:30,Protein:-99999,Fat:5,Phosphorus:-99999,Potassium:12});
+ const after=await runFoodTrial(d,foodDeclaration(d,checked));
+ assert.deepEqual(after.result,before.result);
+ assert.notEqual(after.sourceInputDigest,before.sourceInputDigest);
+ assert.equal(after.result.demand,null);
+ assert.doesNotMatch(JSON.stringify(after),/-99999|-36499635|DietaryEnergy/);
+});

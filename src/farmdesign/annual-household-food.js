@@ -20,6 +20,7 @@ function fraction(row){
  guard(row.own<=row.supplied,'food-invalid-share');
  return quantity(row.own/row.supplied*100,100);
 }
+const originAmounts=row=>({farmSourced:row.own,estimatedPurchaseComplement:quantity(row.supplied-row.own)});
 function checkRetention(t){
  const keys=new Set(FOOD_GROUPS.map(([k])=>k));
  for(const row of t.DRF){
@@ -104,6 +105,13 @@ export function evaluateAnnualHouseholdFood(document,declaration){
   periods:'one-model-year',demand:null,adequacy:null,dietaryDiversity:null,classifiedProducts,homeProducts,unallocatedCropProducts,
   groups:Array.from(groups,([group,v])=>({group,suppliedFreshKg:v.supplied,selfSupplyPercent:fraction(v)})),
   nutrients:FOOD_NUTRIENTS.map(([key,,unit])=>({key,unit:unit+'/year',supplied:nutrients[key].supplied,
-   classifiedProduced:nutrients[key].produced,selfSupplyPercent:fraction(nutrients[key])}))
+   classifiedProduced:nutrients[key].produced,selfSupplyPercent:fraction(nutrients[key])})),
+  // Use unrounded group/nutrient amounts, never per-product purchase records or spending.
+  // The original positive same-input amounts and shares were checked at aggregate level only.
+  supplyBySource:t.HMR.length===1&&t.HMR[0]._Number===1?{
+   method:'annual-allocation-by-modelled-farm-share',householdMembers:1,
+   groups:Array.from(groups,([group,v])=>({group,unit:'kg fresh/year',...originAmounts(v)})),
+   nutrients:FOOD_NUTRIENTS.map(([key,,unit])=>({key,unit:unit+'/year',...originAmounts(nutrients[key])}))
+  }:null
  };
 }

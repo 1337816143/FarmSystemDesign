@@ -73,6 +73,7 @@ jobs:
           python tests/farmdesign_environmental_inputs_browser.py --repo . --built --output test-results/farmdesign-environmental-inputs.json
           python tests/farmdesign_carbon_gate_browser.py --repo . --built --output test-results/farmdesign-carbon-gate.json
           python tests/farmdesign_carbon_soil_browser.py --repo . --built --output test-results/farmdesign-carbon-soil.json
+          python tests/farmdesign_annual_household_food_browser.py --built --pages-mount --output test-results/farmdesign-household-food.json
       - name: Archive synthetic workbench checks
         if: always()
         uses: actions/upload-artifact@v4
@@ -84,6 +85,7 @@ jobs:
             test-results/farmdesign-environmental-inputs.json
             test-results/farmdesign-carbon-gate.json
             test-results/farmdesign-carbon-soil.json
+            test-results/farmdesign-household-food.json
       - uses: actions/upload-artifact@v4
         with:
           name: farmsystem-deployed-site

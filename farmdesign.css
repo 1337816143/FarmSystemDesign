@@ -173,6 +173,13 @@
  .fd-workbench .bd-food-ledger td{font-size:.8rem}
 }
 
+/* Supplemental annual source amounts: same three-column and narrow-screen layout. */
+.bd-food-origins{margin:.7rem 0 1rem;border-block:1px solid var(--fd-rule);padding:.55rem 0}
+.bd-food-origins summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}
+.bd-food-origins summary:focus-visible{outline:2px solid var(--fd-ink);outline-offset:3px}
+.bd-food-origins p{margin:.55rem 0}
+.bd-food-origins .bd-food-ledger thead th{vertical-align:bottom}
+
 /* Expanded annual profit details: leave room for actual currency labels and amounts. */
 .bd-profit-ledger col:nth-child(1){width:47%}
 .bd-profit-ledger col:nth-child(2){width:12%}

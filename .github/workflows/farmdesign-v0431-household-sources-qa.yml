@@ -1,0 +1,64 @@
+name: FarmDESIGN v0.4.31 isolated household food QA
+on:
+  push:
+    branches: ['qa/farmdesign-v0431-household-sources']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0431-household-sources-qa-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact parent and untouched product tree
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0431-household-sources"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "1021ae631d87bc70bb5ec6604ecb7c43c583d1ae"
+          (
+            previous_index="$(mktemp -d)/index"
+            trap 'rm -f "$previous_index"; rmdir "$(dirname "$previous_index")"' EXIT
+            export GIT_INDEX_FILE="$previous_index"
+            git read-tree HEAD
+            git update-index --force-remove .github/workflows/farmdesign-v0431-household-sources-qa.yml
+            test "$(git write-tree)" = "7197d572028e2b2a7fb19c063c794ad590308b17"
+          )
+          npm run check
+          npm test
+          npm run test:route-b
+          git restore --source=HEAD --worktree -- route-b/evidence/dated-controller-end-to-end.json route-b/evidence/dated-recovery-stress.json route-b/evidence/oversized-input-snapshot.json route-b/evidence/recovery-stress.json
+          git diff --exit-code
+      - name: Browser and spatial test dependencies on hosted worker
+        run: |
+          python -m pip install playwright shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 Pillow
+          python -m playwright install --with-deps chromium
+      - name: Prefixed offline household table plus unchanged public pages
+        run: |
+          python tests/spatial.py
+          python tests/spatial_inputs.py
+          node tools/build.mjs
+          python tests/farmdesign_annual_household_food_browser.py --built --pages-mount --output test-results/farmdesign-household-food.json
+          python -m http.server 4173 --bind 127.0.0.1 --directory _site > /tmp/farmdesign-household-qa-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          python tests/browser.py --url http://127.0.0.1:4173 --output test-results
+          python tests/shared_map_tools_browser.py --url http://127.0.0.1:4173/
+          python tests/farmdesign_native_candidate_browser.py --built --pages-mount --output test-results/farmdesign-workbench
+          python tests/farmdesign_crop_diversity_browser.py
+          python tests/farmdesign_economics_ci.py --output test-results/farmdesign-economics.json
+          python tests/farmdesign_environmental_inputs_browser.py --repo . --built --output test-results/farmdesign-environmental-inputs.json
+          python tests/farmdesign_carbon_gate_browser.py --repo . --built --output test-results/farmdesign-carbon-gate.json
+          python tests/farmdesign_carbon_soil_browser.py --repo . --built --output test-results/farmdesign-carbon-soil.json
+      - name: Exact built version, scope and changed public asset hashes
+        run: |
+          sha256sum _site/version.json _site/sw.js _site/offline-manifest.json _site/CHANGELOG.md _site/farmdesign.css _site/docs/FARMDESIGN_HOUSEHOLD_FOOD.md _site/src/farmdesign/annual-household-food.js _site/src/farmdesign/annual-household-food-panel.js

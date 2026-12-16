@@ -60,7 +60,7 @@ export function foodFeedback(state,doc,lang,t){
   (Object.hasOwn(issues,state.issue)?t(...issues[state.issue]):t('请核对农场、年份、单位和产品记录，当前输入未通过检查。','Check the farm, model year, units and product records. The input did not pass validation.'))+'</p>';
  if(!state.run)return '';
  const example=state.run.inputSource==='synthetic-example';
- const {groups,nutrients,classifiedProducts,homeProducts,unallocatedCropProducts}=state.run.result;
+ const {groups,nutrients,classifiedProducts,homeProducts,unallocatedCropProducts,supplyBySource}=state.run.result;
  const locale=lang==='zh'?'zh-CN':'en-US';
  const value=x=>esc(x>0&&(x<.001||x>=1e7)?x.toExponential(2):x.toLocaleString(locale,{maximumSignificantDigits:7}));
  const share=x=>x===null?'—':x>0&&x<.01?'&lt;0.01%':x>99.99&&x<100?'&gt;99.99%':
@@ -70,6 +70,17 @@ export function foodFeedback(state,doc,lang,t){
   '</th><td class="bd-value">'+value(row.suppliedFreshKg)+'</td><td>'+share(row.selfSupplyPercent)+'</td></tr>':'').join('');
  const nutrientRows=nutrients.map((row,i)=>'<tr data-food-nutrient="'+row.key+'"><th scope="row">'+label(t,FOOD_NUTRIENTS[i])+
   ' ('+esc(row.unit)+')</th><td class="bd-value">'+value(row.supplied)+'</td><td>'+share(row.selfSupplyPercent)+'</td></tr>').join('');
+ const sourceHeaders=[t('自产量','Farm-sourced'),t('估算外购补足量','Estimated purchase complement')];
+ const sourceRow=(name,row,kind,index)=>'<tr data-food-source-'+kind+'="'+index+'"><th scope="row">'+name+
+  '</th><td class="bd-value" data-food-source-own>'+value(row.farmSourced)+'</td>'+
+  '<td class="bd-value" data-food-source-complement>'+value(row.estimatedPurchaseComplement)+'</td></tr>';
+ const sourceBlock=supplyBySource&&homeProducts?'<details class="bd-food-origins" data-food-source-split><summary>'+
+  t('按来源查看年供给量','Annual supply by source')+'</summary>'+
+  '<p>'+t('外购补足量按年供给量减自产量推算。','Estimated purchase complement is annual supply minus farm-sourced supply.')+'</p>'+
+  table([t('食物组（千克鲜重/年）','Food group (kg fresh/year)'),...sourceHeaders],
+   supplyBySource.groups.map((row,i)=>groups[i].suppliedFreshKg>0?sourceRow(label(t,FOOD_GROUPS[i]),row,'group',i):'').join(''))+
+  table([t('营养素','Nutrient'),...sourceHeaders],supplyBySource.nutrients.map((row,i)=>
+   sourceRow(label(t,FOOD_NUTRIENTS[i])+' ('+esc(row.unit)+')',row,'nutrient',row.key)).join(''))+'</details>':'';
  const output=nutrients.map((row,i)=>'<div data-food-output="'+row.key+'"><span>'+label(t,FOOD_NUTRIENTS[i])+
   '</span><strong>'+value(row.classifiedProduced)+'</strong><small>'+esc(row.unit)+'</small></div>').join('');
  return '<section class="fd-panel bd-study-card" data-food-results aria-labelledby="bd-food-results"><div class="fd-section-heading"><h2 id="bd-food-results" tabindex="-1">'+
@@ -78,7 +89,8 @@ export function foodFeedback(state,doc,lang,t){
   (example?'<p>'+t('水果年产 200 千克，各用途共需 400 千克。家庭自用的 200 千克中，按比例有 100 千克来自本场。','The farm produces 200 kg of fruit for 400 kg of total uses. Of the 200 kg allocated to the household, 100 kg comes from the farm.')+'</p>':'')+
   (homeProducts?table([t('食物组','Food group'),t('鲜重（千克/年）','Fresh kg/year'),owned],groupRows)+
   table([t('营养素','Nutrient'),total,owned],nutrientRows):'<p data-food-no-home>'+t('没有产品分配给家庭。','No products were allocated to the household.')+'</p>')+
-  '<p>'+t('供给量来自自用记录，含外购补足和未分类产品。分母为零时不报比例。','Supply includes purchases for home use and unclassified products. Shares are blank for zero denominators.')+'</p>'+
+  '<p>'+t('供给量按家庭自用分配核算，含估算的外购补足和未分类产品。供给量为零时不报比例。','Supply uses household allocations, including estimated purchase complements and unclassified products. Shares are blank when supply is zero.')+'</p>'+
+  sourceBlock+
   '<h3>'+t('已分类食品的年产出','Annual production from classified foods')+'</h3>'+
   (classifiedProducts?'<div class="bd-study-metrics">'+output+'</div>':'<p data-food-no-output>'+t('没有已分类食品的正产量。','No positive production was recorded for classified foods.')+'</p>')+
   (unallocatedCropProducts?'<p>'+t('未分配用途的自给作物产品：','Self-supply crop products with no assigned uses: ')+unallocatedCropProducts+
