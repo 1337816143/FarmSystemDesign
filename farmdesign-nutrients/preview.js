@@ -152,8 +152,19 @@ if(!live&&!local){
      totalLosses.map(c=>'<div data-state="'+c.state+'">'+tx(c.label)+' '+metric(c)+'</div>').join('')+'</div>')+
     bound+(soil?componentView(efficiencies):'')+sources+'</section>';
   });
+  const cycleMetric=c=>'<span class="np-cycle-value" data-state="'+c.state+'"'+
+   (c.state==='finite'?' data-value="'+esc(c.value)+'"':'')+'>'+metric(c)+'</span>';
+  const cycling=carbonSoil?'<section class="np-carbon-cycle" aria-labelledby="np-cycling-title">'+
+   '<h4 id="np-cycling-title">'+t('生产环节碳比例与土壤固持','Production carbon ratios and soil immobilization')+'</h4>'+
+   '<div class="np-cycle-grid">'+r.cycling.ratios.map(({id,label,result,parts})=>
+    '<section class="np-cycle-card" data-carbon-cycle="'+esc(id)+'"><h5>'+tx(label)+'</h5>'+cycleMetric(result)+
+    (result.state==='finite'?'<ul>'+parts.map(x=>'<li>'+tx(x.label)+cycleMetric(x)+'</li>').join('')+'</ul>':'')+'</section>').join('')+
+   '</div><section class="np-cycle-card np-cycle-soil" data-carbon-cycle="Immobilization"><h5>'+
+   t('土壤碳固持核算项','Soil carbon immobilization term')+'</h5><div class="np-cycle-bases">'+
+   r.cycling.immobilization.map(c=>'<div><span>'+tx(c.label)+'</span>'+cycleMetric(c)+'</div>').join('')+'</div><p>'+
+   t('原版模型的有正负号核算值。','Signed value from the original model accounting convention.')+'</p></section></section>':'';
   return '<h3 tabindex="-1" id="nutrient-result-'+kind+'">'+tx(r.method)+'</h3><div class="np-gate-cards">'+groups.join('')+
-   '</div><ul class="np-callout">'+r.notes.map(n=>'<li>'+tx(n)+'</li>').join('')+'</ul>';
+   '</div>'+cycling+'<ul class="np-callout">'+r.notes.map(n=>'<li>'+tx(n)+'</li>').join('')+'</ul>';
  }
  function result(r,kind){
   if(kind==='farmGate'||kind==='soilLosses'||kind==='carbonGate'||kind==='carbonSoil')return gateView(r,kind);

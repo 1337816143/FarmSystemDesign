@@ -57,7 +57,7 @@ export function carbonSoilDemo(){
  t.CRP[1].EffOrganicMatter=0;
  t.PRD[0].HumificationCoeff=.4;
  Object.assign(t.PRD[1],{ToSoil:80,HumificationCoeff:.4});
- Object.assign(t.ENV[0],{ErosionAmount:.05,ErosionOmContent:2});
- t.FRT.push({FrtID:1,FrmID:d.farmId,Name:'Fabricated fertilizer',Amount:40,DMContent:50,OMContent:40,NContent:3,PContent:1,KContent:2});
+ Object.assign(t.ENV[0],{ErosionAmount:.05,ErosionOmContent:2,SoilDepth:.2,BulkDensity:1000,ActiveOM:.1,OmDegradationRate:1});
+ t.FRT.push({FrtID:1,FrmID:d.farmId,Name:'Fabricated fertilizer',Amount:40,DMContent:50,OMContent:40,HumificationCoeff:.32,NContent:3,PContent:1,KContent:2});
  return d;
 }

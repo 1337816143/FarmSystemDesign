@@ -24,3 +24,20 @@ This is a mixed-farm year with on-farm manure and crop digestate returned to soi
 依据 4.21.7.0 手册年度养分边界和原版相关计算口径，用原始输入独立重算六套年度项目。利用已核算的自产粪肥流量作依赖后，二类作物碳项、粪肥合计、挥发、土壤残差及合计的年度或每公顷口径共有 66 项可比，均非零且相符。最大绝对差约 2.91 × 10⁻¹¹。一个正购肥量配零干物率的项目相关六项留空。网页不加载原程序或课程案例，不使用原报告作为输入。
 
 Six original 4.21.7.0 projects independently replayed from recorded inputs matched all 66 comparable annual or per-hectare values for these six terms; every compared value was nonzero. Maximum absolute difference was 2.91 × 10⁻¹¹. Six dependent values are withheld for one positive purchase recorded with zero dry matter. Older own-manure comparisons are not counted again. No archived results supply browser inputs.
+
+## Production carbon ratios and soil immobilization
+
+The ratios compare annual carbon quantities on the same farm. They are percentages shown once, not separate farm and per-hectare percentages.
+
+| Original identifier | Calculation |
+| --- | --- |
+| `AnimalEfficiency` | Own animal-product carbon allocated to refeeding, household use and export, divided by feed carbon. Purchased household food is not own animal-product output. |
+| `ManureEfficiency` | Manure and purchased-fertilizer carbon credited to soil, divided by livestock excreta, crop transfers to manure and purchased-fertilizer carbon. |
+| `SoilCropEfficiency` | Crop carbon sent to export, household use, feed and manure, minus purchased crop carbon, divided by manure and purchased-fertilizer carbon credited to soil. This may exceed 100%; harvested crops also contain carbon acquired from the air. |
+| `Immobilization` | Retained root, stubble and crop-return carbon plus manure and fertilizer carbon credited to soil, minus the model's combined soil and manure decomposition terms on its carbon basis. Units: kg C/year and kg C/ha/year. |
+
+Crop carbon transferred to manure includes bedding, feed losses and crop substrate entering the digester. The digester term uses 45% of substrate organic matter, not the 50% used for ordinary crop products. Internal transfers are not extra whole-farm inputs or outputs.
+
+For immobilization, the original model takes half of its combined soil and manure organic matter breakdown. It converts ordinary manure field C losses to OM and adds purchased-fertilizer field OM loss. It adds the numerical digestate field C term as-is. Erosion is excluded from the immobilization term. A negative value is a signed result of the original model, not a measured soil carbon stock change. Fertilizer field OM loss uses purchase OM × (1 − humification coefficient / site correction). No result is given for a zero denominator, unsupported net crop deficit, missing active-soil inputs or unverified fertilizer/field coefficients. Positive fertilizer purchased with zero dry matter, assigned field doses and burning are not accepted for dependent calculations.
+
+The six original 4.21.7.0 case comparisons matched all 16 eligible ratios and 10 signed immobilization quantities (five annual and five per hectare). Two cases had negative immobilization. Largest absolute difference: 2.91 × 10⁻¹¹ kg C/year. One case with a positive fertilizer purchase and zero dry matter lacks four dependent values; the livestock ratio is independent of those data. These comparisons do not activate optimizer objectives, add matrix edges or change the migration score.

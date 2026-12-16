@@ -1,3 +1,11 @@
+## v0.4.32 · 2026-12-16
+
+- 养分与土壤：在碳流向下列饲料至畜产品、粪肥与购肥计入土壤、作物净产出的三个碳比例，标明各自的分子和分母。每个比例只列一次。
+- 单列全场和单位面积的年度土壤碳固持核算项，保留正负号，单位为元素碳。六个 4.21.7.0 原版案例的 26 项可核数值相符；一个案例的购肥组成不足，四项留空。
+
+- Show the three annual animal, manure and crop carbon ratios with their quantities, plus the signed soil carbon immobilization term per farm and hectare each year.
+- Match 26 comparable values from six 4.21.7.0 cases. Unsupported fertilizer records leave four dependent values blank. This does not change the household food calculations or optimization.
+
 ## v0.4.31 · 2026-12-16
 
 - 家庭食物年供给：按食物组、蛋白质、脂肪、磷、钾分列自产量和估算外购补足量。补足量为年供给减自产量，不用于统计实际购买额。供给为零时自给率留空。

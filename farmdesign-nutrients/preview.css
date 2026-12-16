@@ -96,3 +96,19 @@
 
 [data-results="carbonSoil"] .np-gate-cards{grid-template-columns:minmax(0,1fr)}
 [data-carbonsoil-element] .np-numeric{white-space:nowrap}
+
+/* Carbon ratios are whole-farm ratios of annual totals, not per-ha values. */
+.np-carbon-cycle{margin-block:1rem;color:#20473b}
+.np-carbon-cycle>h4{margin:0 0 .6rem;font-size:1rem}
+.np-cycle-grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+.np-cycle-card{min-width:0;padding:10px;border:1px solid #d5e6da;border-radius:8px;background:#f8faf6}
+.np-cycle-card h5{margin:0 0 .5rem;font-size:.88rem;line-height:1.36;overflow-wrap:anywhere}
+.np-cycle-card h5+.np-cycle-value .np-numeric{font-size:1.02rem}
+.np-cycle-value{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:baseline;color:#20473b;line-height:1.3}
+.np-cycle-value .np-numeric{white-space:nowrap;font-variant-numeric:tabular-nums}
+.np-cycle-value small,.np-cycle-card p{color:#516e63;font-size:.74rem}
+.np-cycle-card ul{margin:.6rem 0 0;padding:0;list-style:none}
+.np-cycle-card li,.np-cycle-bases>div{display:flex;gap:4px 8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #e0eae1;padding-top:.35rem;margin-top:.35rem;font-size:.78rem}
+.np-cycle-soil{margin-top:.65rem}
+.np-cycle-card p{line-height:1.4;margin:.5rem 0 0}
+.np-cycle-bases{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}

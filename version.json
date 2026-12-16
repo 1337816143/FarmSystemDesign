@@ -1,6 +1,6 @@
 {
-  "version": "0.4.31",
-  "name": "FarmDESIGN household food supply by source",
+  "version": "0.4.32",
+  "name": "FarmDESIGN production carbon ratios and soil immobilization",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Show farm-sourced amounts and estimated purchase complements for annual household food groups and protein, fat, phosphorus and potassium.",
-    "Compare the aggregate split to archived source-model supplies and self-supply shares. Keep zero-denominator shares blank.",
-    "Keep household food requirements, actual transactions, and optimization out of the source split."
+    "Show three annual carbon ratios for animal products, manure and crops, with the annual quantities used in each ratio.",
+    "Report the signed soil carbon immobilization term in kg of elemental C per farm each year and per hectare each year.",
+    "Match the 26 available original-case quantities; keep unresolved fertilizer dependencies unavailable and leave the optimization criteria unchanged."
   ],
-  "engineDigest": "54d2745ae7b7b03274884e2aefd84bd1ff2b4ca2214e9b04b6cbeafd854e1715",
+  "engineDigest": "f58e14db134f2731f2563cd63ba2c4cf95d7cd26b43428b699282e4cc0a8a9a1",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
