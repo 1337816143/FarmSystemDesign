@@ -1,0 +1,101 @@
+name: FarmSystemDesign v0.4.36 mobile map layout QA R5
+on:
+  push:
+    branches: ['qa/farmdesign-v0436-layout-r5']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0436-layout-r5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        test_group: [invariants, visual-offline, map-controls, normal]
+    env:
+      R5_QA_GROUP: ${{ matrix.test_group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prove exact app tree and sole already-approved main parent
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "0fdb6c0e0eebe412f0592a8ad74077e45cd8df3a"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0436-layout-r5-qa.yml
+          test "$(git write-tree)" = "bec7a75d36ba8e859e571a3e39468a23f97c7089"
+          node tools/build.mjs
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          p=Path('_site');m=json.loads(p.joinpath('offline-manifest.json').read_text())
+          assert (m['version'],m['totalFiles'],m['totalBytes'],m['id'])==('0.4.36',2718,286377260,'df88993c93ecb0bcda2357300096a228d484299f57cab5ad7a6cc8b9d33def45')
+          for e in m['entries']:
+            b=p.joinpath(e['path']).read_bytes()
+            assert (len(b),hashlib.sha256(b).hexdigest())==(e['bytes'],e['sha256'])
+          print('Exact all 2718 compiled files rehashed.')
+          PY
+      - name: Full Node and Route B invariants
+        if: matrix.test_group == 'invariants'
+        run: |
+          npm run check
+          npm test
+          npm run test:route-b
+      - name: Install the exact browser runtime used in the original deployment
+        if: matrix.test_group != 'invariants'
+        run: |
+          python -m pip install playwright==1.66.0
+          python -m playwright install --with-deps chromium
+      - name: Unchanged full-bundle Visual Language and original 5-second gate
+        if: matrix.test_group == 'visual-offline'
+        run: |
+          python tests/farmdesign_visual_language_browser.py --output "$RUNNER_TEMP/visual.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'visual.json').read_text())
+          assert r['browser']=='160.0.8195.19' and r['prefix']=='/FarmSystemDesign/' and r['count']==54
+          assert [sum(s.startswith(w+'px') for s in r['checks']) for w in ('1280','390','360')]==[16,19,19]
+          assert sum('clean offline page response came from its exact Pages service worker' in s for s in r['checks'])==2
+          print('All 54 unchanged production Visual Language checks, including real full offline 390px/360px and old 5-second coordinates.')
+          PY
+      - name: New mobile toolbar and prior OSM / GPS checks, mocked providers only
+        if: matrix.test_group == 'map-controls'
+        run: |
+          python tests/map_osm_browser.py --built --group toolbar --output "$RUNNER_TEMP/toolbar.json"
+          python tests/map_osm_browser.py --built --output "$RUNNER_TEMP/osm.json"
+          python tests/map_geolocation_browser.py --built --output "$RUNNER_TEMP/gps.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])
+          a,b,c=(json.loads((p/f).read_text()) for f in ('toolbar.json','osm.json','gps.json'))
+          assert a['browser']==b['browser']==c['browser']=='160.0.8195.19'
+          assert a['count']==48 and len(a['groups']['toolbar'])==48 and b['count']==27 and c['total']==83
+          assert a['externalTiles']==b['externalTiles']=='fully mocked; zero actual OSM service requests'
+          assert c['publicSite'] is False and c['fixture']=='one deliberately synthetic position and stub errors'
+          print('48 new keyboard/touch and open-dialog hit-area checks, plus 27 OSM and 83 GPS real-browser checks.')
+          PY
+      - name: Full ordinary browser and shared map suite, with OSM intercepted
+        if: matrix.test_group == 'normal'
+        run: |
+          set -euo pipefail
+          python -m http.server 4173 --bind 127.0.0.1 > "$RUNNER_TEMP/site-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          python tests/browser.py --url http://127.0.0.1:4173 --output "$RUNNER_TEMP/site-browser"
+          python tests/shared_map_tools_browser.py --url http://127.0.0.1:4173/
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'site-browser'/'browser-report.json').read_text())
+          assert r['passed']==len(r['checks'])==1075 and not r['errors']
+          print('Full ordinary 1075 browser cases and shared map suite verified, no JavaScript errors.')
+          PY

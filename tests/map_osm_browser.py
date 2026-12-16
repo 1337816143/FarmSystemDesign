@@ -17,7 +17,7 @@ P=argparse.ArgumentParser()
 P.add_argument('--built',action='store_true')
 P.add_argument('--base',help='Optional canonical public Pages URL; external tiles are still mocked.')
 P.add_argument('--output',type=Path,required=True)
-P.add_argument('--group',choices=('all','desktop','mobile','atlas-startup'),default='all')
+P.add_argument('--group',choices=('all','desktop','mobile','atlas-startup','toolbar'),default='all')
 A=P.parse_args()
 BASE=A.base
 VERSION='0.4.36'
@@ -343,6 +343,131 @@ def startup(browser):
     c.close()
     return ['English direct control holds when delayed Atlas inventory finishes; close restores the normal default layer']
 
+# Probe the two mobile widths in Chinese, English and dual-language mode.
+# A visible consent/dialog is an intentional target; only the empty map points
+# outside its rectangle and outside individual controls must remain clickable.
+GAPS=r"""el=>{
+ const m=el.matches('.leaflet-container')?el:el.querySelector('.leaflet-container');
+ const h=m.querySelector('.shared-map-tools'), r=m.getBoundingClientRect(),g=h.getBoundingClientRect();
+ // Attribution and scale are separate painted, existing Leaflet controls
+ // that can share a row with an open mobile tray. They are not empty space.
+ const boxes=Array.from(m.querySelectorAll(
+   '.shared-map-tools button,.map-location-feedback,.map-tool-tray,.leaflet-control-scale-line,.leaflet-control-attribution'))
+  .map(e=>e.getBoundingClientRect()).filter(x=>x.width>0&&x.height>0);
+ const seen=[];
+ // Browser input rounds subpixel border edges to device pixels. Probe only
+ // empty points that are at least one CSS pixel away from painted controls.
+ const inBox=(x,y,b,n=1)=>x>=b.left-n&&x<=b.right+n&&y>=b.top-n&&y<=b.bottom+n;
+ for(let y=Math.ceil(Math.max(0,g.top,r.top))+2;y<Math.min(innerHeight,g.bottom,r.bottom)-1;y+=5){
+  for(let x=Math.ceil(Math.max(0,g.left,r.left))+2;x<Math.min(innerWidth,g.right,r.right)-1;x+=5){
+   if(boxes.some(b=>inBox(x,y,b)))continue;
+   const target=document.elementFromPoint(x,y);
+   if(!target||!m.contains(target))continue;
+   const own=target.closest('.leaflet-control'),button=target.closest('button');
+   const b=target.getBoundingClientRect(),shell=own?.getBoundingClientRect();
+   seen.push([x,y,!!own,{tag:target.tagName,classes:target.getAttribute('class')||'',
+     button:button?.dataset?.map||null,label:button?.getAttribute('aria-label')||null,
+     wrapper:own?.getAttribute('class')||null,part:target.closest('.map-location-feedback,.map-tool-tray,.map-viewport-actions')?.className||null,
+     rect:[b.left,b.top,b.right,b.bottom],wrapperRect:shell?[shell.left,shell.top,shell.right,shell.bottom]:null}]);
+  }
+ }
+ const cx=r.left+r.width/2,cy=r.top+r.height/2, center=document.elementFromPoint(cx,cy);
+ const centerButton=center?.closest('.map-viewport-actions button');
+ // A real touchscreen event can target an intentionally painted adjacent
+ // control (Chromium's finger/contact adjustment). Still check every gap
+ // above; tap a point >18px from the painted controls and viewport edges.
+ const nearest=seen.filter(([x,y,own,target])=>!own&&target.tag.toLowerCase()!=='path'&&
+   !boxes.some(b=>inBox(x,y,b,18))&&x>r.left+18&&x<r.right-18&&y>r.top+18&&y<r.bottom-18).sort((a,b)=>
+   Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy))[0];
+ return {center:[cx,cy],centerIsMap:!!center&&m.contains(center)&&!center.closest('.leaflet-control'),
+   centerNavigation:centerButton&&inBox(cx,cy,centerButton.getBoundingClientRect())?centerButton.dataset.map:null,
+   total:seen.length,bad:seen.filter(x=>x[2]).slice(0,4),point:nearest?.slice(0,2)||null};
+}"""
+
+def toolbar(browser):
+    passed=[]
+    for width in (360,390):
+        for lang,label in (('zh','OSM 底图'),('en','OSM map'),('both','OSM 底图 / OSM map')):
+            c,received,_,_=make_context(browser,lang,mobile=True)
+            errors=[]
+            try:
+                for part in MAPS:
+                    page=c.new_page()
+                    page.set_viewport_size({'width':width,'height':900})
+                    page.on('pageerror',lambda e:errors.append(str(e)))
+                    el,_=map_on(page,part)
+                    select_local(page,el,part)
+                    if part=='atlas':
+                        page.wait_for_function("()=>!document.querySelector('.hainan-atlas').matches('.atlas-loading,.atlas-error')")
+                    el.evaluate("e=>e.scrollIntoView({block:'center',inline:'center'})")
+                    before=el.evaluate(VIEW)
+                    osm=button(el,'osm')
+                    expect(osm).to_have_count(1);expect(osm).to_have_text(label)
+                    assert osm.evaluate("b=>!!b.closest('.map-quick-basemap') && !b.closest('.map-viewport-actions')")
+                    el.evaluate(r"""e=>{
+                      const m=(e.matches('.leaflet-container')?e:e.querySelector('.leaflet-container')).__osmMap;
+                      window.__toolbarMapClicks=0;window.__toolbarTouches=[];
+                      m.on('click',()=>window.__toolbarMapClicks++);
+                      const host=m.getContainer();
+                      for (const type of ['touchstart','click']) host.addEventListener(type,ev=>{
+                        const p=ev.changedTouches?.[0]||ev;
+                        window.__toolbarTouches.push([type,ev.target.tagName,ev.target.closest('.leaflet-control')?.className||null,p.clientX,p.clientY]);
+                      },true);
+                    }""")
+                    gap=el.evaluate(GAPS)
+                    # On the 390px-tall Case farm canvas (not a viewport width),
+                    # existing painted Fit/GPS buttons can cover the very center:
+                    # 4.35 and 4.36 have identical control and canvas rectangles.
+                    # The taller Atlas must still receive the exact legacy center tap.
+                    legacy_control=(part=='overview' and gap['centerNavigation'] in ('fit','locate'))
+                    assert (gap['centerIsMap'] or legacy_control) and gap['total']>0 and not gap['bad'] and gap['point'],(width,lang,part,gap)
+                    page.touchscreen.tap(*(gap['center'] if gap['centerIsMap'] else gap['point']))
+                    try:
+                        page.wait_for_function('()=>window.__toolbarMapClicks===1',timeout=2000)
+                    except Exception as error:
+                        raise AssertionError((width,lang,part,gap,page.evaluate('window.__toolbarTouches'))) from error
+                    if part=='atlas':
+                        expect(page.locator('#atlas-inspect')).to_contain_text({'zh':'坐标','en':'Coordinates','both':'坐标 / Coordinates'}[lang])
+                    tag=f'{width}px {lang} {part}'
+                    passed.append(tag+': uncovered canvas and empty toolbar space reach the map')
+                    mark=len(received)
+                    osm.focus();expect(osm).to_be_focused()
+                    page.keyboard.press('Enter');osm_state(el,'ready')
+                    request_contract(received[mark:])
+                    passed.append(tag+': one labeled and keyboard-operable direct OSM switch')
+                    button(el,'locate').tap()
+                    location=el.locator('[data-map-location-status]')
+                    expect(location).to_have_attribute('data-state','confirm')
+                    assert_view(el,before)
+                    button(el,'imagery').tap()
+                    expect(el.locator('.map-online-form')).to_be_visible()
+                    gap=el.evaluate(GAPS)
+                    assert gap['total']>0 and not gap['bad'] and gap['point'],(tag,gap)
+                    clicks=page.evaluate('window.__toolbarMapClicks')
+                    network=len(received)
+                    page.touchscreen.tap(*gap['point'])
+                    try:
+                        page.wait_for_function('(previous)=>window.__toolbarMapClicks===previous+1',arg=clicks,timeout=2000)
+                    except Exception as error:
+                        raise AssertionError((tag,gap,page.evaluate('window.__toolbarTouches'))) from error
+                    expect(location).to_have_attribute('data-state','confirm')
+                    assert len(received)==network,(tag,len(received),network)
+                    assert_view(el,before)
+                    passed.append(tag+': empty toolbar space still reaches map with GPS confirmation and form open')
+                    button(el,'close').tap()
+                    expect(el.locator('.map-online-form')).not_to_be_visible()
+                    button(el,'locate-cancel').tap()
+                    expect(location).to_have_attribute('data-state','cancelled')
+                    assert len(received)==network and page.evaluate('window.__osmGPS')==1
+                    osm.tap();osm_state(el,'idle')
+                    assert_view(el,before)
+                    passed.append(tag+': touch can close the form, decline GPS and leave OSM')
+                    page.close()
+                assert not errors,(width,lang,errors)
+            finally:
+                c.close()
+    return passed
+
 def main():
     global BASE
     srv=None
@@ -355,7 +480,8 @@ def main():
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH') or None)
-            suites={'desktop':desktop,'mobile':mobile,'atlas-startup':startup}
+            suites=({'toolbar':toolbar} if A.group=='toolbar' else
+              {'desktop':desktop,'mobile':mobile,'atlas-startup':startup})
             groups={k:f(browser) for k,f in suites.items() if A.group in ('all',k)}
             result={'version':VERSION,'browser':browser.version,'group':A.group,'routePrefix':PREFIX,
              'externalTiles':'fully mocked; zero actual OSM service requests','groups':groups,'count':sum(map(len,groups.values()))}

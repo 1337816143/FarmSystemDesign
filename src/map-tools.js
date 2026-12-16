@@ -126,18 +126,20 @@ export function mountMapTools(L,map,{language='zh',fit,onResetView=()=>{},compar
  const symbols={box:'⊡',draw:'⬠',measure:'↔',imagery:'▧',wheel:'⇅'};
  for(const k of ['box','draw','measure','imagery','wheel'])make(k,task,symbols[k]);
  const navigation=document.createElement('div');navigation.className='map-viewport-actions';
- for(const [key,glyph] of [['fit',fitGlyph],['locate',gpsGlyph],['osm',osmGlyph]]){
-  const b=make(key,navigation,glyph),caption=document.createElement('span');
-  caption.textContent=name(key);b.append(caption);
+ const quickBasemap=document.createElement('div');quickBasemap.className='map-quick-basemap';
+ function labelledButton(key,parent,glyph){
+  const b=make(key,parent,glyph),caption=document.createElement('span');
+  caption.textContent=name(key);b.append(caption);return b;
  }
- const osmButton=buttons.get('osm');
+ for(const [key,glyph] of [['fit',fitGlyph],['locate',gpsGlyph]])labelledButton(key,navigation,glyph);
+ const osmButton=labelledButton('osm',quickBasemap,osmGlyph);
  osmButton.setAttribute('aria-pressed','false');osmButton.dataset.state='idle';
  const feedback=document.createElement('div');feedback.className='map-location-feedback';feedback.hidden=true;
  const locationText=document.createElement('output');locationText.dataset.mapLocationStatus='';locationText.setAttribute('aria-live','polite');
  const consent=document.createElement('div');consent.className='map-tool-buttons';consent.hidden=true;
  make('locate-confirm',consent);make('locate-cancel',consent);
  feedback.append(locationText,consent);
- host.append(top,task,navigation,feedback);
+ host.append(quickBasemap,top,task,navigation,feedback);
  const panel=L.control({position:'bottomright'});
  const tray=document.createElement('div');tray.className='map-tool-tray';tray.dataset.i18nSkip='';
  panel.onAdd=()=>tray;panel.addTo(map);L.DomEvent.disableClickPropagation(tray);L.DomEvent.disableScrollPropagation(tray);

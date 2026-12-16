@@ -1018,15 +1018,19 @@ body.fdx-app .map-layer-bar label { max-width: 100%; min-width: 0; flex-wrap: wr
 body.fdx-app .map-layer-bar select { max-width: 100%; min-width: 0; }
 
 /* Shared toolbar; business data and map-specific layers stay independent. */
-.shared-map-tools{display:grid;grid-template-columns:max-content max-content;justify-content:end;gap:5px;align-items:start;background:none}
-.map-viewport-actions,.map-location-feedback{grid-column:1/-1;justify-self:end;background:#f9fcff;border:1px solid #cfdbe4;border-radius:9px;padding:3px;box-shadow:0 2px 9px #182b3840;color:#163942}
-.map-viewport-actions{display:flex;flex-wrap:wrap;justify-content:end;gap:3px;max-width:calc(100vw - 44px)}
-.map-viewport-actions button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:35px;padding:3px 7px;border:1px solid transparent;border-radius:6px;background:#fff;color:#163942;font:600 11px/1.2 ui-sans-serif,system-ui}
-.map-viewport-actions button:hover,.map-viewport-actions button:focus-visible{background:#d9f2ec;border-color:#7bcbb7}
+.shared-map-tools{display:grid;grid-template-columns:repeat(3,max-content);justify-content:end;gap:5px;align-items:start;background:none}
+/* Empty space between controls is still map surface, not a click target. */
+.leaflet-container .shared-map-tools{pointer-events:none}
+.shared-map-tools button,.shared-map-tools .map-location-feedback{pointer-events:auto}
+.map-quick-basemap,.map-viewport-actions,.map-location-feedback{grid-column:1/-1;justify-self:end;background:#f9fcff;border:1px solid #cfdbe4;border-radius:9px;padding:3px;box-shadow:0 2px 9px #182b3840;color:#163942}
+.map-quick-basemap{grid-column:auto}
+.map-viewport-actions{display:flex;justify-content:end;gap:3px;max-width:calc(100vw - 44px)}
+.map-viewport-actions button,.map-quick-basemap button{display:flex;min-width:0;align-items:center;justify-content:center;gap:5px;min-height:35px;padding:3px 7px;border:1px solid transparent;border-radius:6px;background:#fff;color:#163942;font:600 11px/1.2 ui-sans-serif,system-ui}
+.map-viewport-actions button:hover,.map-viewport-actions button:focus-visible,.map-quick-basemap button:hover,.map-quick-basemap button:focus-visible{background:#d9f2ec;border-color:#7bcbb7}
 .map-viewport-actions button[data-map="locate"]{color:#0b5c99}
-.map-viewport-actions button[data-map="osm"][aria-pressed="true"]{background:#d9f2ec;border-color:#7bcbb7;color:#124839}
-.map-viewport-actions button[data-map="osm"][data-state="loading"]{border-color:#9bb9d9}
-.map-viewport-actions svg{flex-shrink:0;width:16px;height:16px}
+.map-quick-basemap button[data-map="osm"][aria-pressed="true"]{background:#d9f2ec;border-color:#7bcbb7;color:#124839}
+.map-quick-basemap button[data-map="osm"][data-state="loading"]{border-color:#9bb9d9}
+.map-viewport-actions svg,.map-quick-basemap svg{flex-shrink:0;width:16px;height:16px}
 .map-location-feedback{width:min(257px,calc(100vw - 44px));box-sizing:border-box;padding:7px 9px;color:#163942;font:12px/1.4 ui-sans-serif,system-ui;overflow-wrap:anywhere;max-height:148px;overflow-y:auto}
 .map-location-feedback[hidden],.map-location-feedback .map-tool-buttons[hidden]{display:none!important}
 .map-location-feedback .map-tool-buttons{margin-top:5px}
