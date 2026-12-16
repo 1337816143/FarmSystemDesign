@@ -3,7 +3,8 @@ import {digest} from './document.js';
 import {activeIndicators,inspectDecisionSpace,projectDecisionInputs,requireDecision as check} from './native-decision-contract.js';
 import {auditOriginalPair} from './native-reference-replay.js';
 import {reviewNativeLand} from './native-land-review.js';
-import {REGULAR_LABOUR_POINTER,reviewAnnualRegularLabour} from './annual-regular-constraint.js';
+import {CASUAL_LABOUR_POINTER,HOUSEHOLD_LEISURE_POINTER,isAnnualLabourBound,reviewNativeAnnualLabour,
+  readArchivedLabourComponent} from './annual-regular-constraint.js';
 import {PROFIT_POINTER,reviewAnnualOperatingProfit} from './annual-profit-constraint.js';
 
 const boundaries={
@@ -150,7 +151,7 @@ function pending(row){
   if(!row.constraint)return 'objective-only';
   for(const branch of branches)if(matches(row,branch))return branch+'-not-confirmed';
   if(row.key===PROFIT_POINTER)return 'annual-profit-not-confirmed';
-  if(row.key===REGULAR_LABOUR_POINTER)return 'annual-labour-not-confirmed';
+  if(isAnnualLabourBound(row))return 'annual-labour-not-confirmed';
   if(row.entity==='sFeed'&&feedNames.includes(row.name)&&feedKeys.includes(row.variable))
     return ['EDM','STR'].includes(row.variable)?'intake-not-confirmed':'energy-not-confirmed';
   return 'unsupported-output';
@@ -206,16 +207,23 @@ export async function reviewSavedDecisions(document,request,evidence={}){
     const {entity,object,variable}=r.source;
     record(id,[entity,object,variable].join(':'),r.min,r.max,r.value,r.unit==='ratio'?'fraction':r.unit,'land',r.status);
   }
-  for(const [key,group,run,review] of [
-    [REGULAR_LABOUR_POINTER,'labour',supplied.herdRun,reviewAnnualRegularLabour],
-    [PROFIT_POINTER,'profit',supplied.profitRun,reviewAnnualOperatingProfit]
-  ]){
-    if(run===undefined)continue;
-    check(run?.sourceInputDigest===manifest.editedInputDigest,'stale-annual-result');
-    const checkRun=await review(d,run),role=checkRun.outputIndicator;
-    check(role.key===key&&checkRun.sourceInputDigest===manifest.editedInputDigest,'unmatched-output');
-    record(role.id,key,role.minimum,role.maximum,checkRun.value,checkRun.unit,group,checkRun.status);
-    sources.push({group,runDigest:checkRun.sourceRunDigest});
+  if(supplied.herdRun!==undefined){
+    check(supplied.herdRun?.sourceInputDigest===manifest.editedInputDigest,'stale-annual-result');
+    const labor=await reviewNativeAnnualLabour(d,supplied.herdRun);
+    const limits=labor.outcomes.filter(x=>isAnnualLabourBound(x.outputIndicator));
+    check(labor.sourceInputDigest===manifest.editedInputDigest&&limits.length>0,'no-active-annual-labour-limit');
+    for(const x of limits){
+      const v=x.outputIndicator;
+      record(v.id,v.key,v.minimum,v.maximum,x.value,x.unit,'labour',x.limitStatus);
+    }
+    sources.push({group:'labour',runDigest:labor.sourceRunDigest});
+  }
+  if(supplied.profitRun!==undefined){
+    check(supplied.profitRun?.sourceInputDigest===manifest.editedInputDigest,'stale-annual-result');
+    const a=await reviewAnnualOperatingProfit(d,supplied.profitRun),v=a.outputIndicator;
+    check(v.key===PROFIT_POINTER&&a.sourceInputDigest===manifest.editedInputDigest,'unmatched-output');
+    record(v.id,v.key,v.minimum,v.maximum,a.value,a.unit,'profit',a.status);
+    sources.push({group:'profit',runDigest:a.sourceRunDigest});
   }
   if(supplied.feed!==undefined){
     const feed=supplied.feed;
@@ -286,6 +294,11 @@ export async function compareSavedDecisions(inputBytes,outputBytes,evidence={}){
         status(perHa,ref.minimum,ref.maximum)===status(ref.referenceValue,ref.minimum,ref.maximum),
         'reference-'+row.group+'-basis');
       result.unitBasis=farm?'confirmed-annual-and-per-ha-balances':'confirmed-annual-and-per-ha-soil-residuals';
+    }else if(row.group==='labour'&&[CASUAL_LABOUR_POINTER,HOUSEHOLD_LEISURE_POINTER].includes(row.key)){
+      const source=readArchivedLabourComponent(archive,row.key);
+      check(row.unit===source.unit&&Object.is(ref.referenceValue,source.value)&&
+        (ref.unit===source.unit||row.key===CASUAL_LABOUR_POINTER&&ref.unit===null),'reference-annual-labour-basis');
+      result.unitBasis=result.unitKnown?'reported':'confirmed-annual-labour-ledger-and-manual';
     }else{
       if(!result.unitKnown)return result;
       check(row.unit===ref.unit,'reference-unit-mismatch');

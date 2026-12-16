@@ -1,6 +1,6 @@
 {
-  "version": "0.4.33",
-  "name": "FarmDESIGN bilingual controls and dashboard digits",
+  "version": "0.4.34",
+  "name": "FarmDESIGN annual labour limits and household leisure",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Use regular sans-serif, lining, tabular digits for the four dashboard values without changing precision or units.",
-    "Keep Chinese, English or both selected across the FarmDESIGN workbench, annual feed and nutrient pages; show both labels for the checked Hainan atlas controls and coverage register.",
-    "Keep household food, carbon and all other model calculations unchanged."
+    "Check saved annual casual-labour limits and household leisure limits using the confirmed annual labour ledger.",
+    "Calculate household leisure as a saved maximization goal where enabled, preserving signed results, units, roles and bounds.",
+    "Do not change the annual labour formulas, search, native validation counts or optimization algorithm."
   ],
-  "engineDigest": "b445569ca5b950ffdc0961c7a858b0bdeade0054c335de5dedd5a3db98686fc1",
+  "engineDigest": "146359ce9ec1ccd755a653e424c005d7397606aea68e149fc098b8f87efad34d",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
