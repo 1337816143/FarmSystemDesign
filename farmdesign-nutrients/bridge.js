@@ -7,6 +7,7 @@ import {digestionProfile,evaluateAnimalProductFlows,ANIMAL_FLOW_NAMES,ANIMAL_FLO
  ANIMAL_FLOW_UNITS,ANIMAL_FLOW_SCOPE} from './engines/animal-product-flows.js';
 import {evaluatePesticideLedger} from '../src/farmdesign/native-pesticide-ledger.js';
 import {evaluateCropProductFlows} from './engines/crop-product-flows.js';
+import {evaluateBeddingUse,BEDDING_USE_SCHEMA,BEDDING_USE_SCOPE,BEDDING_USE_UNITS} from './engines/bedding-use.js';
 import {evaluateBeddingToManure, BEDDING_DECLARATION} from './engines/bedding-to-manure.js';
 import {evaluateFertilizerImports} from './engines/fertilizer-imports.js';
 import {evaluateSoilOMComponents,evaluateNitrogenEmissions} from './engines/soil-components.js';
@@ -20,7 +21,7 @@ const annual=['全场每年','Whole farm per year'],intensity=['每公顷每年'
 export const componentLabels={
   imports:['肥料购入及养分输入','Fertilizer purchases and nutrient inputs'],
   soil:['土壤与氮分项','Soil and nitrogen components'],
-  bedding:['作物垫料与饲喂前损耗','Crop bedding and pre-intake feed loss'],
+  bedding:['垫料供需与饲喂前损耗','Bedding requirements and pre-intake feed loss'],
   products:['作物产品流向','Crop product flows'],
   pesticides:['全场农药购入台账','Whole-farm pesticide ledger'],
   directNpk:['氮、磷、钾分项','Nitrogen, phosphorus and potassium components'],
@@ -61,6 +62,15 @@ const soilNames={
   DepositionCO2eq:['氮沉降途径历史 CO₂ 当量','Historical CO₂e from deposition']
 };
 const reasons={
+ 'bedding-rate':['请核对各畜群的每头每日垫料配给量，零配给填 0。','Check the daily bedding allowance for each animal group. Enter zero for none.'],
+ 'bedding-count':['请核对畜群头数、体重和后备畜数量。','Check head counts, live weights and replacement animals.'],
+ 'bedding-off-farm':['仅限全年在场的畜群。','Only on-farm herds are supported.'],
+ 'bedding-allocation':['完全自给产品有垫料权重，但缺少对应产量。','A bedding weight has no corresponding harvest.'],
+ 'bedding-herd':['请核对整场台账、畜群及后备畜记录。','Check the full farm, herd and replacement records.'],
+ 'bedding-no-demand':['全年需求为零，不计算百分比。','Annual demand is zero; no percentage is defined.'],
+ 'ratio-crop-deficit':['扣除外购后的作物输出为负。','Crop output net of purchases is negative.'],
+ 'ratio-zero-input':['输入量为零，不计算百分比。','No percentage for zero input.'],
+ 'ratio-herd':['畜产品用途或饲养收支未核定。','Animal product uses or the feed balance are unresolved.'],
  'loss-zero-dm':['购肥量为正，干物率填零。','A positive fertilizer purchase has zero dry matter.'],
  'loss-field-fertilizer':['暂不核算已指定逐田块施肥的记录。','Field-specific fertilizer allocations are outside scope.'],
  'loss-purchase':['购肥量、干物率或养分含量未核定。','Purchases, dry matter or nutrient concentrations unresolved.'],
@@ -376,6 +386,26 @@ function beforeApplication(r,t){
  if(!Number.isFinite(organic)||organic<0||organic>Number.MAX_SAFE_INTEGER||(organic!==0&&organic<2**-1022))return null;
  return {digestateOrganicN:organic};
 }
+const transferLabels={
+ AnimalEfficiency:[['畜群','Livestock'],['返饲、自用和可外供的畜产品','Animal products fed back, used at home or available for export'],
+  ['饲喂损耗扣除后的作物和畜产品','Crop and animal feed after losses']],
+ ManureEfficiency:[['粪肥','Manure'],['归入土壤的肥料净项','Net fertilizer credited to soil'],
+  ['排泄物、垫料、饲料损耗、消化液及购肥','Excreta, bedding, feed loss, digestate and purchased fertilizer']],
+ SoilCropEfficiency:[['土壤与作物','Soil and crops'],['作物产品转出量减外购量','Crop products transferred out less imports'],
+  ['肥料净项与沉降','Net fertilizer and deposition']]
+};
+function efficiencyCells(rows,e){
+ if(!Array.isArray(rows)||rows.length!==3)throw fault('scope');
+ return Object.entries(transferLabels).map(([key,[label,output,source]])=>{
+  const term=rows.find(v=>v.key===key),unit='kg '+e+'/year';
+  if(!term||term.element!==e||term.unit!=='%'||term.massUnit!==unit||
+    (term.status==='finite'?!Number.isFinite(term.value)||!Number.isFinite(term.output)||!(term.input>0):
+      term.status!=='unavailable'||term.value!==null||!term.reason))throw fault('scope');
+  const input=key==='SoilCropEfficiency'&&e==='N'?['肥料净项、沉降及固氮','Net fertilizer, deposition and fixation']:source;
+  return {key,label,ratio:cell(label,term.value,'%',term.reason),
+   output:cell(output,term.output,unit,term.reason),input:cell(input,term.input,unit,term.reason)};
+ });
+}
 function lossReport(d,areaHa,claims){
  if(areaHa===null)throw fault('area');
  const {ANM,MAN}=d.tables,profile=digestionProfile(d.tables),ledger=beddingLedger(d);
@@ -419,7 +449,7 @@ function lossReport(d,areaHa,claims){
  });
  const digestate=beforeApplication(r,d.tables);
  const groups=gateNutrients.map(e=>{
-  const {inputs,outputs,manure,terms}=r.trace.find(t=>t.element===e);
+  const {inputs,outputs,manure,terms,efficiencies}=r.trace.find(t=>t.element===e);
   const sections=[['inputs',['土壤输入','Soil inputs'],inputs],['outputs',['土壤扣除项','Deductions'],outputs],
    ['manure',['粪肥净项的来源','Sources before volatilization'],manure]];
   if(e==='N')sections.push(['terms',['挥发净项的构成','Components of net volatilization'],terms],
@@ -429,7 +459,7 @@ function lossReport(d,areaHa,claims){
   const traces=sections.map(([key,label,values])=>({key,label,items:Object.entries(values).map(([k,v])=>
     cell(digestate&&k==='CropProductsToFermentation'?digestateLabel[e]:lossTraceLabels[k],
      v,'kg '+e+'/year',map.get('SoilLosses.'+e).reason))}));
-  return {element:e,name:beddingNames[e],traces,bounds:r.bounds.find(b=>b.key==='sNPK:NutrientFlow.SoilLosses:'+e)||null};
+  return {element:e,name:beddingNames[e],traces,efficiencies:efficiencyCells(efficiencies,e),bounds:r.bounds.find(b=>b.key==='sNPK:NutrientFlow.SoilLosses:'+e)||null};
  });
  return {method:['土壤收支残差与分项','Soil budget residuals and components'],rows,groups,notes:[
   ['残差为沉降、非共生固氮、作物直接还土和粪肥净项之和，减去作物净吸收和侵蚀。负值表示账面缺口，不代表实测淋失。','Residual = deposition + non-symbiotic N fixation + direct crop returns + net manure − net crop uptake − erosion. A negative residual is a budget deficit, not measured leaching.'],
@@ -468,6 +498,9 @@ export function specification(section,d){
    checkbox('bedding-units','核对面积为公顷、鲜产量为千克/公顷/年、普通用途分配为千克干物质/年、完全自给用途按相对权重，干物率按鲜重百分数；灰分及元素 N/P/K 按干重百分数；饲喂前损耗是投入饲料干物质的百分数。','Confirm hectares, kg fresh yield/ha/year, ordinary allocations in kg DM/year, full self-supply allocations as relative weights, DM as a percentage of fresh mass, ash and elemental N/P/K as percentages of dry mass, and feed loss as a percentage of offered feed dry matter.',true),
    ...non.map(id=>checkbox('bedding-crop-'+id,'确认作物 #'+id+' 占地但无产品。','Confirm crop #'+id+' occupies land but has no product.',true)),
    ...free.map(id=>checkbox('bedding-product-'+id,'确认产品 #'+id+' 完全自给，但未分配到任何用途。','Confirm full self-supply product #'+id+' has no assigned use.',true)),
+   ...(section==='bedding'?[checkbox('bedding-use',
+    '同时核算垫料需求（可选）：已核对全年畜群和后备畜头数。每头每日配给量以千克计，与作物垫料供给采用同一干基。',
+    'Optional herd balance: I checked annual herd and replacement counts. Daily kg per head use the same dry basis as crop bedding.')]:[]),
    areaField(true)
   ]};
  }
@@ -540,22 +573,50 @@ function soil(d,claims,a){
    ['有机质输入和损失分列，不推断净收支、实际淋失或田块施用。',
     'Organic matter input and loss are separate. No net balance, measured leaching or application is inferred.']]};
 }
-function bedding(d,a){
+function bedding(d,a,claims){
  if(a===null)throw fault('area');
- let r;
- try{r=evaluateBeddingToManure(d,beddingLedger(d));}
+ const ledger=beddingLedger(d);
+ const requirement=yes(claims,'bedding-use');
+ let r,use,blocked;
+ if(requirement){
+  try{
+   const check={schema:BEDDING_USE_SCHEMA,coverage:BEDDING_USE_SCOPE,farmId:d.farmId,units:BEDDING_USE_UNITS,
+    herdReviewed:true,tableCounts:Object.fromEntries(Object.entries(d.tables).map(([t,rows])=>[t,rows.length]))};
+   const result=evaluateBeddingUse(d,ledger,check);
+   use=result.modules.BeddingUse;r=result.cropLedger;
+  }catch(e){
+   blocked=Object.hasOwn(reasons,e.code)&&e.code.startsWith('bedding-')?e.code:'bedding-herd';
+  }
+ }
+ // A missing daily rate cannot delete already verified crop allocations.
+ try{r??=evaluateBeddingToManure(d,ledger);}
  catch{throw fault('bedding-input');}
  if(Math.abs(r.areaHa-a)>1e-8+Math.abs(a)*1e-12)throw fault('bedding-area');
  const name='BeddingToManure',keys=Object.keys(beddingNames);
  const map=metricMap(r,'crop-bedding-plus-pre-intake-crop-feed-loss-only',name,keys);
  const whole=v=>cell(annual,v,'kg DM/year');
  const rows=[
-  {id:'bedding-dm',label:['作物垫料干物质','Crop bedding dry matter'],cells:[whole(r.trace.cropBeddingDM)]},
+  {id:'bedding-dm',label:requirement?['作物垫料供给','Crop bedding supply']:['作物垫料干物质','Crop bedding dry matter'],
+   cells:[whole(r.trace.cropBeddingDM)]},
+  ...(requirement?[
+   {id:'bedding-demand',label:['畜群垫料需求','Herd bedding requirement'],cells:[cell(annual,use?.Demand,'kg/year',blocked)]},
+   {id:'bedding-deviation',label:['供给相对需求的偏差','Supply relative to requirement'],
+    cells:[cell(['全年','Annual'],use?.Balance,'%',blocked||'bedding-no-demand')]}
+  ]:[]),
   {id:'feed-loss-dm',label:['饲喂前损失的作物饲料干物质','Crop feed dry matter lost before intake'],cells:[whole(r.trace.cropFeedLossDM)]},
-  ...keys.map(k=>({id:'bedding-total-'+k,label:beddingNames[k],cells:metricCells(map,name,k)}))
+  ...keys.map(k=>({id:'bedding-total-'+k,label:requirement?
+   ['垫料与损耗合计：'+beddingNames[k][0],'Bedding plus loss: '+beddingNames[k][1]]:beddingNames[k],
+   cells:metricCells(map,name,k)}))
  ];
- return {method:['垫料及饲喂前损耗合计','Combined crop bedding and pre-intake feed loss'],
-  rows,notes:[['本项不计牲畜排泄、储存损失或实际还田，不计入全场有机质收支或优化。','Excretion, storage losses and field application are excluded. Not used for whole-farm OM balances or optimization.']]};
+ const method=requirement?['垫料供需及饲喂前损耗','Bedding balance and pre-intake feed loss']:
+  ['垫料及饲喂前损耗合计','Combined crop bedding and pre-intake feed loss'];
+ return {method,rows,notes:[
+  ...(requirement?[
+   ['各畜群按头数 × 每头每日配给量 × 365 天计算年需求。偏差以需求为分母，负值表示短缺，正值表示有余。',
+    'Annual requirement sums head count × daily allowance per head × 365. Deviation is measured against demand: negative means a shortage, positive a surplus.'],
+   ['作物垫料供给不含饲喂损耗。只有进入粪肥的物料合计才包括损耗。','Crop bedding supply excludes lost feed. The material entering manure includes both.']
+  ]:[]),
+  ['本项不计牲畜排泄、储存损失或实际还田，不计入全场有机质收支或优化。','Excretion, storage losses and field application are excluded. Not used for whole-farm OM balances or optimization.']]};
 }
 const flowNames={
  ImportCrops:['按台账推算的作物产品调入','Crop product input inferred from the ledger'],
@@ -643,5 +704,5 @@ export function calculateComponent(section,d,claims={}){
  if(section==='farmGate')return gateReport(d,a,claims);
  if(section==='animalFlows')return animalFlows(d,a,claims);
  if(section==='directNpk')return directNpk(d,a);
- return section==='pesticides'?pesticides(d,claims,a):section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a):section==='products'?products(d,a):soil(d,claims,a);
+ return section==='pesticides'?pesticides(d,claims,a):section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a,claims):section==='products'?products(d,a):soil(d,claims,a);
 }

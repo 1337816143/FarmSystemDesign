@@ -461,3 +461,10 @@ export function prepareAnnualManureHerd(document,intakeDeclaration){
   const profile=describePeriodEnergyProfile(t,heads,claim);
   return {farmId:d.farmId,t,heads,feedProfile:profile.key};
 }
+
+/** Shared replacement logic for the bedding account; no feed profile is assumed. */
+export function prepareAnnualBeddingHerd(document,tableCounts){
+  const d=structuredClone(document);
+  shape(d,{schema:ANNUAL_DECLARATION,coverage:'complete-annual-document',tableCounts});
+  return resolveHerd(d.tables,true).heads;
+}

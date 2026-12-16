@@ -1,3 +1,17 @@
+## v0.4.24 · 2026-12-16
+
+### 垫料供需与氮磷钾利用率
+
+- 畜群年垫料需求按头数和每日配给量计算。作物分配的垫料与需求比较，饲喂前损耗只计入粪肥物料，不计入垫料供给。年需求为零时，保留供需量，不计算差额百分比。
+- 畜群、粪肥、土壤与作物三个环节分别列出氮、磷、钾的年输出与年输入。土壤与作物环节扣除外购作物产品。各环节的比例不相加，也不替代整场养分利用率。
+- 六个 4.21.7.0 案例中，复核原有六项垫料供给，核对六项年需求和三项短缺比例。三个环节分别核对 18、15、15 项养分利用率；一例同时存在正购肥量、零干物率和逐田块分配记录，粪肥和土壤与作物环节的六项比例留空。
+
+### Annual bedding and nutrient use
+
+- Annual bedding needs use herd size and daily bedding rates. Compare crop bedding with annual needs; feed lost before intake stays separate. No percentage is shown for zero demand.
+- Annual N, P and K outputs and inputs are shown separately for livestock, manure, and the soil–crop system. Crop output is net of purchases. Whole-farm efficiency is unchanged.
+- Six FarmDESIGN 4.21.7.0 cases: six existing bedding supplies rechecked, six requirements and three deficit percentages compared. The three stages contributed 18, 15 and 15 comparable ratios. One case with fertilizer purchases, zero fertilizer dry matter and field allocations has six unresolved ratios.
+
 ## v0.4.23 · 2026-12-16
 
 ### 经营利润与作物发酵能量

@@ -1,8 +1,13 @@
-# FarmSystem Design · v0.4.23 研究预览
+# FarmSystem Design · v0.4.24 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.24：打开 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 养分与土壤。
+
+- [垫料供需与饲喂前损耗](docs/FARMDESIGN_BEDDING_USE.md)：核对各畜群的头数和每头每日垫料量，查看作物垫料年供给、畜群年需求和供需差额占需求的比例。负值表示短缺。
+- [土壤氮磷钾收支残差](docs/FARMDESIGN_SOIL_LOSSES.md)：展开「各环节养分利用率」，查看畜群、粪肥、土壤与作物三个环节的年输入量、年输出量和百分比。
 
 v0.4.23：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) 的「项目决策与约束」核对自给产品去向和作物发酵投料。未分配用途的产品按产值核算，不推定为现金销售。发酵投料明确为零时单独确认，空白项不当零处理。六个课程案例的 26 个目标中，24 个目标值与原版同号且在容差内，10 个同时设有限值。这里只核算单个方案。
 

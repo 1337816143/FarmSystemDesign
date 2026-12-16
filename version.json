@@ -1,6 +1,6 @@
 {
-  "version": "0.4.23",
-  "name": "FarmDESIGN profit, crop methane and digestate nitrogen",
+  "version": "0.4.24",
+  "name": "FarmDESIGN annual bedding balance and nutrient use efficiencies",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Operating profit without enabled limits: confirm unassigned crop uses. Product value enters the crop margin without inferring cash sales. Only inactive egg rows in this extension are supported.",
-    "An explicit annual zero crop allocation to the digester can be verified separately. Changing the allocation requires a new confirmation.",
-    "Soil budget components show crop digestate N, P and K before field application, including signed mineral N and organic N. No extra return is added to the soil balance."
+    "Compare annual crop bedding supply with herd requirements. The balance is a percentage of requirements only when demand is positive. Feed losses entering manure are separate.",
+    "Inspect annual nutrient inputs, outputs and efficiencies for livestock, manure, and the soil–crop system. Nitrogen, phosphorus and potassium each have their own mass balance.",
+    "Whole-farm efficiency remains separate. A zero denominator or an unsupported material flow leaves the affected percentage blank."
   ],
-  "engineDigest": "595cc4b6ac503c9b2a6484b8a071c03b3c93706be47b206032a7356227fecc90",
+  "engineDigest": "f68954cd226d93d571e167d74d2dafccdb8aa9ae3d6de6af9eaf9ec23e1f08d4",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

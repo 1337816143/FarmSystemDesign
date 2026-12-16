@@ -52,7 +52,7 @@ if(!live&&!local){
   mode==='directNpk'?t('分别核算沉降、固氮、侵蚀、作物吸收与直接还土。','Separate deposition, fixation, erosion, crop uptake and direct returns to soil.'):
   mode==='pesticides'?t('按已声明的单位列出购入量和有效成分；不计算施药剂量。','Reports product and active-ingredient purchases using declared units; does not calculate field doses.'):
   mode==='products'?t('调入、调出、饲喂和家庭分配分开。','Shows input, output, feeding and household allocations separately.'):
-  mode==='bedding'?t('单列垫料和饲喂前损耗，不作还田量。','Crop bedding and feed loss are separate from field application.'):
+  mode==='bedding'?t('作物分配的垫料与畜群全年需求比较；饲喂损耗另列。','Compare crop bedding supply with annual herd requirements. Feed losses are shown separately.'):
   mode==='imports'?t('购入不是逐田块施用。','Purchases are not field application.'):
   t('只列独立路径，不合计排放。','Individual paths only, without a combined emissions value.');
  function form(kind){
@@ -74,6 +74,7 @@ if(!live&&!local){
     '<form class="np-form" method="dialog" data-component="'+kind+'"><fieldset><legend>'+t('核对输入口径','Confirm the input basis')+
     '</legend>'+spec.fields.map(control).join('')+'</fieldset><button type="submit" class="np-action">'+
     t('核算这一部分','Calculate this section')+'</button></form>')+
+   (kind==='bedding'?'<a class="np-method-link" href="../docs/FARMDESIGN_BEDDING_USE.md">'+t('垫料供需公式与单位','Bedding calculation and units')+'</a>':'')+
    (kind==='soilLosses'?'<a class="np-method-link" href="../docs/FARMDESIGN_SOIL_LOSSES.md">'+t('土壤收支公式、边界与核对结果','Soil formulas, scope and checks')+'</a>':'')+
    (kind==='farmGate'?'<a class="np-method-link" href="../docs/FARMDESIGN_FARM_GATE_NPK.md">'+t('收支边界、公式与适用条件','Accounting boundary, formulas and scope')+'</a>':'')+
    (kind==='animalFlows'?'<a class="np-method-link" href="../docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md">'+t('查看畜产品分配与养分换算','Animal product allocations and nutrient conversion')+'</a>':'')+
@@ -112,7 +113,20 @@ if(!live&&!local){
    '<span class="np-missing">'+tx(c.reason)+'</span>';
   const flag={below:['低于下限','Below minimum'],above:['超过上限','Above maximum'],within:['区间内','Within range'],
    unavailable:['未核定','Unavailable']};
-  const groups=r.groups.map(({element:e,name,traces,ratio,bounds:b})=>{
+  function componentView(list){
+   const display=(side,c)=>'<div><span>'+tx(side)+(lang==='en'?': ':'：')+tx(c.label)+'</span><span class="np-eff-mass">'+number(c.value)+' '+esc(c.unit)+'</span></div>';
+   return '<details class="np-eff"><summary>'+t('各环节养分利用率','Nutrient use efficiency')+'</summary>'+
+    '<p>'+t('年输出 ÷ 年输入 × 100%','Annual output / annual input × 100%')+'</p>'+
+    list.map(({key,label,ratio,input,output})=>{
+     const available=ratio.state==='finite';
+     const result=available?'<output>'+number(ratio.value)+'%</output>':'';
+     const amounts=input.state==='finite'&&output.state==='finite'?
+      display(['输出','Output'],output)+display(['输入','Input'],input):'';
+     return '<section data-efficiency="'+esc(key)+'" data-result="'+ratio.state+'"><h5>'+tx(label)+result+'</h5>'+
+      amounts+(available?'':'<p>'+tx(ratio.reason)+'</p>')+'</section>';
+    }).join('')+'</details>';
+  }
+  const groups=r.groups.map(({element:e,name,traces,ratio,bounds:b,efficiencies})=>{
    const rows=r.rows.filter(x=>x.group===e);
    const item=(x,i)=>'<tr data-row="'+esc(x.id)+'"'+(i===0?' class="np-gate-total"':'')+'><th scope="row">'+tx(x.label)+'</th>'+
     x.cells.map(c=>'<td data-state="'+c.state+'">'+metric(c)+'</td>').join('')+'</tr>';
@@ -125,7 +139,7 @@ if(!live&&!local){
     '<table><thead><tr><th scope="col">'+t('项目','Item')+'</th>'+rows[0].cells.map(c=>'<th scope="col">'+tx(c.label)+'</th>').join('')+
     '</tr></thead><tbody>'+(soil?rows:[rows[3],rows[1],rows[2],rows[0]]).map(item).join('')+'</tbody></table>'+
     (soil?'':'<div class="np-gate-ratio" data-row="gate-efficiency-'+esc(e)+'">'+tx(ratio.label)+'<span data-state="'+ratio.state+'">'+metric(ratio)+'</span></div>')+
-    bound+sources+'</section>';
+    bound+(soil?componentView(efficiencies):'')+sources+'</section>';
   });
   return '<h3 tabindex="-1" id="nutrient-result-'+kind+'">'+tx(r.method)+'</h3><div class="np-gate-cards">'+groups.join('')+
    '</div><ul class="np-callout">'+r.notes.map(n=>'<li>'+tx(n)+'</li>').join('')+'</ul>';

@@ -8,6 +8,7 @@ import {evaluateManureDryMatter,MANURE_DM_SCHEMA,MANURE_DM_SCOPE,MANURE_DM_UNIT}
 import {SITE_SCHEMA,SITE_UNITS} from '../../src/farmdesign/annual-manure-sites.js';
 import {FEED_INTAKE_SCHEMA,FEED_INTAKE_UNITS} from '../../src/farmdesign/annual-feed-intake.js';
 import {evaluateAnimalProductFlows,ANIMAL_FLOW_SCHEMA,ANIMAL_FLOW_UNITS} from './animal-product-flows.js';
+import {evaluateCropProductFlows} from './crop-product-flows.js';
 import {evaluateBeddingToManure,BEDDING_DECLARATION} from './bedding-to-manure.js';
 import {evaluateDirectNpk,NPK_DIRECT_DECLARATION,NPK_DIRECT_UNITS} from './native-npk-direct.js';
 import {evaluateFertilizerImports} from './fertilizer-imports.js';
@@ -78,18 +79,19 @@ function components(d,c){
   site:{schema:SITE_SCHEMA,farmId:d.farmId,annualHoursReviewed:true,poolSharesReviewed:true,units:SITE_UNITS,
    zeroWeightIds:c.zeroWeightIds,blankSystemIds:c.blankSystemIds}});
  const animals=evaluateAnimalProductFlows(d,animal);
- const bedding=evaluateBeddingToManure(d,{schema:BEDDING_DECLARATION,coverage:'complete-crop-product-ledger',
-  tableCounts:pick(tableCounts,['ROT','RCR','CRP','PRD']),...shared});
+ const cropLedger={schema:BEDDING_DECLARATION,coverage:'complete-crop-product-ledger',
+  tableCounts:pick(tableCounts,['ROT','RCR','CRP','PRD']),...shared};
+ const bedding=evaluateBeddingToManure(d,cropLedger),crops=evaluateCropProductFlows(d,cropLedger);
  const direct=evaluateDirectNpk(d,{schema:NPK_DIRECT_DECLARATION,coverage:'complete-same-farm-year-npk-components',
   units:NPK_DIRECT_UNITS,areaHa,tableCounts:pick(tableCounts,['FRM','ENV','ROT','RCR','CRP','PRD']),
   nonProductActivityIds,unallocatedSelfSupplyIds:unallocatedFullSelfSupplyProductIds});
  const imports=evaluateFertilizerImports(d,gate.areaHa);
- guard([gate,animals,bedding,direct,imports].every(r=>r.native===false&&near(r.areaHa,gate.areaHa))&&
+ guard([gate,animals,bedding,crops,direct,imports].every(r=>r.native===false&&near(r.areaHa,gate.areaHa))&&
   sites.scope===MANURE_DM_SCOPE&&sites.unit===MANURE_DM_UNIT&&sites.farmId===d.farmId&&sites.native===false&&
   [gate,sites,animals,direct].every(x=>x.searchEligible===false),'loss-scope');
  guard(near(sites.total.AmountProduced,pair(animals,'AnimalsToManure','DM',gate.areaHa))&&
   near(sites.total.AmountBedding,bedding.modules.BeddingToManure.DM),'loss-manure-dm');
- return {gate,sites,animals,bedding,direct,imports};
+ return {gate,sites,animals,bedding,crops,direct,imports};
 }
 function cropReturns(t){
  const areas=new Map(t.CRP.map(c=>[c.CrpID,0]));
@@ -188,9 +190,56 @@ function activeLimits(d,c,metrics){
  }
  return bounds;
 }
+// Farm DESIGN Manual 4.21.7, pp. 38–39. Annual output / annual input;
+// a percentage is intensive already. Do not create a second per-ha record.
+// These are descriptive component ratios, not constraints or search scores.
+function componentEfficiencies(e,{animals,crops,gate,crop,values,area,vol,balance,excretion,uptake,block}){
+ const {inputs}=gate.trace.find(x=>x.element===e);
+ const a=k=>pair(animals,k,e,area),p=k=>pair(crops,'CropProductFlows.'+k,e,area);
+ const sum=(...xs)=>{
+  if(!xs.every(mass))return null;
+  const total=xs.reduce((s,v)=>s+v,0);
+  return mass(total)?total:null;
+ };
+ // Keep questionable ratios out without erasing an independent soil result.
+ const out=(key,output,input,verified,reason)=>{
+  const valid=verified&&mass(input)&&mass(output);
+  const raw=valid&&input>0?output/input*100:null;
+  const value=mass(raw)&&(!output||raw>0)?raw:null;
+  return {key,element:e,unit:'%',massUnit:'kg '+e+'/year',output:valid?output:null,input:valid?input:null,
+   value,status:value===null?'unavailable':'finite',
+   reason:value!==null?null:!valid?reason:input===0?'ratio-zero-input':'loss-reconciliation'};
+ };
+ const fromFeed=p('CropProductsToAnimals'),reused=a('AnimalProductsToAnimals');
+ const herdIn=sum(fromFeed,reused);
+ const herdOut=sum(reused,a('AnimalProductsToHousehold'),a('ExportAnimalProducts'));
+ const herdOK=near(herdIn,a('FeedToAnimals'))&&near(herdIn,sum(herdOut,excretion));
+ // CropProductsToManure already contains bedding, lost feed and crops sent
+ // to digestion. Under this profile all manure stays on the farm.
+ const manureIn=sum(excretion,inputs.ImportManure,values.CropProductsToManure);
+ const manureOut=values.TotalManure,loss=e==='N'?vol:0;
+ const manureOK=near(manureIn,sum(manureOut,loss));
+ const sym=e==='N'?inputs.Fixation:0,other=e==='N'?inputs.NonSymbFixation:0;
+ const soilIn=sum(manureOut,sym,other,inputs.Deposition);
+ const transfers=sum(p('ExportCropProducts'),p('CropProductsToHousehold'),fromFeed,values.CropProductsToManure);
+ const purchases=p('ImportCrops');
+ const soilOut=mass(transfers)&&mass(purchases)?transfers-purchases:null;
+ // Independent checks: net crop output + gross direct returns = net uptake
+ // plus symbiotic fixation. At the gate, net crop output + farm surplus =
+ // soil inputs plus N volatilization. Neither check substitutes for a term.
+ const soilOK=manureOK&&finite(values.SoilLosses)&&finite(balance)&&mass(soilOut)&&
+  near(sum(soilOut,crop.gross[e]),sum(uptake,sym))&&near(soilOut+balance,sum(soilIn,loss));
+ return [
+  out('AnimalEfficiency',herdOut,herdIn,herdOK,'ratio-herd'),
+  out('ManureEfficiency',manureOut,manureIn,manureOK,manureOut===null?block:'loss-reconciliation'),
+  out('SoilCropEfficiency',soilOut,soilIn,soilOK,values.SoilLosses===null?block:
+   finite(soilOut)&&soilOut<0?'ratio-crop-deficit':'loss-reconciliation')
+ ];
+}
+
 export function evaluateAnnualSoilLosses(document,claim){
  const d=structuredClone(document),c=structuredClone(claim);
- const {gate,sites,animals,bedding,direct,imports}=components(d,c);
+ const {gate,sites,animals,bedding,crops,direct,imports}=components(d,c);
  const t=d.tables,area=gate.areaHa;
  const animal=Object.fromEntries(['DM','C',...elements].map(e=>[e,pair(animals,'AnimalsToManure',e,area)]));
  const feed={N:pair(animals,'FeedToAnimals','N',area),DM:pair(animals,'FeedToAnimals','DM',area)};
@@ -240,7 +289,9 @@ export function evaluateAnnualSoilLosses(document,claim){
    OwnManure:mass(OwnManure)&&(TotalManure===null||manureOK)?OwnManure:null,
    TotalManure:manureOK?TotalManure:null};
   inputs.TotalManure=values.TotalManure;
-  trace.push({element:e,inputs,outputs,manure:{AnimalsToManure:animal[e],BeddingToManure:bed[e],
+  const efficiencies=componentEfficiencies(e,{animals,crops,gate,crop,values,area,vol,balance,
+   excretion:animal[e],uptake:UptakeCrops,block});
+  trace.push({element:e,inputs,outputs,efficiencies,manure:{AnimalsToManure:animal[e],BeddingToManure:bed[e],
    CropProductsToFermentation:crop.validRoute?crop.energy[e]:null,ImportManure:purchase.gross[e]},
    reconciliation:{farmBalance:balance,viaGate,viaPools},...(n?{terms}:{})});
   for(const [key] of SOIL_LOSS_ROWS)add(key,e,values[key],

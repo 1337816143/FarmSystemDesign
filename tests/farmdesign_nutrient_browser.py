@@ -39,7 +39,7 @@ def verify_nutrient_pilot(browser,base,out,check):
                 const key='farmsystem-shell-'+encodeURIComponent(new URL(scope).pathname)+'-v'+version;
                 if(!(await caches.keys()).includes(key))return false;
                 const active=await caches.open(key);
-                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js','engines/native-npk-direct.js','engines/animal-product-flows.js','engines/annual-farm-gate.js','engines/annual-soil-losses.js']
+                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/bedding-use.js','engines/crop-product-flows.js','engines/native-npk-direct.js','engines/animal-product-flows.js','engines/annual-farm-gate.js','engines/annual-soil-losses.js']
                     .map(path=>active.match(new URL('./farmdesign-nutrients/'+path,scope).href)))).every(Boolean);
               }''',release))
             c.set_offline(True)
@@ -110,6 +110,18 @@ def verify_nutrient_pilot(browser,base,out,check):
         test('separates crop bedding (20) and feed loss (2) and reports 22 kg DM/year, 8.8 kg DM/ha/year',
              '20 kg DM/year' in row('bedding-dm').inner_text() and '2 kg DM/year' in row('feed-loss-dm').inner_text()
              and '22 kg DM/year' in row('bedding-total-DM').inner_text() and '8.8 kg DM/ha/year' in row('bedding-total-DM').inner_text())
+        test('herd demand stays hidden until separately confirmed',not row('bedding-demand').count()
+             and not row('bedding-deviation').count() and not field('bedding','bedding-use').is_checked())
+        field('bedding','bedding-use').check()
+        test('fresh herd review clears stale bedding only',not row('bedding-dm').count() and row('purchase-1').count()==1)
+        submit('bedding')
+        test('annual bedding demand and signed percentage use direct supply, not supply plus feed loss',
+             '20 kg DM/year' in row('bedding-dm').inner_text() and '36.5 kg/year' in row('bedding-demand').inner_text()
+             and '-45.20547945 %' in row('bedding-deviation').inner_text() and '22 kg DM/year' in row('bedding-total-DM').inner_text())
+        field('bedding','bedding-use').uncheck()
+        test('clearing review leaves no demand or deviation',not row('bedding-demand').count() and not row('bedding-deviation').count())
+        submit('bedding')
+        test('crop-only result is still independent',not row('bedding-demand').count() and row('bedding-dm').count()==1)
         field('bedding','area').fill('3');submit('bedding',False)
         test('mismatching area withholds bedding output while other cards remain',
              p.locator('[data-issue="bedding-area"]').count()==1 and not row('bedding-total-DM').count()
@@ -318,13 +330,23 @@ def verify_nutrient_pilot(browser,base,out,check):
              loss.locator('dl').count()==11 and loss.locator('[data-loss-element="N"] dl').count()==5
              and loss.locator('th').evaluate_all("(els)=>els.every(e=>getComputedStyle(e).position==='static')")
              and loss.locator('table,dl,.np-gate-cards').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
+        for detail in loss.locator('details.np-eff').all():
+            detail.locator('summary').click()
+        def efficiency_row(e,k):
+            return loss.locator(f'[data-loss-element="{e}"] [data-efficiency="{k}Efficiency"]')
+        test('nine component percentages, independent of whole-farm bounds and mass table',
+             loss.locator('.np-eff output').count()==9 and loss.locator('.np-eff-mass').count()==18 and
+             all(abs(float(efficiency_row(e,k).locator('output').inner_text().removesuffix('%'))-want)<1e-7
+                 for e,k,want in [('N','Animal',.146/.875*100),('P','Manure',100),('K','SoilCrop',1.09/8.997*100)])
+             and all(label.endswith('kg '+e+'/year') for e in 'NPK' for label in
+                       loss.locator(f'[data-loss-element="{e}"] .np-eff-mass').all_inner_texts()))
         # A digit on a line of its own still fits the outer table. Check
         # each individual measurement and each English label at narrow widths.
         for target in (320,360,390,760,1360):
             p.set_viewport_size({'width':target,'height':920})
             test(f'soil values, units and headings fit at {target}px',
                  loss.evaluate('''root=>{
-                  const cells=[...root.querySelectorAll('.np-numeric,small')];
+                  const cells=[...root.querySelectorAll('.np-numeric,small,.np-eff-mass,.np-eff output')];
                   const fits=el=>{
                     const r=el.getBoundingClientRect(),box=el.parentElement.getBoundingClientRect();
                     return el.getClientRects().length===1 && r.right<=box.right+1 && r.left>=box.left-1;
@@ -354,6 +376,10 @@ def verify_nutrient_pilot(browser,base,out,check):
              loss.locator('[data-state="unavailable"]').count()==16 and loss.locator('[data-state="finite"]').count()==16
              and loss.locator('[data-loss-bound][data-status="unavailable"]').count()==3
              and row('loss-GreenManure.N').locator('[data-state="finite"]').count()==2)
+        test('zero dry matter purchases withhold six dependent ratios, not the herd terms',
+             loss.locator('.np-eff [data-result="unavailable"]').count()==6 and
+             all(efficiency_row(e,'Animal').locator('output').count()==1 for e in 'NPK') and
+             not loss.locator('.np-eff [data-result="unavailable"] output').count())
         d['tables']['FRT'][0]['DMContent']=50;d['tables']['MAN'][0]['MicrobialCNOxic']=0;load(d)
         loss_fields(True);submit('soilLosses')
         test('an unresolved pool conversion blocks N, without wiping independent P or K',

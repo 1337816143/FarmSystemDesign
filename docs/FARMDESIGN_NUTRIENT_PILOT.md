@@ -19,7 +19,11 @@ Gross purchase is not field application. This pilot does not impute CFR from FRT
 The fabricated example checks the displayed calculations within their declared units and scope. Full original-model and optimizer parity remain unverified. See [Groot, Oomen and Rossing (2012)](https://doi.org/10.1016/j.agsy.2012.03.012) for whole-farm flow context; the historical emissions factors are not current inventory guidance.
 
 
-## 作物垫料和饲喂前损耗 / Crop bedding and pre-intake feed loss (v0.4.8)
+## 垫料供需与饲喂前损耗 / Bedding requirements and pre-intake feed loss
+
+畜群年需求另按头数和每日垫料配给量核算。供需偏差以需求为分母，饲喂损耗不作为垫料供给。计算式和零需求处理见 [垫料供需 / Bedding balance](FARMDESIGN_BEDDING_USE.md)。
+
+For a herd with a confirmed daily allowance, compare annual requirements with crop bedding only. The percentage is relative to demand. Feed loss is not a source of bedding.
 
 使用同年度、同农场的 ROT、RCR、CRP、PRD。提交前独立核对全场面积、台账完整性、单位，以及无产品或未分配去向的记录。普通产品使用填报的干物质分配量；完全自给产品按七个用途所占权重分配。垫料与饲喂前损耗分别报告，二者合计折算为干物质、有机质、碳、氮、磷、钾，并分列全场每年与每公顷每年。输入不齐或面积和台账不符不报数。不预测牲畜排泄、粪肥储存或实际施用，不作为全场收支或优化输入。
 

@@ -13,7 +13,7 @@ export function input(){
     NContent:2,PContent:.3,KContent:.5})],
   CRP:[F({CrpID:1,EffOrganicMatter:200,NFixation:30}),F({CrpID:2,EffOrganicMatter:0,NFixation:0})],
   RCR:[{RcrID:1,RotID:1,CrpID:1,Area:1},{RcrID:2,RotID:2,CrpID:1,Area:1},{RcrID:3,RotID:2,CrpID:2,Area:.5}],
-  ANM:[F({AnmID:1,AnmNumber:1,ReplacementRate:0,Whereabouts:'7300|1460|0|0',OffFarmString:Array(24).fill(0).join('@'),
+  ANM:[F({AnmID:1,AnmNumber:1,ReplacementRate:0,BeddingSupplied:.1,Whereabouts:'7300|1460|0|0',OffFarmString:Array(24).fill(0).join('@'),
     LengthGrazingPeriod:100,Weight:400,EDMFactor:2.5})],
   APR:[F({AprID:1,AnmID:1,ProductType:'Milk',FeedEvaluationSystem:'SV; NE (VEM); DVE; DMD auto',FullSelfSupply:false,Production:.1,MarketableProportion:1,
     FractionNonGrazPeriod:.4,ToAnimals:5,ToHomeUse:11.5,DMContent:20,AshContent:10,NContent:2,PContent:.5,KContent:1}),

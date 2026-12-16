@@ -37,6 +37,24 @@ Digestate organic N is total N minus the signed mineral N term. A negative miner
 
 Same-input checks covered 30 values from six original 4.21.7.0 reports, including 20 nonzero values and one negative mineral N term. No second digestion model is used. Unsupported process settings retain the crop-input label and do not imply a digestate composition.
 
+### 各环节养分利用率 / Component efficiencies
+
+在“土壤收支残差与分项”里，分别展开氮、磷、钾下的“各环节养分利用率”。每个百分比均为本环节年输出占年输入的比例。两端均用 kg 元素/年。全场输出与输入的比例仍在“全场养分收支”内。百分比不再除以面积。
+
+Expand **Nutrient use efficiency** for N, P or K in the soil budget. Each percentage is annual output divided by annual input, with both measured in kg of the element per year. The farm-gate percentage stays in the farm account. None of the ratios is divided by land area.
+
+| 环节 / Component | 年输出 / Annual output | 年输入 / Annual input |
+|---|---|---|
+| 畜群 / Livestock | 自产畜产品中返饲、家庭自用和可外供的部分 / Farm animal products fed back, consumed at home or available to export | 扣除饲喂损耗的作物饲料和返饲畜产品 / Crop feed after loss plus animal products fed back |
+| 粪肥 / Manure | 本范围无粪肥外销，输出为含购肥的肥料净入土项 / Net fertilizer credited to soil, including purchases, with no manure export in this scope | 畜群排泄物、外购肥料及进入粪肥的作物产品（垫料、饲喂损耗、作物发酵产生的消化液） / Excreta, fertilizer purchases and crop transfers to manure (bedding, feed losses and crop digestate) |
+| 土壤与作物 / Soil and crops | 作物用于外供、自用、饲喂和粪肥的养分总量，扣除外购作物产品养分 / Transfers to exports, home use, feed and manure less imported crop products | 肥料净项、沉降，以及氮的共生与非共生固定 / Net fertilizer, deposition and, for N, symbiotic and non-symbiotic fixation |
+
+全年的作物净输出可能超过当年记录的输入，按实际比值列出，不截为 100%。这些比率不表示作物回收了当季施入肥料的百分之多少。输入为零时无百分比；农场外放牧、粪肥外销及发酵、逐田分配自产粪肥等不在此处的核算范围。外购肥料口径不全时，粪肥和土壤与作物的比率留空，畜群仍可单独核算。
+
+Net crop output can exceed recorded inputs for the year. Ratios are not capped at 100% and do not measure recovery of the current fertilizer application. A zero input has no percentage. Off-farm grazing, manure sales, manure digestion and explicit field allocations of own manure remain outside this calculation. Unresolved fertilizer purchases block dependent ratios but not a verified livestock result.
+
+依据 / Source: *Farm DESIGN Manual*, version 4.21.7, 25 April 2019, §6.6, pp. 38–39. 对照 6 份 4.21.7.0 原始输入与结果，畜群 18 项、粪肥 15 项、土壤与作物 15 项相符。另 1 份项目的外购肥干物率为零且有逐田购肥分配，6 项不计算。每公顷表中的相同比率不重复计数。 / Six original reports: 18 livestock, 15 manure and 15 soil–crop percentages matched. Six dependent percentages for one report with a zero dry-matter purchase and field-specific fertilizer records were withheld. The same percentages in the per-hectare reports are not separate comparisons.
+
 ## 核对 / Checks
 
 六份同版本年度输入，先计算再对照原始报告，不把原报告或保存的 Original 列作为输入。五份可完整计算，另一份购肥量为正而干物率为零，保留可独立核对的分项，不判定该案土壤残差。五份 × 三元素 × 两种尺度共 30 个残差均与原始值相符。15 个施用粪池的九项中间量共 135 项相符，包括五个负储存净释放项。六个消化液矿质氮项中有一个为负。比对容差为 10⁻⁸ + 10⁻¹² × |原始值|。

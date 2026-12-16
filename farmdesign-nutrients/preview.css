@@ -78,3 +78,11 @@
  [data-loss-element] :is(th,td){padding-inline:5px}
  [data-loss-element] .np-gate-sources dl div{grid-template-columns:minmax(0,1fr) minmax(min-content,49%)}
 }
+
+.np-eff{border-top:1px solid #dbe5de}
+.np-eff p{font-size:.8rem;line-height:1.4;margin:8px 10px;color:#3a5547}
+.np-eff [data-efficiency]{margin:0 10px;padding:8px 0;border-top:1px solid #dbe5de}
+.np-eff h5{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap;margin:0 0 4px;color:#20533f;font-size:.86rem}
+.np-eff [data-efficiency] div{display:flex;justify-content:space-between;align-items:baseline;gap:1px 8px;flex-wrap:wrap;line-height:1.45;font-size:.77rem;padding-top:3px}
+.np-eff output,.np-eff-mass{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:#183c31}
+.np-eff [data-result="unavailable"] p{margin:0;color:#834109}
