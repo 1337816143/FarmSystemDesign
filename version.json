@@ -1,6 +1,6 @@
 {
-  "version": "0.4.29",
-  "name": "FarmDESIGN whole-farm elemental carbon balance",
+  "version": "0.4.30",
+  "name": "FarmDESIGN annual crop, manure and soil carbon transfers",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Calculate scoped whole-farm elemental carbon inputs, outputs and signed balance.",
-    "Separate purchased household food, post-consumption exports, respiration and erosion.",
-    "Show the original N/P/K aggregate of soil residual and net volatilization without double-counting erosion."
+    "Reconstruct original crop uptake and retained roots and direct returns in elemental carbon.",
+    "Separate purchased fertilizer, own manure, volatilized carbon, soil residual and their original total.",
+    "Keep dependent soil totals empty for unresolved positive purchases, field-specific application or unverified inputs."
   ],
-  "engineDigest": "1515f900e0f30138ed08f4590c8a30e7fb4b9804aa19898e1fc95b3b4f462e31",
+  "engineDigest": "e5bd483439c84a2c3dac2bcd7f2c05f6f9d88350288b2f230c493184856b5b43",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

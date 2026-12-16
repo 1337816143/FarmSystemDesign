@@ -73,3 +73,5 @@ For eligible mixed farms, the soil calculation independently tracks manure, dire
 [全场元素碳收支](FARMDESIGN_CARBON_GATE.md)在同一年度项目上核算作物、家庭外购畜产品和购肥的碳输入，以及产品余量与家庭消费后外排的碳输出。畜群呼吸、家庭呼吸与侵蚀单列，不并入场界输出，不换算成 CO₂ 当量。按原版口径分别查看年度与每公顷数值。
 
 [Whole-farm elemental carbon balance](FARMDESIGN_CARBON_GATE.md) adds an independently confirmed annual ledger of crop, animal-product and fertilizer purchases, available product exports and household outflows. Respiration and erosion are shown separately. Values are kg of C, not CO₂ equivalent.
+
+[作物、粪肥与土壤碳流向](FARMDESIGN_CARBON_SOIL_TRANSFERS.md)分别列作物吸收、根茬和直接还田留存的碳、粪肥及购肥计入碳、挥发项和土壤残差。表格保留全场每年与每公顷每年的元素碳量；未核定的购肥成分不填零。

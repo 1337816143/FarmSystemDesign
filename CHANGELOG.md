@@ -1,3 +1,13 @@
+## v0.4.30 · 2026-12-16
+
+- 养分与土壤新增作物、粪肥与土壤碳流向。保留原版作物吸收、根茬和直接还田、粪肥与购肥、挥发碳、土壤残差及合计。结果按全场和每公顷每年列示元素碳。
+- 与六份 4.21.7.0 项目原始输入核对，66 项非零数值相符。一个正购肥而干物率为零的项目中，相关六项留空。逐田块购肥或缺少相应确认时，不给出受影响的合计。
+- 原版约束和目标的核对总数不变；新碳项不参与优化搜索。
+
+- Added source-based crop, manure and soil carbon accounting, from residues and transfers to volatilized C and the combined soil residual. Values are elemental C, not CO₂ equivalent.
+- The six original 4.21.7.0 projects match all 66 comparable nonzero values. Six related values are withheld for one positive fertilizer purchase recorded with zero dry matter.
+- The new carbon terms do not participate in optimization. Counts of checked constraints and objectives are unchanged.
+
 ## v0.4.29 · 2026-12-16
 
 - 养分与土壤新增全场元素碳收支。按全年和每公顷区分作物及肥料购入、畜产品、家庭外购和消费后外排；呼吸及侵蚀另列。单位为 kg C，不是 CO₂ 当量。
