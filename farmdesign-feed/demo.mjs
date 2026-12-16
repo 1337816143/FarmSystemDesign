@@ -36,3 +36,17 @@ export function mixedFeedDemo(){
  Object.assign(APR[0],{Name:'Milk',FractionNonGrazPeriod:0});
  return doc;
 }
+
+/** Two fabricated equal-weight herds and two stable pools. */
+export function manureSitesDemo(){
+ const doc=feedDemo(),{FRM,ANM,MAN}=doc.tables;
+ FRM[0].Name='Fabricated location example';
+ Object.assign(ANM[0],{Name:'Herd A',Whereabouts:'6570|1460|730|0'});
+ ANM.push({...ANM[0],AnmID:2,Name:'Herd B',AnmNumber:1,Weight:200,
+  LengthGrazingPeriod:200,Whereabouts:'4380|4380|0|0'});
+ for(const [site,fraction] of [['S',.6],['P',1],['Y',1],['S',.4]]){
+  MAN.push({ManID:MAN.length+1,FrmID:doc.farmId,Name:site+' '+(MAN.length+1),ProducedAtSite:site,
+   ProportionAtSite:fraction,FullSelfSupply:false,FractionToSoil:1,FractionToBiogas:0,FractionToFirewood:0});
+ }
+ return doc;
+}

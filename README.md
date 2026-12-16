@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.14 研究预览
+# FarmSystem Design · v0.4.15 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.15：在 FarmDESIGN 的[年度饲料核算](farmdesign-feed/index.html)中选择「载入畜群场所示例」，查看放牧地、场院、圈舍和各类粪肥的年度分配比例。[计算方法与六例对照](docs/FARMDESIGN_ANNUAL_MANURE_SITES.md)。
 
 v0.4.14：在 FarmDESIGN 的[养分与土壤试算](farmdesign-nutrients/index.html)查看畜产品的饲喂、家庭自用、外购需求和外供余量，以及进入畜群和粪尿的干物质与养分。[计算方法与六例对照](docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md)。
 

@@ -454,3 +454,10 @@ export function evaluateAnnualFeedEnergy(document,intakeDeclaration,energyDeclar
   const result={...calculatePeriodEnergyAndProtein(t,heads,claim,energyClaim),farmId:d.farmId};
   return {...result,bounds:inspectEnergyProteinBounds(d,result)};
 }
+
+/** Reuse the same native-input and non-tie replacement guards as annual feed. */
+export function prepareAnnualManureHerd(document,intakeDeclaration){
+  const {d,t,heads,claim}=feedCase(document,intakeDeclaration);
+  const profile=describePeriodEnergyProfile(t,heads,claim);
+  return {farmId:d.farmId,t,heads,feedProfile:profile.key};
+}

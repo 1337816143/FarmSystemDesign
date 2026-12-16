@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.14';
+const VERSION='0.4.15';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -25,6 +25,7 @@ SHELL.push('./farmdesign-nutrients/engines/native-npk-direct.js','./docs/FARMDES
 SHELL.push('./farmdesign-nutrients/engines/animal-product-flows.js','./docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md');
 SHELL.push('./farmdesign-feed/index.html','./farmdesign-feed/pilot.css','./farmdesign-feed/pilot.js','./farmdesign-feed/demo.mjs','./src/farmdesign/annual-feed-intake.js','./docs/FARMDESIGN_ANNUAL_FEED_INTAKE.md','./farmdesign-feed/energy-panel.js','./src/farmdesign/annual-feed-energy.js','./docs/FARMDESIGN_ANNUAL_FEED_ENERGY.md');
 SHELL.push('./src/farmdesign/annual-feed-self-supply.js','./farmdesign-feed/self-supply-panel.js','./docs/FARMDESIGN_ANNUAL_FEED_SELF_SUPPLY.md');
+SHELL.push('./src/farmdesign/annual-manure-sites.js','./farmdesign-feed/manure-sites-panel.js','./docs/FARMDESIGN_ANNUAL_MANURE_SITES.md');
 SHELL.push('./src/farmdesign/native-pesticide-ledger.js','./docs/FARMDESIGN_PESTICIDE_LEDGER.md');
 SHELL.push('./src/farmdesign/release-evidence.js','./docs/FARMDESIGN_BROWSER_RELEASE.md');
 SHELL.push('./farmdesign.css','./src/farmdesign/ui.js','./src/farmdesign/api.js','./src/farmdesign/document.js','./src/farmdesign/input-controls.js','./src/farmdesign/original-ui.js','./src/farmdesign/original-language.js','./docs/FARMDESIGN_ORIGINAL_INTERFACE.md','./data/farmdesign/author-cases-2019.json','./data/farmdesign/native-field-map.json');

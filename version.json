@@ -1,6 +1,6 @@
 {
-  "version": "0.4.14",
-  "name": "FarmDESIGN animal products, feed and excreta flows",
+  "version": "0.4.15",
+  "name": "FarmDESIGN manure allocation by herd location",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "In Nutrients and soil, distinguish animal products used for feed or at home, household purchases, and surplus available for export.",
-    "Compare feed reaching the herd with livestock excreta before bedding and storage. The optional dry matter calculation supports four automatic digestibility profiles.",
-    "These local calculations do not cover total manure, the farm nutrient balance or optimization."
+    "In Annual feed calculation, load the herd location example or use a local 4.21.7.0 project.",
+    "View the annual shares assigned to pasture, yard and stable, then the share of each manure type within its location and across the whole farm.",
+    "This calculation covers on-farm herds with all manure designated for soil. It does not estimate manure mass, storage losses or field applications."
   ],
-  "engineDigest": "d6c249d2a5294ca004c7d5a758d24f378eeed956a2ea76a676284b841a632627",
+  "engineDigest": "3bf2400934dd6e5f7150efc108686d9e1a248ec2bb42d9d67a9564418efe312d",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
