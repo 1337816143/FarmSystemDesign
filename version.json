@@ -1,8 +1,8 @@
 {
-  "version": "0.4.34",
-  "name": "FarmDESIGN annual labour limits and household leisure",
+  "version": "0.4.35",
+  "name": "Separate device location and map reset",
   "channel": "research-preview",
-  "releasedOn": "2026-12-16",
+  "releasedOn": "2026-12-17",
   "modelVersion": "screening-0.2.3",
   "dataVersion": "evidence-2025-r1+assumptions-r2",
   "regionalEvidenceVersion": "hainan-regional-2026-10-06-task6-r5",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Check saved annual casual-labour limits and household leisure limits using the confirmed annual labour ledger.",
-    "Calculate household leisure as a saved maximization goal where enabled, preserving signed results, units, roles and bounds.",
-    "Do not change the annual labour formulas, search, native validation counts or optimization algorithm."
+    "Show separate My location and Reset view controls on the Hainan atlas and Case Farm maps.",
+    "Show the browser-provided location and accuracy estimate; ask before moving on an active online map.",
+    "Keep coordinates temporary. Map imagery sources, data and model calculations are unchanged."
   ],
-  "engineDigest": "146359ce9ec1ccd755a653e424c005d7397606aea68e149fc098b8f87efad34d",
+  "engineDigest": "8d8d70fd64d7b1e68de9876c9c055ac6c4b80945b388341a8aa0349c6aea9573",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

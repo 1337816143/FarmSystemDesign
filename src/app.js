@@ -283,7 +283,7 @@ root.addEventListener('click',event=>{if(state.menu&&!event.target.closest('#fdx
  if(ds.language){language=ds.language;render();root.querySelector(`[data-language="${language}"]`)?.focus({preventScroll:true});return;}
  if(ds.nav||ds.workspace){event.preventDefault();navigate(ds.nav||ds.workspace);root.querySelector('main')?.focus({preventScroll:true});return;}
   if(ds.researchTrack){state.researchTrack=ds.researchTrack;render();return;}
- if(ds.basemap){state.basemap=ds.basemap;map?.setBasemap(ds.basemap);const foot=root.querySelector('.map-evidence-footer>span');if(foot)foot.textContent=ds.basemap==='regional'?'海南本岛：2025-01-03—12-20，20 个成像日；离岸另计':ds.basemap==='satellite'?'影像2025-03-22 · 历史快照':'参考底图';root.querySelectorAll('[data-basemap]').forEach(b=>b.classList.toggle('active',b.dataset.basemap===ds.basemap));return;}
+ if(ds.basemap){if(map?.setBasemap(ds.basemap)===false)return;state.basemap=ds.basemap;const foot=root.querySelector('.map-evidence-footer>span');if(foot)foot.textContent=ds.basemap==='regional'?'海南本岛：2025-01-03—12-20，20 个成像日；离岸另计':ds.basemap==='satellite'?'影像2025-03-22 · 历史快照':'参考底图';root.querySelectorAll('[data-basemap]').forEach(b=>b.classList.toggle('active',b.dataset.basemap===ds.basemap));return;}
  if(ds.resourceTab){state.resourceTab=ds.resourceTab;state.query='';render();return;}
  if(ds.candidate){state.candidateId=ds.candidate;render();return;}
  if(ds.scenario){state.config={...state.config,...SCENARIOS[ds.scenario],scenario:ds.scenario};delete state.config.name;persist();render();return;}
@@ -340,7 +340,7 @@ modal.addEventListener('cancel',invalidateNpImport);
 modal.addEventListener('click',e=>{if(e.target.closest('[data-action="export-legacy"]')){const raw=localStorage.getItem('farmsystem-workspace-v1');if(raw)download('FarmSystem-v0.1-local-backup.json',JSON.stringify({application:'FarmSystemDesign',schemaVersion:1,version:'0.1.0',...JSON.parse(raw)},null,2));else toast('当前浏览器没有v0.1工作区数据。');return;}if(e.target.closest('[data-action="close-modal"]')){invalidateNpImport();modal.close();}});
 root.addEventListener('input',e=>{invalidateNpImport();const t=e.target;if(t.id==='map-opacity'){state.opacity=Number(t.value)/100;map?.setOpacity(state.opacity);return;}if(t.id==='resource-search'){state.query=t.value;const el=root.querySelector('#resource-table');if(el)el.innerHTML=state.resourceTab==='plots'?plotTable():farmTable();}if(t.dataset.config){state.config[t.dataset.config]=Number(t.value)/100;state.config.scenario='custom';const out=root.querySelector(`#${t.id}-value`);if(out)out.textContent=`${fmt(Number(t.value))}%`;persist();}});
 root.addEventListener('change',e=>{invalidateNpImport();const t=e.target;switch(t.id){
- case 'spatial-data-mode':state.dataMode=t.value;render();break;
+ case 'spatial-data-mode':if(map?.canSwitchDataMode(t.value)===false){t.value=state.dataMode;break;}state.dataMode=t.value;render();break;
  case 'show-osm':state.showOSM=t.checked;render();break;
  case 'show-all-fields':state.showAllFields=t.checked;render();break;
 
