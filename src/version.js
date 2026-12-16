@@ -1,6 +1,6 @@
 /** Release identity; checked against version.json and package.json in CI. */
-export const VERSION = '0.4.19';
+export const VERSION = '0.4.20';
 export const MODEL_VERSION = 'screening-0.2.3';
 export const DATA_VERSION = 'evidence-2025-r1+assumptions-r2';
 export const RELEASE_DATE = '2026-12-16';
-export const RELEASE_NAME = 'FarmDESIGN annual soil N, P and K budget residuals';
+export const RELEASE_NAME = 'FarmDESIGN trial nutrient and soil limits';

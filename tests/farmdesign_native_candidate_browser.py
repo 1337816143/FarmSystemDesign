@@ -22,6 +22,7 @@ script = """
 import {syntheticAnnualHerd} from './tests/fixtures/farmdesign-herd-synthetic.mjs';
 import {syntheticAnnualExample} from './tests/fixtures/farmdesign-annual-synthetic.mjs';
 import {artificialLand} from './tests/fixtures/farmdesign-land-fabricated.mjs';
+import {input as nutrientDemo,soilDemo} from './farmdesign-nutrients/demo.mjs';
 import {feedDemo} from './farmdesign-feed/demo.mjs';
 const herd=syntheticAnnualHerd().data,budget=syntheticAnnualExample().data,feed=feedDemo();
 const edit=(d,id,entity,variable,obj,max)=>({DvrID:id,CasID:d.farmId,ObjID:obj,EntityType:entity,Variable:variable,Minimum:0,Maximum:max,ExactUse:false});
@@ -46,7 +47,22 @@ budget.optimization.indicators.push(
 const land=artificialLand(6);
 land.tables.ECN[0].HiredRegularLabor=1;
 land.optimization.variables.push(edit(land,65,'Economics','HiredRegularLabor',1,20));
-console.log(JSON.stringify({herd,budget,feed,land}));
+const nutrient=nutrientDemo();
+nutrient.optimization.variables=[edit(nutrient,31,'Fertilizer','AmountFertilizer',1,500),edit(nutrient,94,'RotationCrop','Area',1,6)];
+nutrient.optimization.indicators.push({...role(nutrient,'SumArea','Farm','Area',2,3),Objective:false},
+ {...role(nutrient,'sNPK','NutrientFlow.SoilLosses','N',-100,100),OuvID:26,Objective:false});
+const uncertain=structuredClone(nutrient);
+uncertain.farmId+=1;
+for(const table of Object.values(uncertain.tables))for(const row of table)if('FrmID' in row)row.FrmID=uncertain.farmId;
+for(const row of [...uncertain.optimization.variables,...uncertain.optimization.indicators])row.CasID=uncertain.farmId;
+uncertain.tables.FRT[0].DMContent=0;
+const mixed=soilDemo();
+mixed.farmId+=2;
+mixed.optimization.variables=structuredClone(nutrient.optimization.variables);
+mixed.optimization.indicators.push({...role(mixed,'SumArea','Farm','Area',2,3),Objective:false});
+for(const table of Object.values(mixed.tables))for(const row of table)if('FrmID' in row)row.FrmID=mixed.farmId;
+for(const row of [...mixed.optimization.variables,...mixed.optimization.indicators])row.CasID=mixed.farmId;
+console.log(JSON.stringify({herd,budget,feed,land,nutrient,uncertain,mixed}));
 """
 examples = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=root))
 
@@ -128,6 +144,9 @@ def verify(browser, width, lang, offline):
         ok(page.evaluate("""async()=>!navigator.onLine&&
             !!await caches.match('./src/farmdesign/native-candidate-review.js')&&
             !!await caches.match('./src/farmdesign/native-candidate-panel.js')&&
+            !!await caches.match('./farmdesign-nutrients/bridge.js')&&
+            !!await caches.match('./farmdesign-nutrients/engines/annual-farm-gate.js')&&
+            !!await caches.match('./farmdesign-nutrients/engines/annual-soil-losses.js')&&
             !!await caches.match('./docs/FARMDESIGN_SAVED_DECISIONS.md')"""),'offline review assets')
     open_review()
     report = download('report-download')
@@ -243,6 +262,134 @@ def verify(browser, width, lang, offline):
     ok(none['counts']['checked']==0 and not none['sources'] and
        not energy.count(),'withdrawn intake clears energy')
     ok(saved==snapshot(),'no write on feed trial')
+    def balance_inputs():
+        form=show_form('[data-fdr-balance]')
+        ok(not form.locator('input:checked').count() and form.locator('[name=area]').input_value()=='',
+           'new farm gate confirmation starts empty')
+        for box in form.locator('input[type=checkbox]').all():
+            if box.get_attribute('name')!='gate-limits':
+                box.check()
+        return form,form.locator('[name=gate-limits]'),form.locator('[name=area]'),form.locator('button[type=submit]')
+
+    saved=load('nutrient')
+    initial=download('report-download')
+    ok(initial['counts']['checked']==1 and initial['rows'][0]['reason']=='balance-not-confirmed',
+       'only land without separate nutrient consent')
+    form,limits,area,submit=balance_inputs()
+    area.fill('2.5')
+    ok(not form.evaluate('f=>f.checkValidity()') and download('report-download')==initial,
+       'checking the inputs alone cannot approve the per-hectare limit basis')
+    limits.check()
+    submit.click()
+    verified=download('report-download')
+    ok(verified['counts']['checked']==4 and [r['status'] for r in verified['rows']]==
+       ['above','within','below','within','unverified'],'NPK bounds and separate land; soil stays unchecked')
+    ok([r['unit'] for r in verified['rows'][:3]]==['kg '+e+'/ha/year' for e in 'NPK'] and
+       abs(verified['rows'][0]['value']-31.3596)<1e-10,'mass per hectare rather than annual mass')
+    ok(not verified['searchEligible'] and verified['wholeFarmFeasibility']=='not-assessed' and
+       not verified['nativeParity'],'no optimization claim from five rows')
+    ok(form.evaluate('e=>e.scrollWidth<=e.clientWidth+2') and page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),
+       'nutrient controls fit the viewport')
+    limits.uncheck()
+    ok(download('report-download')==initial,'withdrawing NPK keeps unrelated land checks')
+    limits.check()
+    area.fill('3')
+    submit.click()
+    ok(download('report-download')==initial and ('farm area' in data('note').inner_text() or
+       '全场面积' in data('note').inner_text()),'bad area produces a localized error without hiding land')
+    area.fill('2.5')
+    submit.click()
+    ok(download('report-download')==verified,'reconfirmation restores identical margins and declaration digest')
+    edit(31,140)
+    modified=download('report-download')
+    ok(modified['counts']['checked']==1 and not modified['sources'] and
+       modified['editedInputDigest']!=verified['editedInputDigest'],'fertilizer edit clears the previous report and basis')
+    form,limits,area,submit=balance_inputs()
+    limits.check()
+    area.fill('2.5')
+    submit.click()
+    edited=download('report-download')
+    ok(abs(edited['rows'][0]['value']-verified['rows'][0]['value']-.4)<1e-10 and
+       edited['sources']!=verified['sources'],'changed fertilizer recalculates N/ha and changes the proof digest')
+    ok(saved==snapshot(),'nutrient trial and exports leave saved input untouched')
+    saved=load('uncertain')
+    baseline=download('report-download')
+    form,limits,area,submit=balance_inputs()
+    limits.check()
+    area.fill('2.5')
+    submit.click()
+    held=download('report-download')
+    ok(held['counts']['checked']==1 and all(r['value'] is None and r['reason']=='gate-zero-DM'
+       for r in held['rows'][:3]),'positive purchase with zero dry matter never counts as zero NPK')
+    ok('干物率为零' in data('results').inner_text() or 'zero dry matter' in data('results').inner_text(),
+       'withheld fertilizer row has a visible reason')
+    limits.uncheck()
+    ok(download('report-download')==baseline and saved==snapshot(),'withdrawing even an unavailable declaration clears its reason')
+    saved=load('mixed')
+    initial=download('report-download')
+    ok(initial['counts']['checked']==1 and initial['counts']['unverified']==6 and
+       initial['rows'][3]['reason']=='residual-not-confirmed','separate pending farm and soil checks')
+    gate,gate_limits,gate_area,gate_submit=balance_inputs()
+    gate_area.fill('2.5')
+    gate_limits.check()
+    gate_submit.click()
+    farm=download('report-download')
+    soil=show_form('[data-fdr-residual]')
+    ok(farm['counts']['checked']==4 and not soil.locator('input:checked').count() and
+       not soil.locator('[name=area]').input_value(),'farm declarations never prefill soil scope or area')
+    ok(soil.evaluate('e=>e.scrollWidth<=e.clientWidth+2') and page.evaluate(
+       'document.documentElement.scrollWidth<=innerWidth+1'),'soil controls fit the viewport')
+    for box in soil.locator('input[type=checkbox]').all():
+        if box.get_attribute('name') not in ('loss-limits','loss-signed'):
+            box.check()
+    consent=soil.locator('[name=loss-limits]')
+    signed=soil.locator('[name=loss-signed]')
+    soil_area=soil.locator('[name=area]')
+    soil_submit=soil.locator('button[type=submit]')
+    soil_area.fill('2.5')
+    consent.check()
+    ok(not soil.evaluate('f=>f.checkValidity()') and download('report-download')==farm,
+       'signed terms need their own confirmation')
+    signed.check()
+    consent.uncheck()
+    ok(not soil.evaluate('f=>f.checkValidity()') and download('report-download')==farm,
+       'soil limit basis is separate from the farm-gate basis')
+    consent.check()
+    soil_submit.click()
+    both=download('report-download')
+    ok([v['group'] for v in both['sources']]==['balance','residual'] and both['counts']['checked']==7,
+       'one source per independently checked branch')
+    ok(both['rows'][:3]==farm['rows'][:3] and both['rows'][6]==initial['rows'][6] and
+       [v['status'] for v in both['rows'][3:6]]==['above','below','within'],'signed soil limits and unchanged balances')
+    k=both['rows'][5]
+    ok(abs(k['value']+24.593/2.5)<1e-10 and k['unit']=='kg K/ha/year' and k['lowerMargin']>0 and
+       k['upperMargin']>0,'negative K residual is not clipped')
+    ok('土壤收支残差' in data('results').inner_text() or 'Soil budget residual' in data('results').inner_text(),
+       'soil residual label does not imply measured loss')
+    ok(not both['searchEligible'] and not both['nativeParity'] and both['wholeFarmFeasibility']=='not-assessed',
+       'checking every limit still does not certify native optimization')
+    data('results').screenshot(path=str(out/f'nutrients-{width}-{lang}.png'))
+    consent.uncheck()
+    ok(download('report-download')==farm,'withdrawn soil consent retains farm balances and land')
+    consent.check()
+    soil_area.fill('3')
+    soil_submit.click()
+    ok(download('report-download')==farm and ('farm area' in data('note').inner_text() or
+       '全场面积' in data('note').inner_text()),'bad soil area does not erase independent checks')
+    soil_area.fill('2.5')
+    soil_submit.click()
+    ok(download('report-download')==both,'soil recalculation restores identical rows')
+    gate_limits.uncheck()
+    remaining=download('report-download')
+    ok(remaining['rows'][:3]==initial['rows'][:3] and remaining['rows'][3:]==both['rows'][3:] and
+       remaining['sources']==both['sources'][1:],'withdrawn balance retains soil residuals')
+    edit(31,140)
+    edited=download('report-download')
+    ok(edited['counts']['checked']==1 and not edited['sources'] and
+       not data('forms').locator('input[type=checkbox]:checked').count() and
+       all(not item.input_value() for item in data('forms').locator('[name=area]').all()),
+       'trial fertilizer edit clears both declarations, areas and measurements')
+    ok(saved==snapshot(),'mixed trial leaves the original unchanged')
     tab('annual')
     ok(not data('panel').count(),'unmounted')
     open_review()
@@ -255,7 +402,7 @@ def verify(browser, width, lang, offline):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'))
-        report=[verify(browser,*params) for params in [(1400,'en',False),(390,'both',False),(390,'zh',True)]]
+        report=[verify(browser,*params) for params in [(1400,'en',False),(390,'both',False),(390,'zh',True),(360,'both',True)]]
         browser.close()
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
     print('Decision review:',sum(r['passed'] for r in report),'checks across',len(report),'sessions.')

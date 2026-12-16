@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {artificialLand} from './fixtures/farmdesign-land-fabricated.mjs';
 import {syntheticAnnualExample} from './fixtures/farmdesign-annual-synthetic.mjs';
 import {syntheticAnnualHerd,herdDemoDraft} from './fixtures/farmdesign-herd-synthetic.mjs';
+import {input as nutrientDemo,soilDemo} from '../farmdesign-nutrients/demo.mjs';
 import {feedDemo} from '../farmdesign-feed/demo.mjs';
 import {energyRequired,energyDeclaration} from '../farmdesign-feed/energy-panel.js';
 import {annualDeclaration,runAnnualTrial} from '../src/farmdesign/annual-structure-panel.js';
@@ -13,7 +14,7 @@ import {FEED_INTAKE_SCHEMA,FEED_INTAKE_UNITS} from '../src/farmdesign/annual-fee
 import {describeAnnualFeedEnergy} from '../src/farmdesign/annual-structure.js';
 import {digest} from '../src/farmdesign/document.js';
 import {activeIndicators} from '../src/farmdesign/native-decision-contract.js';
-import {projectSavedDecisions,reviewSavedDecisions,compareSavedDecisions} from '../src/farmdesign/native-candidate-review.js';
+import {projectSavedDecisions,reviewSavedDecisions,compareSavedDecisions,savedBalanceFields,savedResidualFields} from '../src/farmdesign/native-candidate-review.js';
 
 const request=async(d,changes=[])=>({farmId:d.farmId,inputDigest:await digest(d),changes});
 const change=(id,value,unit='ha')=>({id,value,unit});
@@ -219,4 +220,284 @@ test('offline pair: preserve missing units; a tiny numeric mismatch can still re
   m.direction=-1;
   await assert.rejects(compareSavedDecisions(input,bytes(),runs),{code:'unmatched-reference-role'});
   await assert.rejects(compareSavedDecisions(Buffer.from(JSON.stringify(d)),bytes(),runs),{code:'original-input-hash'});
+});
+
+function balanceCase(){
+  const d=nutrientDemo();
+  d.optimization.variables=[decision(d,11,'Fertilizer','AmountFertilizer',1,500),
+    decision(d,12,'RotationCrop','Area',1,6)];
+  d.optimization.indicators.push({...indicator(d,5,'SumArea','Farm','Area',2,3),Objective:false},
+    {...indicator(d,6,'sNPK','NutrientFlow.SoilLosses','N',-80,80),Objective:false});
+  return d;
+}
+async function gateClaims(d){
+  const fields=await savedBalanceFields(d);
+  const area=d.tables.RCR.reduce((sum,r)=>sum+r.Area,0);
+  return {sourceInputDigest:await digest(d),
+    claims:Object.fromEntries(fields.map(f=>[f.key,f.number?String(area):'confirmed']))};
+}
+const balanceTrial=async d=>(await run(d,[],{balance:await gateClaims(d)})).review;
+const closeBalance=(a,b)=>assert(Number.isFinite(a)&&Math.abs(a-b)<1e-10);
+test('trial balances: disjoint keys, signed per-hectare margins and exact inclusive endpoints',async()=>{
+  const d=balanceCase(),before=structuredClone(d),basic=(await run(d)).review;
+  assert.equal(basic.counts.checked,1);
+  assert.equal(basic.rows.filter(x=>x.reason==='balance-not-confirmed').length,3);
+  const r=await balanceTrial(d),[n,p,k,land,soil]=r.rows;
+  assert.deepEqual(d,before);
+  assert.equal(r.rows.length,5);assert.equal(r.counts.checked,4);
+  assert.deepEqual(r.rows.map(x=>x.status),['above','within','below','within','unverified']);
+  assert.deepEqual(land,basic.rows[3]);assert.deepEqual(soil,basic.rows[4]);assert.equal(soil.value,null);
+  closeBalance(n.value,(7+14.3+57.9+3.125+.054-3.8-.08-.1)/2.5);
+  closeBalance(p.value,(3.4+5+.036-.57-.02-.0475)/2.5);
+  closeBalance(k.value,(1.2+7.5+.018-.95-.04-.041)/2.5);
+  for(const x of [n,p,k]){
+    assert.equal(x.unit,'kg '+x.variable+'/ha/year');
+    assert.equal(x.lowerMargin,x.value-x.minimum);assert.equal(x.upperMargin,x.maximum-x.value);
+    const role=d.optimization.indicators.find(v=>v.OuvID===x.id);
+    role.Minimum=role.Maximum=x.value;role.Original=-123;
+  }
+  assert.equal((await balanceTrial(d)).counts.within,4);
+  assert.equal(r.sources.length,1);assert.equal(r.sources[0].group,'balance');
+  assert.equal(r.sources[0].declarationDigest,await digest(await gateClaims(before)));
+  assert(!r.searchEligible&&!r.nativeParity&&r.wholeFarmFeasibility==='not-assessed');
+  Object.assign(d.optimization.indicators[0],{Constrain:false,Objective:true,Direction:-1});
+  Object.assign(d.optimization.indicators[1],{Objective:true,Direction:-1});
+  d.optimization.indicators.reverse();
+  const changed=await balanceTrial(d);
+  assert.deepEqual(changed.rows.map(x=>x.id),[6,5,3,2,1]);
+  assert.equal(changed.rows[4].reason,'objective-only');assert.equal(changed.rows[4].value,null);
+  assert.equal(changed.rows[3].value,p.value);assert.equal(changed.counts.dual,1);
+  assert.equal(changed.rows[3].direction,'min');assert.equal(changed.counts.checked,3);
+});
+test('trial balances: require every dedicated confirmation with exact identity; no submitted results',async()=>{
+  const d=balanceCase(),c=await gateClaims(d);
+  assert.equal(c.claims['gate-limits'],'confirmed');assert.equal(c.claims.area,'2.5');
+  for(const k of Object.keys(c.claims)){
+    const copy=structuredClone(c);delete copy.claims[k];
+    await assert.rejects(run(d,[],{balance:copy}),{code:'incomplete-balance-declaration'});
+  }
+  for(const patch of [{'gate-limits':'yes'},{'gate-purchase-1':true},{'gate-crop-2':1},
+    {area:2.5},{area:'2.5 ha'},{area:'0x10'},{area:'-1'},{area:'0'},{area:'1e999'},{area:'2.75'},
+    {nutrientBalance:1},{'animal-ledgers':'confirmed'},{bound:42}]){
+    await assert.rejects(run(d,[],{balance:{...c,claims:{...c.claims,...patch}}}),e=>!!e.code);
+  }
+  await assert.rejects(run(d,[],{balance:{...c,result:1}}),{code:'stale-balance-declaration'});
+  await assert.rejects(run(d,[],{balance:null}),{code:'stale-balance-declaration'});
+  for(const role of d.optimization.indicators.slice(0,3))role.Constrain=false;
+  assert.equal(await savedBalanceFields(d),null);
+  await assert.rejects(run(d,[],{balance:{...c,sourceInputDigest:await digest(d)}}),{code:'no-balance-limits'});
+});
+test('trial balances: the entered area corroborates the ledger; it never replaces the denominator',async()=>{
+  const d=balanceCase(),c=await gateClaims(d),expected=await balanceTrial(d);
+  c.claims.area='2.500000002';
+  const accepted=(await run(d,[],{balance:c})).review;
+  assert.deepEqual(accepted.rows,expected.rows);
+  c.claims.area='2.50000002';
+  await assert.rejects(run(d,[],{balance:c}),{code:'transfer-area'});
+});
+test('trial balances: changing fertilizer or area needs fresh consent, new mass and denominator',async()=>{
+  const d=balanceCase(),balance=await gateClaims(d),r=await balanceTrial(d);
+  const edits=[change(11,140,'kg')],edited=(await run(d,edits)).document;
+  await assert.rejects(run(d,edits,{balance}),{code:'stale-balance-declaration'});
+  const a=(await run(d,edits,{balance:await gateClaims(edited)})).review;
+  closeBalance(a.rows[0].value-r.rows[0].value,20*.5*.1/2.5);
+  closeBalance(a.rows[1].value-r.rows[1].value,20*.5*.05/2.5);
+  assert.notEqual(a.editedInputDigest,r.editedInputDigest);
+  assert.equal(a.sourceInputDigest,r.sourceInputDigest);
+  assert.notEqual(a.sources[0].declarationDigest,r.sources[0].declarationDigest);
+  const larger=[change(12,2)],next=(await run(d,larger)).document;
+  await assert.rejects(run(d,larger,{balance}),{code:'stale-balance-declaration'});
+  const staleArea={...balance,sourceInputDigest:await digest(next)};
+  await assert.rejects(run(d,larger,{balance:staleArea}),{code:'transfer-area'});
+  const b=(await run(d,larger,{balance:await gateClaims(next)})).review;
+  assert.equal(b.rows[3].value,3.5);assert.equal(b.rows[3].status,'above');
+  closeBalance(b.rows[1].value,(r.rows[1].value*2.5+2-500*.25*.003)/3.5);
+  assert.equal(d.tables.RCR[0].Area,1);assert.equal(d.tables.FRT[0].Amount,120);
+});
+test('trial balances: uncertain fertilizer, conflicting uses and unsupported cases do not become zero',async()=>{
+  const d=balanceCase();d.tables.FRT[0].DMContent=0;
+  const withheld=await balanceTrial(d);
+  assert.equal(withheld.counts.checked,1);
+  assert(withheld.rows.slice(0,3).every(v=>v.status==='unverified'&&v.value===null&&
+    v.lowerMargin===null&&v.upperMargin===null&&v.reason==='gate-zero-DM'));
+  assert.equal(withheld.rows[3].status,'within');
+  const partial=balanceCase();partial.tables.FRT[1].PContent=null;
+  assert.deepEqual((await balanceTrial(partial)).rows.slice(0,3).map(r=>r.group),['balance',null,'balance']);
+  const conflict=balanceCase();conflict.tables.APR[0].ToHomeUse=35;
+  assert.equal((await balanceTrial(conflict)).counts.checked,1);
+  const fuel=balanceCase();fuel.tables.PRD[0].ToBurning=1;
+  await assert.rejects(balanceTrial(fuel),{code:'gate-paths'});
+  const dormant=balanceCase();
+  dormant.tables.ANM.push({...dormant.tables.ANM[0],AnmID:7,AnmNumber:0,Weight:0,EDMFactor:0,
+    Whereabouts:'0|0|0|0',LengthGrazingPeriod:0});
+  const c=await gateClaims(dormant);assert.equal(c.claims['gate-inactive-7'],'confirmed');
+  delete c.claims['gate-inactive-7'];
+  await assert.rejects(run(dormant,[],{balance:c}),{code:'incomplete-balance-declaration'});
+  assert.equal((await balanceTrial(dormant)).counts.checked,4);
+  for(const change of [d=>d.tables.APR=[],d=>d.provenance.version='4.21.5.0',d=>d.tables.HMR[0]._Number=2]){
+    const other=balanceCase();change(other);assert.equal(await savedBalanceFields(other),null);
+    const r=(await run(other)).review;assert.equal(r.counts.checked,1);assert.equal(r.rows[0].reason,'balance-outside-scope');
+  }
+});
+async function balancePair(){
+  const d=balanceCase(),p=fabricatedPair();
+  d.provenance=p.d.provenance;
+  d.optimization.indicators=d.optimization.indicators.slice(0,1);
+  const input=Buffer.from(JSON.stringify(d)),balance=await gateClaims(d);
+  const output=JSON.parse(p.bytes()),m=output.metrics[0],c=output.constraints[0];
+  output.farmId=d.farmId;output.inputDigest=sha(input);
+  const n=78.399,rate=n/2.5,key='sNPK:NutrientFlow.Balance:N';
+  Object.assign(m,{key,value:rate,unit:null,isObjective:false});
+  Object.assign(c,{key,value:rate,minimum:1,maximum:8});
+  const modules=output.modules={Areas:{FarmSize:{Area:2.5}},NutrientFlows:{Balance:{N:n}},NutrientFlowsPerHa:{Balance:{N:rate}}};
+  const replay=()=>compareSavedDecisions(input,Buffer.from(JSON.stringify(output)),{balance});
+  return {m,c,modules,replay};
+}
+test('trial balance references: a blank metric unit stays blank, both archived ledgers must corroborate the basis',async()=>{
+  const ok=await balancePair(),[row]=(await ok.replay()).rows;
+  assert.equal(row.unitKnown,false);assert.equal(row.unitBasis,'confirmed-annual-and-per-ha-balances');
+  assert(row.comparable&&row.sameInterval&&row.withinTolerance&&row.signMatches);
+  for(const change of [
+    p=>p.m.unit='kg N/year',p=>p.m.unit='kg P/ha/year',p=>delete p.m.unit,
+    p=>delete p.modules.NutrientFlows,p=>p.modules.NutrientFlowsPerHa.Balance.N=78.399,
+    p=>p.modules.NutrientFlows.Balance.N+=.1,p=>p.modules.Areas.FarmSize.Area=1,
+    p=>delete p.modules.Areas,p=>p.c.value+=1e-11,p=>p.c.minimum=.5
+  ]){
+    const p=await balancePair();change(p);
+    await assert.rejects(p.replay(),e=>!!e.code);
+  }
+});
+
+function mixedCase(){
+  const d=soilDemo();
+  d.optimization.variables=balanceCase().optimization.variables;
+  d.optimization.indicators.push({...indicator(d,10,'SumArea','Farm','Area',2,3),Objective:false});
+  return d;
+}
+async function residualClaims(d){
+  const fields=await savedResidualFields(d);
+  const area=d.tables.RCR.reduce((sum,r)=>sum+r.Area,0);
+  return {sourceInputDigest:await digest(d),
+    claims:Object.fromEntries(fields.map(f=>[f.key,f.number?String(area):'confirmed']))};
+}
+const allInputs=async d=>({balance:await gateClaims(d),residual:await residualClaims(d)});
+const mixedTrial=async d=>(await run(d,[],await allInputs(d))).review;
+
+test('soil residuals: keep signed residuals and whole-farm balances in separate rows and declarations',async()=>{
+  const d=mixedCase(),before=structuredClone(d),claims=await allInputs(d);
+  const basic=(await run(d)).review;
+  assert.deepEqual(basic.rows.map(v=>v.reason),[...Array(3).fill('balance-not-confirmed'),
+    ...Array(3).fill('residual-not-confirmed'),null]);
+  const a=(await run(d,[],{balance:claims.balance})).review;
+  const z=(await run(d,[],{residual:claims.residual})).review;
+  const both=(await run(d,[],claims)).review;
+  assert.deepEqual(d,before);
+  assert.equal(a.counts.checked,4);assert.equal(z.counts.checked,4);assert.equal(both.counts.checked,7);
+  assert.deepEqual(a.rows.slice(3),basic.rows.slice(3));
+  assert.deepEqual(z.rows.slice(0,3),basic.rows.slice(0,3));
+  assert.deepEqual(both.rows,[...a.rows.slice(0,3),...z.rows.slice(3)]);
+  assert.deepEqual(both.sources,[...a.sources,...z.sources]);
+  assert.notEqual(both.sources[0].declarationDigest,both.sources[1].declarationDigest);
+  const [n,p,k]=both.rows.slice(3);
+  closeBalance(n.value,(14.7+3.125+.7056+8.299682571045862-5.046-9.75)/2.5);
+  closeBalance(p.value,2.7305/2.5);closeBalance(k.value,-24.593/2.5);
+  assert.deepEqual([n,p,k].map(r=>r.status),['above','below','within']);
+  assert(k.value<0&&k.lowerMargin>0&&k.upperMargin>0);
+  for(const [i,row] of [n,p,k].entries()){
+    assert.equal(row.group,'residual');assert.notEqual(row.value,both.rows[i].value);
+    assert.equal(row.unit,'kg '+row.variable+'/ha/year');
+    const role=d.optimization.indicators[i+3];
+    role.Minimum=role.Maximum=row.value;role.Original=123456;
+  }
+  assert((await mixedTrial(d)).rows.slice(3,6).every(r=>r.status==='within'&&r.lowerMargin===0&&r.upperMargin===0));
+  Object.assign(d.optimization.indicators[3],{Objective:true,Direction:-1,Constrain:false});
+  Object.assign(d.optimization.indicators[4],{Objective:true,Direction:1});
+  d.optimization.indicators.reverse();
+  const byId=new Map((await mixedTrial(d)).rows.map(row=>[row.id,row]));
+  assert.equal(byId.get(4).reason,'objective-only');assert.equal(byId.get(4).value,null);
+  assert.equal(byId.get(5).direction,'max');assert.equal(byId.get(5).status,'within');
+  assert(!both.nativeParity&&!both.searchEligible&&both.wholeFarmFeasibility==='not-assessed');
+});
+
+test('soil residuals: no shared consent, partial consent, stale area or precomputed measurements',async()=>{
+  const d=mixedCase(),{balance,residual}=await allInputs(d);
+  for(const key of ['loss-signed','loss-limits','loss-dmd','loss-recipient-2','area'])assert(Object.hasOwn(residual.claims,key));
+  for(const key of Object.keys(residual.claims)){
+    const copy=structuredClone(residual);delete copy.claims[key];
+    await assert.rejects(run(d,[],{balance,residual:copy}),{code:'incomplete-residual-declaration'});
+  }
+  for(const patch of [{'loss-signed':true},{'loss-limits':'yes'},{'gate-limits':'confirmed'},{area:'2.50002'},{area:'-1'},
+    {area:'2.5 ha'},{area:'0x2'},{soilValue:0},{point:1},{unit:'kg/ha'},{n:-1}]){
+    await assert.rejects(run(d,[],{residual:{...residual,claims:{...residual.claims,...patch}}}),e=>!!e.code);
+  }
+  await assert.rejects(run(d,[],{balance:residual}),{code:'incomplete-balance-declaration'});
+  await assert.rejects(run(d,[],{residual:balance}),{code:'incomplete-residual-declaration'});
+  await assert.rejects(run(d,[],{residual:{...residual,value:42}}),{code:'stale-residual-declaration'});
+  const same={...residual,claims:{...residual.claims,area:'2.500000002'}};
+  assert.deepEqual((await run(d,[],{residual:same})).review.rows,(await run(d,[],{residual})).review.rows);
+  for(const role of d.optimization.indicators.slice(3,6))role.Constrain=false;
+  assert.equal(await savedResidualFields(d),null);assert(await savedBalanceFields(d));
+  await assert.rejects(run(d,[],{residual:{...residual,sourceInputDigest:await digest(d)}}),{code:'no-residual-limits'});
+});
+
+test('soil residuals: changes recalculate both ledgers and require fresh declarations',async()=>{
+  const d=mixedCase(),old=await allInputs(d),base=await mixedTrial(d),changes=[change(11,140,'kg')];
+  const doc=(await run(d,changes)).document,claims=await allInputs(doc);
+  await assert.rejects(run(d,changes,{...claims,residual:old.residual}),{code:'stale-residual-declaration'});
+  await assert.rejects(run(d,changes,{...claims,balance:old.balance}),{code:'stale-balance-declaration'});
+  const changed=(await run(d,changes,claims)).review;
+  closeBalance(changed.rows[0].value-base.rows[0].value,20*.5*.1/2.5);
+  closeBalance(changed.rows[3].value-base.rows[3].value,20*.5*.1*(1-.18*.04)/2.5);
+  closeBalance(changed.rows[4].value-base.rows[4].value,20*.5*.05/2.5);
+  const areaChanges=[change(12,2)],bigger=(await run(d,areaChanges)).document;
+  const stale=await residualClaims(bigger);stale.claims.area='2.5';
+  await assert.rejects(run(d,areaChanges,{residual:stale}),{code:'transfer-area'});
+  const updated=(await run(d,areaChanges,await allInputs(bigger))).review;
+  assert.equal(updated.rows[6].value,3.5);assert.notEqual(updated.rows[3].value,changed.rows[3].value);
+  assert.equal(d.tables.FRT[0].Amount,120);assert.equal(d.tables.RCR[0].Area,1);
+});
+
+test('soil residuals: preserve unrelated limits when soil prerequisites or fertilizer basis fail',async()=>{
+  const d=mixedCase();d.tables.FRT[0].DMContent=0;
+  const r=await mixedTrial(d);assert.equal(r.counts.checked,1);
+  for(const [i,v] of r.rows.slice(0,6).entries()){
+    assert.equal(v.status,'unverified');assert.equal(v.reason,i<3?'gate-zero-DM':'loss-zero-dm');
+    assert.equal(v.value,null);assert.equal(v.upperMargin,null);assert.equal(v.lowerMargin,null);
+  }
+  const f=mixedCase();f.tables.CFR=nutrientDemo().tables.CFR;
+  const c=await mixedTrial(f);assert.equal(c.counts.checked,4);
+  assert(c.rows.slice(3,6).every(v=>v.value===null&&v.reason==='loss-field-fertilizer'));
+  assert.deepEqual(c.rows.slice(0,3),(await balanceTrial(f)).rows.slice(0,3));
+  const missing=mixedCase();missing.tables.MAN[1].FractionBeddingMaterial=0;
+  assert.equal(await savedResidualFields(missing),null);
+  const k=await balanceTrial(missing);assert.equal(k.counts.checked,4);
+  assert(k.rows.slice(3,6).every(v=>v.value===null&&v.reason==='residual-outside-scope'));
+});
+
+async function residualPair(){
+  const d=mixedCase(),p=fabricatedPair();
+  d.provenance=p.d.provenance;
+  d.optimization.indicators=d.optimization.indicators.slice(5,6);
+  const input=Buffer.from(JSON.stringify(d)),residual=await residualClaims(d);
+  const output=JSON.parse(p.bytes()),m=output.metrics[0],c=output.constraints[0];
+  output.farmId=d.farmId;output.inputDigest=sha(input);
+  const k=-24.593,rate=k/2.5,key='sNPK:NutrientFlow.SoilLosses:K';
+  Object.assign(m,{key,value:rate,unit:'kg element/ha/year',isObjective:false});
+  Object.assign(c,{key,value:rate,minimum:-12,maximum:8});
+  const modules=output.modules={Areas:{FarmSize:{Area:2.5}},NutrientFlows:{SoilLosses:{K:k}},NutrientFlowsPerHa:{SoilLosses:{K:rate}}};
+  const replay=()=>compareSavedDecisions(input,Buffer.from(JSON.stringify(output)),{residual});
+  return {m,c,modules,replay};
+}
+test('soil references: generic elemental units require the named element in both ledgers',async()=>{
+  const ok=await residualPair(),[row]=(await ok.replay()).rows;
+  assert(row.unitKnown&&row.comparable&&row.sameInterval&&row.withinTolerance&&row.signMatches);
+  assert.equal(row.unitBasis,'confirmed-annual-and-per-ha-soil-residuals');
+  for(const change of [
+    p=>p.m.unit='kg N/ha/year',p=>p.m.unit='kg element/year',p=>p.m.unit=null,p=>delete p.m.unit,
+    p=>p.modules.NutrientFlowsPerHa.SoilLosses.K*=-1,p=>p.modules.NutrientFlows.SoilLosses.K+=.2,
+    p=>p.modules.NutrientFlows={Balance:{K:-24.593}},p=>p.modules.Areas.FarmSize.Area=1,
+    p=>delete p.modules.NutrientFlowsPerHa.SoilLosses.K,p=>p.c.value+=1e-11,p=>p.c.minimum=-11
+  ]){
+    const p=await residualPair();change(p);await assert.rejects(p.replay(),e=>!!e.code);
+  }
 });

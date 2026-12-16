@@ -72,8 +72,83 @@ export function countIndicatorRoles(rows){
     above:bounds.filter(r=>r.status==='above').length,unverified:bounds.filter(r=>r.status==='unverified').length};
 }
 
+// A farm-boundary balance and a signed soil residual have different inputs,
+// consent keys, and output roles, even for the same element and unit.
+const nutrients={
+  balance:{section:'farmGate',metric:'Balance',prefix:'gate'},
+  residual:{section:'soilLosses',metric:'SoilLosses',prefix:'loss'}
+};
+const branches=Object.keys(nutrients);
+const matches=(row,branch)=>row.entity==='sNPK'&&row.name==='NutrientFlow.'+nutrients[branch].metric&&
+  ['N','P','K'].includes(row.variable);
+const near=(x,y)=>finite(x)&&finite(y)&&Math.abs(x-y)<=1e-8+1e-12*Math.abs(y);
+
+/** Shared with the trial panel. A malformed or unsupported nutrient ledger
+ * must not prevent the independent land, feed and labour checks. */
+async function nutrientFields(doc,branch){
+  const {section,prefix}=nutrients[branch];
+  try{
+    const {specification}=await import('../../farmdesign-nutrients/bridge.js');
+    const {fields}=specification(section,doc);
+    if(fields?.some(f=>f.key===prefix+'-limits'))return fields;
+  }catch{/* This declaration stays unavailable. */}
+  return null;
+}
+
+export const savedBalanceFields=doc=>nutrientFields(doc,'balance');
+export const savedResidualFields=doc=>nutrientFields(doc,'residual');
+
+/** The saved interval is per hectare, not the annual whole-farm result. Only
+ * the independently completed trial form may request this additional check.
+ * Do not import a precomputed quantity, including results from the nutrient tab.
+ */
+async function trialNutrients(d,hash,rows,branch,confirmation){
+  const {section,prefix,metric}=nutrients[branch];
+  check(known(confirmation,['sourceInputDigest','claims'])&&confirmation.sourceInputDigest===hash,
+    'stale-'+branch+'-declaration');
+  const wanted=rows.filter(v=>v.constraint&&matches(v,branch));
+  check(wanted.length>0,'no-'+branch+'-limits');
+  const {specification,calculateComponent}=await import('../../farmdesign-nutrients/bridge.js');
+  const spec=specification(section,d);
+  check(!spec.blocked,spec.blocked);
+  const keys=spec.fields.map(f=>f.key),c=confirmation.claims;
+  check(keys.includes(prefix+'-limits')&&keys.includes('area')&&new Set(keys).size===keys.length&&
+    (branch!=='residual'||keys.includes('loss-signed'))&&
+    known(c,keys)&&keys.every(k=>Object.hasOwn(c,k)&&(k==='area'||c[k]==='confirmed')),
+    'incomplete-'+branch+'-declaration');
+  check(typeof c.area==='string'&&c.area.length<=64&&/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(c.area)&&
+    finite(Number(c.area))&&Number(c.area)>0,'transfer-area');
+  const result=calculateComponent(section,d,c),seen=new Set(),bounds=[];
+  // The entered area is independent corroboration, not an alternate divisor.
+  // Use the actual trial ledger as in the nutrient component (including small
+  // rounding differences in the confirmation within the component tolerance).
+  const area=d.tables.RCR.reduce((s,r)=>s+r.Area,0);
+  check(finite(area)&&area>0&&near(Number(c.area),area),'transfer-area');
+  for(const group of result.groups){
+    const b=group.bounds;if(!b)continue;
+    const row=wanted.find(v=>v.id===b.id);
+    check(row&&!seen.has(row.id)&&row.key===b.key&&group.element===row.variable&&
+      b.minimum===row.minimum&&b.maximum===row.maximum&&b.unit==='kg '+row.variable+'/ha/year','unmatched-output');
+    const cells=result.rows.filter(x=>x.group===row.variable&&x.id===prefix+'-'+metric+'.'+row.variable);
+    const [annual,intensity]=cells[0]?.cells??[];
+    check(cells.length===1&&annual?.unit==='kg '+row.variable+'/year'&&intensity?.unit===b.unit&&
+      intensity.value===b.value,'unmatched-output');
+    if(b.status==='unavailable'){
+      check(b.value===null&&b.reason&&annual.value===null&&intensity.state==='unavailable','unmatched-output');
+    }else{
+      check(intensity.state==='finite'&&finite(annual.value)&&near(annual.value/area,b.value)&&
+        Math.sign(annual.value)===Math.sign(b.value)&&
+        b.status===status(b.value,row.minimum,row.maximum),'unmatched-output');
+    }
+    seen.add(row.id);bounds.push(b);
+  }
+  check(seen.size===wanted.length,'unmatched-output');
+  return bounds;
+}
+
 function pending(row){
   if(!row.constraint)return 'objective-only';
+  for(const branch of branches)if(matches(row,branch))return branch+'-not-confirmed';
   if(row.key===PROFIT_POINTER)return 'annual-profit-not-confirmed';
   if(row.key===REGULAR_LABOUR_POINTER)return 'annual-labour-not-confirmed';
   if(row.entity==='sFeed'&&feedNames.includes(row.name)&&feedKeys.includes(row.variable))
@@ -87,7 +162,7 @@ function pending(row){
  */
 export async function reviewSavedDecisions(document,request,evidence={}){
   const supplied=structuredClone(evidence);
-  check(known(supplied,['herdRun','profitRun','feed']),'invalid-evidence');
+  check(known(supplied,['herdRun','profitRun','feed',...branches]),'invalid-evidence');
   const {document:d,manifest}=await projectSavedDecisions(document,request);
   const source=d.optimization.indicators,roles=activeIndicators(d);
   const byId=new Map(),indices=new Map();
@@ -102,6 +177,11 @@ export async function reviewSavedDecisions(document,request,evidence={}){
     check(weight===null||finite(weight),'invalid-weight');
     byId.set(role.id,{...role,weight,group:null,unit:null,value:null,
       lowerMargin:null,upperMargin:null,status:'unverified',reason:pending(role)});
+  }
+  for(const branch of branches){
+    if(supplied[branch]!==undefined||!roles.some(v=>v.constraint&&matches(v,branch)))continue;
+    if(await nutrientFields(d,branch))continue;
+    for(const row of byId.values())if(row.reason===branch+'-not-confirmed')row.reason=branch+'-outside-scope';
   }
   const sources=[];
   function record(id,key,min,max,value,unit,group,reported){
@@ -154,6 +234,18 @@ export async function reviewSavedDecisions(document,request,evidence={}){
     if(feed.energy!==undefined)await add('energy',evaluateAnnualFeedEnergy(d,feed.intake,feed.energy),
       {intake:feed.intake,energy:feed.energy});
   }
+  for(const branch of branches){
+    if(supplied[branch]===undefined)continue;
+    const list=await trialNutrients(d,manifest.editedInputDigest,roles,branch,supplied[branch]);
+    for(const b of list){
+      if(b.status==='unavailable'){
+        byId.get(b.id).reason=b.reason;
+      }else{
+        record(b.id,b.key,b.minimum,b.maximum,b.value,b.unit,branch,b.status);
+      }
+    }
+    sources.push({group:branch,declarationDigest:await digest(supplied[branch])});
+  }
   const rows=[...byId.values()],counts=countIndicatorRoles(rows);
   return {document:d,review:{...manifest,sources,rows,counts}};
 }
@@ -177,8 +269,27 @@ export async function compareSavedDecisions(inputBytes,outputBytes,evidence={}){
     const result={id:row.id,group:row.group,key:row.key,comparable:false,
       unitKnown:typeof ref.unit==='string'&&ref.unit.trim().length>0,
       bitIdentical:null,withinTolerance:null,sameInterval:null,signMatches:null};
-    if(!result.unitKnown||row.status==='unverified')return result;
-    check(row.unit===ref.unit,'reference-unit-mismatch');
+    if(row.status==='unverified')return result;
+    // 4.21.7.0's farm balance may have a null unit. Preserve unitKnown=false.
+    // For soil residuals a null unit is invalid. The generic unit "element"
+    // must also be tied to the exact key and to both archived ledgers.
+    if(branches.includes(row.group)){
+      const {metric}=nutrients[row.group];
+      const e=row.variable,area=archive.modules?.Areas?.FarmSize?.Area;
+      const whole=archive.modules?.NutrientFlows?.[metric]?.[e],perHa=archive.modules?.NutrientFlowsPerHa?.[metric]?.[e];
+      const enabled=archive.constraints.find(x=>x.key===row.key),farm=row.group==='balance';
+      check(matches(row,row.group)&&row.unit==='kg '+e+'/ha/year'&&
+        (m.unit===row.unit||(farm?m.unit===null:m.unit==='kg element/ha/year')),'reference-unit-mismatch');
+      check(finite(area)&&area>0&&near(area,d.tables.RCR.reduce((s,r)=>s+r.Area,0))&&
+        finite(whole)&&near(whole/area,perHa)&&Math.sign(whole)===Math.sign(perHa)&&near(perHa,ref.referenceValue)&&
+        Math.sign(perHa)===Math.sign(ref.referenceValue)&&enabled.value===ref.referenceValue&&
+        status(perHa,ref.minimum,ref.maximum)===status(ref.referenceValue,ref.minimum,ref.maximum),
+        'reference-'+row.group+'-basis');
+      result.unitBasis=farm?'confirmed-annual-and-per-ha-balances':'confirmed-annual-and-per-ha-soil-residuals';
+    }else{
+      if(!result.unitKnown)return result;
+      check(row.unit===ref.unit,'reference-unit-mismatch');
+    }
     const r=ref.referenceValue,v=row.value;
     return {...result,comparable:true,bitIdentical:Object.is(v,r),
       withinTolerance:Math.abs(v-r)<=1e-8+1e-12*Math.abs(r),

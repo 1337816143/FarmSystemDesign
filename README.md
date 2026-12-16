@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.19 研究预览
+# FarmSystem Design · v0.4.20 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.20：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 土地约束试算 →「项目决策与约束（可选）」中，试改作物面积或肥料用量。分别确认全场养分收支和土壤残差的核算条件后，查看哪些元素超出项目设定的上下限。[试算方法与六例核对](docs/FARMDESIGN_SAVED_DECISIONS.md)。
 
 v0.4.19：在 FarmDESIGN 的[养分与土壤试算](farmdesign-nutrients/index.html)中载入 2.5 公顷示例。分别查看氮、磷、钾的投入、作物吸收、侵蚀及年度收支残差，按每公顷残差核对单项限值。[计算方法与六例对照](docs/FARMDESIGN_SOIL_LOSSES.md)。
 

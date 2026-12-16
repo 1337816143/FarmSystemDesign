@@ -4,7 +4,7 @@ import {download,esc} from '../utils.js';
 import {digest,TABLES} from './document.js';
 import {fieldPair} from './i18n.js';
 import {inspectDecisionSpace,activeIndicators,requireDecision as check} from './native-decision-contract.js';
-import {reviewSavedDecisions,decisionMeasurementUnit,countIndicatorRoles} from './native-candidate-review.js';
+import {reviewSavedDecisions,decisionMeasurementUnit,countIndicatorRoles,savedBalanceFields,savedResidualFields} from './native-candidate-review.js';
 import {REGULAR_LABOUR_POINTER} from './annual-regular-constraint.js';
 import {PROFIT_POINTER} from './annual-profit-constraint.js';
 import {herdAnnualPanel,emptyHerdAnnual,refreshHerdAnnualForm,herdAnnualDeclaration,runHerdAnnualTrial} from './annual-herd-panel.js';
@@ -16,6 +16,24 @@ const table=(titles,body)=>'<div class="fd-table-scroll bd-annual-result-table">
   titles.map(s=>'<th scope="col">'+esc(s)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 const details=(title,body)=>'<details class="bd-study-details"><summary>'+esc(title)+'</summary>'+body+'</details>';
 const readings={
+  'residual-not-confirmed':['待核对土壤收支残差','Confirm soil budget residuals'],
+  'residual-outside-scope':['该项目无法核对土壤残差限值','Soil residual limits unavailable for this project'],
+  'loss-zero-dm':['已购肥料的干物率为零','Positive fertilizer purchase with zero dry matter'],
+  'loss-field-fertilizer':['项目含分田块施肥记录','Project includes field-specific fertilizer applications'],
+  'loss-purchase':['肥料购入量或组成不全','Missing fertilizer purchases or composition'],
+  'loss-uptake':['作物养分吸收待核对','Check crop nutrient uptake'],
+  'loss-excretion':['畜群养分排出待核对','Check herd excretion'],
+  'loss-digester':['作物发酵与消化液待核对','Check crop digestion and digestate'],
+  'loss-direct':['直接还土量待核对','Check direct crop returns'],
+  'loss-fertilizer-n':['购肥施用时氮挥发待核对','Check N volatilization from applied fertilizer'],
+  'loss-pools':['粪肥储存与施用待核对','Check manure storage and application'],
+  'loss-reconciliation':['土壤收支分项未核平','Soil budget components do not reconcile'],
+  'balance-not-confirmed':['待核对养分收支','Confirm farm nutrient balances'],
+  'balance-outside-scope':['该项目无法核对收支限值','Balance limits unavailable for this project'],
+  'gate-zero-DM':['已购肥料的干物率为零','Positive fertilizer purchase with zero dry matter'],
+  'gate-no-purchases':['缺少肥料购入台账','Missing fertilizer purchase ledger'],
+  'gate-animal-ledger':['饲料与畜产品养分待核对','Check feed and animal-product nutrients'],
+  'gate-component-unavailable':['养分流量或含量不全','Missing quantity or composition'],
   'within':['区间内','Within'],'below':['低于下限','Below minimum'],'above':['高于上限','Above maximum'],
   'unverified':['未核对','Unchecked'],'unsupported-exact-mode':['精确值规则，只读','Exact mode, read-only'],
   'derived-herd-size':['后备畜群头数，只读','Derived herd size, read-only'],
@@ -26,6 +44,17 @@ const readings={
   'undefined-frequency':['轮作总面积为零','Zero rotation area']
 };
 const issues={
+  'transfer-area':['请核对本次试算的全年全场面积（ha）。','Check the annual farm area in this trial (ha).'],
+  'incomplete-residual-declaration':['请逐项核对土壤收支、各项符号及每公顷年度限值。','Confirm the complete soil budget, signed terms and annual limits per hectare.'],
+  'loss-bedding':['请核对垫料、饲喂损耗及接收粪池。','Check bedding, feed losses and the receiving manure pool.'],
+  'loss-profile':['请核对饲料消化率及畜群排出量。','Check feed digestibility and herd excretion.'],
+  'loss-input':['请核对作物还田、粪肥及土壤收支记录。','Check crop returns, manure and soil budget records.'],
+  'incomplete-balance-declaration':['请逐项核对，并另行确认按每公顷每年设定的限值。','Check the inputs and separately confirm the per-hectare annual basis of the limits.'],
+  'gate-animals':['请核对畜群在场时间、粪肥去向和分配比例。','Check livestock hours and manure destinations and shares.'],
+  'gate-paths':['此项不含焚烧、薪柴和额外交易。','This check excludes burning, fuelwood and additional transactions.'],
+  'gate-input':['请核对全场购入、外供和家庭消费记录。','Check farm purchases, exports and household use.'],
+  'transfer-feed-shortage':['畜产品返饲量超过可用自产量。','Refeeding exceeds available on-farm animal production.'],
+  'transfer-DM':['有产出或使用记录的畜产品缺少有效干物率。','An animal product with positive fresh mass lacks a valid dry matter percentage.'],
   'invalid-decision-value':['检查可调区间、单位及畜群头数。','Check bounds, units and integer headcounts.'],
   'replacement-tie':['后备头数恰好处于半头边界，取整规则尚未核定。','Rounding at half a replacement head is not verified.'],
   'replacement-link':['缺少后备畜群关系。','Missing replacement relationship.'],
@@ -69,8 +98,8 @@ function outcomeName(v,t){
     if(Object.hasOwn(kind,v.variable))return period+' · '+t(...kind[v.variable]);
   }
   if(v.entity==='sNPK'&&['N','P','K'].includes(v.variable)){
-    if(v.name==='NutrientFlow.SoilLosses')return t('土壤养分损失','Soil losses')+' · '+v.variable;
-    if(v.name==='NutrientFlow.Balance')return t('养分平衡','Nutrient balance')+' · '+v.variable;
+    if(v.name==='NutrientFlow.SoilLosses')return t('土壤收支残差','Soil budget residual')+' · '+v.variable;
+    if(v.name==='NutrientFlow.Balance')return t('全场养分收支','Farm nutrient balance')+' · '+v.variable;
   }
   if(v.key==='OrganicMatter:Organic matter balance:Balance')return t('有机质平衡','Organic matter balance');
   if(v.key==='EnergyFlow:EnergyProduction:TotalEnergyProduced')return t('能源总产量','Total energy produced');
@@ -129,7 +158,32 @@ function intakeForm(doc,t){
   }};
 }
 
-function confirmationForms(doc,r,t){
+async function nutrientForm(doc,t,branch){
+  const soil=branch==='residual';
+  const fields=await (soil?savedResidualFields:savedBalanceFields)(doc);
+  if(!fields)return '';
+  // The optional per-ha consent on the nutrient page is mandatory for this
+  // specific action. No area or checkbox is prefilled, including after edits.
+  const title=soil?t('土壤氮磷钾收支残差','Soil N, P and K budget residuals'):
+    t('全场氮磷钾收支','Whole-farm N, P and K balances');
+  const action=soil?t('核对土壤残差限值','Check soil residual limits'):t('核对养分收支限值','Check nutrient balance limits');
+  const help=soil?
+    t('土壤输入扣除作物净吸收和侵蚀。正值为盈余，负值为缺口，单位为 kg 元素/ha/年。',
+      'Soil inputs less net crop uptake and erosion. Positive values are surpluses, negative values deficits, in kg of element/ha/year.'):
+    t('按全场输入减输出，除以本次试算的全场面积。只核对项目已设上下限的元素。',
+      'Farm inputs minus outputs, divided by trial farm area. Only elements with enabled limits are checked.');
+  return '<form method="dialog" data-fdr-'+branch+' autocomplete="off"><fieldset><legend>'+
+    title+'</legend><p>'+help+'</p>'+
+    fields.map(f=>{
+      const label=esc(t(...f.label)),name=esc(f.key);
+      return f.number?
+        '<div class="bd-annual-fields"><label>'+label+'<input type="number" required min="0" step="any" name="'+name+'"></label></div>':
+        '<label class="bd-annual-check"><input type="checkbox" required name="'+name+'" value="confirmed"><span>'+label+'</span></label>';
+    }).join('')+
+    '</fieldset><div class="fd-buttons"><button type="submit">'+action+'</button></div></form>';
+}
+
+async function confirmationForms(doc,r,t){
   const keys=new Set(r.rows.filter(v=>v.constraint).map(v=>v.key));
   const eligible=!annualEligibility(doc),sections=[];
   const feed=r.rows.some(v=>v.constraint&&v.entity==='sFeed')&&doc.provenance?.version==='4.21.7.0'&&
@@ -140,6 +194,22 @@ function confirmationForms(doc,r,t){
     annualPanel(doc,emptyAnnual(),'en',t)));
   const intake=feed?intakeForm(doc,t):null;
   if(intake)sections.push(details(t('核对饲料偏差','Check feed deviations'),intake.html));
+  if(r.rows.some(v=>v.reason==='balance-not-confirmed')){
+    const html=await nutrientForm(doc,t,'balance');
+    if(html)sections.push(details(t('核对养分收支限值','Check nutrient balance limits'),html));
+  }
+  if(r.rows.some(v=>v.reason==='balance-outside-scope')){
+    sections.push('<p>'+t('养分收支限值需同一农场全年的作物、畜群、畜产品和家庭台账。',
+      'Balance limits require annual crop, herd, animal-product and household records for the same farm.')+'</p>');
+  }
+  if(r.rows.some(v=>v.reason==='residual-not-confirmed')){
+    const html=await nutrientForm(doc,t,'residual');
+    if(html)sections.push(details(t('核对土壤残差限值','Check soil residual limits'),html));
+  }
+  if(r.rows.some(v=>v.reason==='residual-outside-scope')){
+    sections.push('<p>'+t('土壤残差需另核对消化率、接收垫料的粪池和土壤收支分项。',
+      'Soil residuals also require digestion, a receiving pool for bedding and soil budget components.')+'</p>');
+  }
   return {intake,html:sections.length?'<p>'+t('按本次试算输入逐项确认，修改试算值后须重新核对。','Confirm the trial data below. Edits clear these confirmations.')+'</p>'+sections.join(''):''};
 }
 
@@ -200,6 +270,10 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
           next.profitRun=await runAnnualTrial(trial,declaration);
         }else if(form.matches('[data-fdr-intake]')){
           next.feed={sourceInputDigest:inputs.hash,intake:inputs.intake.declare(form)};
+        }else if(form.matches('[data-fdr-balance]')){
+          next.balance={sourceInputDigest:inputs.hash,claims:Object.fromEntries(new FormData(form))};
+        }else if(form.matches('[data-fdr-residual]')){
+          next.residual={sourceInputDigest:inputs.hash,claims:Object.fromEntries(new FormData(form))};
         }else if(form.id==='fd-feed-energy-confirm'){
           check(scope&&next.feed,'feed-coverage-unconfirmed');
           next.feed={...next.feed,energy:energyDeclaration(scope,new Set(new FormData(form).keys()))};
@@ -210,7 +284,9 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
       if(!live(id))return;
       const {document:trial,review:r}=checked;
       if(form===input){
-        inputs={...confirmationForms(trial,r,t),doc:trial,hash:r.editedInputDigest,baseline:r.rows};
+        const prepared=await confirmationForms(trial,r,t);
+        if(!live(id))return;
+        inputs={...prepared,doc:trial,hash:r.editedInputDigest,baseline:r.rows};
         forms.innerHTML=inputs.html;
         // These independent forms use the annual contracts for this copy only.
         const btn=find('[data-annual-run]');
@@ -256,6 +332,10 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
       delete evidence.herdRun;stale=['labour'];
     }else if(form.matches('[data-annual-form]')){
       delete evidence.profitRun;stale=['profit'];
+    }else if(form.matches('[data-fdr-balance]')){
+      delete evidence.balance;stale=['balance'];
+    }else if(form.matches('[data-fdr-residual]')){
+      delete evidence.residual;stale=['residual'];
     }else if(form.matches('[data-fdr-intake]')){
       delete evidence.feed;stale=['intake','energy'];scope=null;
       find('[data-fdr-energy]').replaceChildren();
@@ -266,7 +346,8 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
     const active=current?.review;
     if(active&&stale&&active.sources.some(s=>stale.includes(s.group))){
       const affected={'annual-labour-not-confirmed':'labour','annual-profit-not-confirmed':'profit',
-        'intake-not-confirmed':'intake','energy-not-confirmed':'energy'};
+        'intake-not-confirmed':'intake','energy-not-confirmed':'energy','balance-not-confirmed':'balance',
+        'residual-not-confirmed':'residual'};
       const rows=active.rows.map((r,i)=>{
         const saved=inputs.baseline[i];
         return stale.includes(r.group||affected[saved.reason])?saved:r;

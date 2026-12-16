@@ -1,6 +1,6 @@
 {
-  "version": "0.4.19",
-  "name": "FarmDESIGN annual soil N, P and K budget residuals",
+  "version": "0.4.20",
+  "name": "FarmDESIGN trial nutrient and soil limits",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Open the FarmDESIGN nutrient and soil pilot. Load the 2.5 ha example or choose a compatible local farm.",
-    "Compare nitrogen, phosphorus and potassium inputs with crop uptake and erosion. Follow direct returns, manure, fertilizer and nitrogen losses for the whole farm and per hectare.",
-    "Check selected soil budget limits on mixed farms where all manure returns to soil. These are modelled residuals, not measured leaching or an overall feasibility test."
+    "Open FarmDESIGN → Land limits → Saved decisions and limits. Change trial inputs or copy areas from a land combination.",
+    "On eligible mixed farms, confirm the farm area and units to check annual N, P and K balances and signed soil budget residuals against the saved limits.",
+    "The table keeps separate checks for land, labour, feed and profit. Editing trial inputs clears previous confirmations. No saved project is changed and no whole-farm ranking is produced."
   ],
-  "engineDigest": "19a460f6b5b28881e86fbe9c92b89f14ddbeb45941a30e0d96ee4b826077c412",
+  "engineDigest": "811aee932cb47ef11631eff05600ab1e9c26b3b2b3f8179097ac5cd9732ce838",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
