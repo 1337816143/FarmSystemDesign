@@ -1,6 +1,6 @@
 {
-  "version": "0.4.18",
-  "name": "FarmDESIGN manure dry matter before treatment",
+  "version": "0.4.19",
+  "name": "FarmDESIGN annual soil N, P and K budget residuals",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Open FarmDESIGN → Annual feed calculation and load the 2.25 ha manure dry matter example, or use a compatible local project.",
-    "Calculate location shares first. Check the whole-farm area and bedding destination to see excreta, bedding including lost feed, and the total dry matter allocated to soil for each manure type and the whole farm.",
-    "This calculation covers on-farm herds with one bedding recipient and all manure assigned to soil. Amounts are before treatment, not actual field applications."
+    "Open the FarmDESIGN nutrient and soil pilot. Load the 2.5 ha example or choose a compatible local farm.",
+    "Compare nitrogen, phosphorus and potassium inputs with crop uptake and erosion. Follow direct returns, manure, fertilizer and nitrogen losses for the whole farm and per hectare.",
+    "Check selected soil budget limits on mixed farms where all manure returns to soil. These are modelled residuals, not measured leaching or an overall feasibility test."
   ],
-  "engineDigest": "ce381f539db76e2ce9baee718480dfd3a78573fdbb4a9abe61a92cb75ec2b055",
+  "engineDigest": "19a460f6b5b28881e86fbe9c92b89f14ddbeb45941a30e0d96ee4b826077c412",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

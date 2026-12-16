@@ -28,3 +28,23 @@ export function input(){
   CFR:[{CfrID:1,CrpID:1,FrtID:1,Amount:9000}]
  }};
 }
+
+/** Fabricated mixed farm for the separate, closed soil budget. */
+export function soilDemo(){
+ const d=input(),t=d.tables;
+ Object.assign(t.FRM[0],{BioEnergyMicrobialEff:.35,BioEnergyMicrobialCtoN:12,
+  NLossDigestionEP:.015,NLossDigestateAppl:.05,Deposition_N2O_EF:.02,Residue_N2O_EF:.01});
+ Object.assign(t.PRD[0],{FractionNonGrazPeriod:.6,SaturationValue:1.1,StructureValue:1.3,
+  DegradationRateEP:.42,ToEnergyProduction:12,ToSoil:32,NContent:2.25});
+ t.CRP[0].NFixation=.3;
+ Object.assign(t.ANM[0],{STRFactor:1.2,FeedEvaluationSystem:t.PRD[0].FeedEvaluationSystem});
+ for(const r of t.MAN)Object.assign(r,{FractionBeddingMaterial:r.ProducedAtSite==='S'?1:0,
+  FractionOxic:.68,DegradationRateOxic:.24,DegradationRateAnoxic:.12,
+  MicrobialEffOxic:.3,MicrobialEffAnoxic:.25,MicrobialCNOxic:9,MicrobialCNAnoxic:6,
+  MineralNLossOxic:.15,MineralNLossAnoxic:.06,ExcretionLoss:.12,ApplicationLoss:.08});
+ t.CFR=[];
+ for(const row of t.FRT)Object.assign(row,{FractionMineralNitrogen:.18,ApplicationLoss:.04});
+ d.optimization.indicators.push(...['N','P','K'].map((e,i)=>({OuvID:i+4,CasID:d.farmId,EntityType:'sNPK',
+  ObjName:'NutrientFlow.SoilLosses',Variable:e,Constrain:true,Objective:false,Minimum:i===1?3:-12,Maximum:i===0?2:8})));
+ return d;
+}

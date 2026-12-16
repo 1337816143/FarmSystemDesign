@@ -38,8 +38,8 @@
 .np-transfer td small{display:block;color:#516e63;font-size:.7rem}.np-transfer td .np-numeric{font-variant-numeric:tabular-nums}
 @media(max-width:460px){.np-transfer th,.np-transfer td{padding:5px}.np-transfer .np-numeric{font-size:.79rem}.np-transfer th:first-child{width:30%;font-size:.74rem}}
 
-.np-cards [data-section="farmGate"]{grid-column:1/-1}
-.np-cards [data-section="farmGate"] .np-form fieldset{display:grid;gap:4px 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr))}
+.np-cards :is([data-section="farmGate"],[data-section="soilLosses"]){grid-column:1/-1}
+.np-cards :is([data-section="farmGate"],[data-section="soilLosses"]) .np-form fieldset{display:grid;gap:4px 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr))}
 .np-gate-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:12px;align-items:start}
 .np-gate-card h4{font-size:1.08rem;color:#184e3f;margin:0;padding:10px;background:#f3f6f0}
 .np-gate-card th{position:static;z-index:auto}
@@ -59,3 +59,22 @@
 .np-mininav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 3px;font-size:.83rem}
 .np-mininav a{color:#20533f;text-underline-offset:.19em}
 .np-cards [data-section]{scroll-margin-top:14px}
+/* On narrow soil cards keep each signed number with its last digit.
+   The component name spans both columns; the two measurement bases stay aligned. */
+.np-gate-card[data-loss-element]{container-type:inline-size}
+[data-loss-element] .np-numeric{white-space:nowrap}
+[data-loss-element] .np-gate-sources dl div{grid-template-columns:minmax(0,1fr) minmax(min-content,44%)}
+@container (max-width:26rem){
+ [data-loss-element] :is(table,thead,tbody){display:block;width:100%}
+ [data-loss-element] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ [data-loss-element] th:first-child{grid-column:1/-1;width:auto}
+ [data-loss-element] thead th:first-child{height:0;overflow:hidden;padding:0;border:0}
+ [data-loss-element] :is(th,td){padding:6px 9px}
+ [data-loss-element] tbody th{padding-block:5px 2px;background:transparent}
+ [data-loss-element] td{border:0;padding-block:2px 8px}
+ [data-loss-element] td+td,[data-loss-element] thead th:last-child{border-inline-start:1px solid #dbe5de}
+}
+@container (max-width:18rem){
+ [data-loss-element] :is(th,td){padding-inline:5px}
+ [data-loss-element] .np-gate-sources dl div{grid-template-columns:minmax(0,1fr) minmax(min-content,49%)}
+}

@@ -55,3 +55,11 @@ Convert fresh animal production into feed, own household use, household purchase
 限有作物及畜产品记录的种养结合农场。核对全场购入、外供、家庭消费、粪肥和畜群活动范围后，按氮、磷、钾分别计算输入、输出和差额，列出各项构成及输出占输入的比例。另经确认，可对照每公顷差额的上下限。示例面积为 2.5 ha。
 
 For mixed farms with crop and animal-product records, verify transfers, household use, manure destinations and livestock activity. Inspect inputs, outputs, their difference and the output-to-input ratio for each element, with an optional check against saved per-hectare bounds. The example uses 2.5 ha.
+
+## 土壤收支残差 / Soil budget residuals
+
+[逐池核算与适用条件 / Pool calculations, formulas and limits](FARMDESIGN_SOIL_LOSSES.md)
+
+在种养结合、自产粪肥全部还田的范围内，从原始台账推算粪肥、直接还土、作物吸收和侵蚀，重算氮磷钾残差。限值单独选择，不作整场可行性判断。
+
+For eligible mixed farms, the soil calculation independently tracks manure, direct returns, crop uptake and erosion. It can check selected per-hectare limits, not the feasibility of a whole farm plan.

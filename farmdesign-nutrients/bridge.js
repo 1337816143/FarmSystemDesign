@@ -1,5 +1,7 @@
 import {evaluateFarmGateNpk,FARM_GATE_SCHEMA,FARM_GATE_SCOPE,FARM_GATE_UNITS,
  FARM_GATE_ASSUMPTIONS,FARM_GATE_ROWS} from './engines/annual-farm-gate.js';
+import {evaluateAnnualSoilLosses,SOIL_LOSS_SCHEMA,SOIL_LOSS_SCOPE,SOIL_LOSS_UNITS,
+ SOIL_LOSS_ASSUMPTIONS,SOIL_LOSS_ROWS} from './engines/annual-soil-losses.js';
 import {TABLES} from '../src/farmdesign/document.js';
 import {digestionProfile,evaluateAnimalProductFlows,ANIMAL_FLOW_NAMES,ANIMAL_FLOW_KEYS,ANIMAL_FLOW_SCHEMA,
  ANIMAL_FLOW_UNITS,ANIMAL_FLOW_SCOPE} from './engines/animal-product-flows.js';
@@ -23,7 +25,8 @@ export const componentLabels={
   pesticides:['全场农药购入台账','Whole-farm pesticide ledger'],
   directNpk:['氮、磷、钾分项','Nitrogen, phosphorus and potassium components'],
   animalFlows:['畜产品与饲料流向','Animal products and feed flows'],
-  farmGate:['全场氮磷钾收支','Whole-farm N, P and K balances']
+  farmGate:['全场氮磷钾收支','Whole-farm N, P and K balances'],
+  soilLosses:['土壤氮磷钾收支残差','Soil N, P and K budget residuals']
 };
 const definitions={
   ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
@@ -58,6 +61,16 @@ const soilNames={
   DepositionCO2eq:['氮沉降途径历史 CO₂ 当量','Historical CO₂e from deposition']
 };
 const reasons={
+ 'loss-zero-dm':['购肥量为正，干物率填零。','A positive fertilizer purchase has zero dry matter.'],
+ 'loss-field-fertilizer':['暂不核算已指定逐田块施肥的记录。','Field-specific fertilizer allocations are outside scope.'],
+ 'loss-purchase':['购肥量、干物率或养分含量未核定。','Purchases, dry matter or nutrient concentrations unresolved.'],
+ 'loss-excretion':['畜群排出的该元素未核定。','Herd excretion of this element is unresolved.'],
+ 'loss-digester':['发酵设定超出已核对范围。','Digester settings are outside the checked scope.'],
+ 'loss-fertilizer-n':['购肥的矿质氮比例或施用损失未核定。','Mineral N share or fertilizer application loss unresolved.'],
+ 'loss-pools':['粪肥池、消化率或氮损失数据不全或超出范围。','Manure pools, digestibility or N losses are unresolved or outside scope.'],
+ 'loss-uptake':['作物净吸收缺失或为负。','Net crop uptake is missing or negative.'],
+ 'loss-direct':['沉降、固氮、还土或侵蚀未核定。','Deposition, fixation, crop returns or erosion unresolved.'],
+ 'loss-reconciliation':['无法核对全场收支或粪肥流向。','Farm or manure accounting could not be reconciled.'],
  'gate-zero-DM':['购入量为正而干物率填零。','A positive fertilizer purchase has zero dry matter.'],
  'gate-no-purchases':['无购入台账。','Fertilizer purchase ledger missing.'],
  'gate-zero-denominator':['输入为零。','Zero inputs.'],
@@ -303,9 +316,112 @@ function gateReport(d,areaHa,claims){
  ]};
 }
 
+function lossSpec(d){
+ const gate=gateSpec(d);
+ if(gate.blocked)return gate;
+ const {ANM,MAN}=d.tables;
+ const recipients=MAN.filter(m=>m.FractionBeddingMaterial===1);
+ if(recipients.length!==1)return {blocked:'loss-bedding'};
+ const id=recipients[0].ManID;
+ const fields=gate.fields.filter(f=>f.key!=='area'&&f.key!=='gate-limits')
+  .map(f=>({...f,key:f.key.replace('gate-','loss-')}));
+ const profile=digestionProfile(d.tables);
+ if(!profile)return {blocked:'loss-profile'};
+ const review=animalSpecification(d).fields.filter(f=>!f.required)
+  .map(f=>({...f,key:f.key.replace('animal-','loss-'),required:true}));
+ if(!review.length)return {blocked:'loss-count'};
+ const zero=ANM.filter(a=>a.Weight===0),blank=ANM.filter(a=>a.FeedEvaluationSystem==='');
+ if(fields.length+review.length+zero.length+blank.length>250)return {blocked:'loss-count'};
+ const limits=Array.isArray(d.optimization?.indicators)&&d.optimization.indicators.some(x=>
+  x?.Constrain===true&&x.EntityType==='sNPK'&&x.ObjName==='NutrientFlow.SoilLosses'&&gateNutrients.includes(x.Variable));
+ return {fields:[...fields,...review,
+  checkbox('loss-soil','侵蚀深度以 mm/年计，每毫米按 13,000 kg 土壤/ha 换算。土壤养分含量为元素质量百分比。',
+   'Eroded depth in mm/year at 13,000 kg soil/ha/mm; element concentrations in percent by mass.',true),
+  checkbox('loss-herd','已核对放牧期天数、场内各地点分配比例、每头活重（kg）、采食量（活重百分比/天）及饲料结构与饱腹系数。',
+   'Checked grazing days, site shares, kg live mass/head, daily intake as % live mass and feed structure and saturation factors.',true),
+  checkbox('loss-recipient-'+id,'自产粪肥全部还田；垫料和饲喂前损耗只进粪池 #'+id+'。自产粪肥不分田块指定、不发酵。',
+   'All own manure returns to soil. Only pool #'+id+' receives bedding and pre-intake losses. No field-specific own manure or manure digestion.',true),
+  checkbox('loss-rates','矿质氮比例、好氧比例、降解率、损失率、微生物效率均为 0–1；微生物碳氮比为质量比。',
+   'Mineral N shares, oxic shares, degradation, losses and microbial efficiencies are fractions from 0 to 1. Microbial C:N is a mass ratio.',true),
+  checkbox('loss-signed','作物发酵前碳量按有机质的 45% 计算。保留原版储存净释放及消化液核算项的正负号。',
+   'Crop carbon entering digestion is 45% of organic mass. Keep the original signs of net storage release and digestate terms.',true),
+  ...zero.map(a=>checkbox('loss-weight-'+a.AnmID,'畜群 #'+a.AnmID+' 活重确为零，无产出。','Herd #'+a.AnmID+' has zero live weight and no output.',true)),
+  ...blank.map(a=>checkbox('loss-blank-'+a.AnmID,'畜群 #'+a.AnmID+' 的饲料标识为空，确认同一套口径。','Herd #'+a.AnmID+' has a blank feed label and uses the farm basis.',true)),
+  ...(limits?[checkbox('loss-limits','另核对土壤收支残差上下限，已确认限值按 kg 元素/ha/年填写。',
+   'Also check saved soil residual limits, confirmed as kg of element per hectare per year.')]:[]),
+  areaField(true)]};
+}
+const lossTraceLabels={...gateTraceLabels,GreenManure:['作物直接还土净量','Net direct returns'],
+ TotalManure:['含购肥的粪肥净项','Net manure incl. fertilizer'],UptakeCrops:['作物净吸收','Net crop uptake'],
+ Erosion:['侵蚀','Erosion'],AnimalsToManure:['畜群排出','Herd excretion'],BeddingToManure:['垫料与饲喂前损耗','Bedding and feed losses'],
+ CropProductsToFermentation:['作物进入发酵','Crop inputs to digestion'],excretion:['排泄','Excretion'],
+ storage:['储存','Storage'],application:['粪肥施用','Manure application'],fertilizer:['购肥施用','Fertilizer application'],
+ digestate:['消化液施用修正项','Digestate application adjustment'],release:['储存净释放','Net release in storage'],
+ digestateMineralN:['消化液矿质氮核算项','Digestate mineral N term'],greenManureNDeduction:['直接还土氮扣减','Deduction from direct returns']};
+function lossReport(d,areaHa,claims){
+ if(areaHa===null)throw fault('area');
+ const {ANM,MAN}=d.tables,profile=digestionProfile(d.tables),ledger=beddingLedger(d);
+ const checkSavedLimits=yes(claims,'loss-limits');
+ let r;
+ try{
+  r=evaluateAnnualSoilLosses(d,{schema:SOIL_LOSS_SCHEMA,coverage:SOIL_LOSS_SCOPE,units:SOIL_LOSS_UNITS,
+   assumptions:SOIL_LOSS_ASSUMPTIONS,farmId:d.farmId,areaHa,checkSavedLimits,
+   limitUnits:checkSavedLimits?'elemental-kg-per-ha-per-year':null,
+   tableCounts:Object.fromEntries(Object.entries(d.tables).map(([k,v])=>[k,v.length])),
+   dormantHerdIds:ANM.filter(v=>yes(claims,'loss-inactive-'+v.AnmID)).map(v=>v.AnmID),
+   nonProductActivityIds:ledger.nonProductActivityIds,unallocatedFullSelfSupplyProductIds:ledger.unallocatedFullSelfSupplyProductIds,
+   zeroWeightIds:ANM.filter(a=>yes(claims,'loss-weight-'+a.AnmID)).map(a=>a.AnmID),
+   blankSystemIds:ANM.filter(a=>yes(claims,'loss-blank-'+a.AnmID)).map(a=>a.AnmID),
+   beddingManureId:MAN.find(m=>yes(claims,'loss-recipient-'+m.ManID))?.ManID,
+   digestion:{basis:profile.basis,confirmed:yes(claims,'loss-dmd'),
+    blankIds:profile.blanks.filter(id=>yes(claims,'loss-system-'+id)),zeroIds:profile.zeros.filter(id=>yes(claims,'loss-zero-'+id))}});
+ }catch(err){
+  const code=err.code||'';
+  if(['transfer-area','transfer-feed-shortage','transfer-DM','loss-bedding'].includes(code))throw fault(code);
+  if(code==='manure-dm-excretion')throw fault('loss-profile');
+  if(code.startsWith('manure-dm-'))throw fault('loss-bedding');
+  if(code.startsWith('manure-site')||code.startsWith('gate-manure'))throw fault('gate-animals');
+  throw fault('loss-input');
+ }
+ if(r.scope!==SOIL_LOSS_SCOPE||r.native!==false||r.nativeParity!==false||r.searchEligible!==false||
+  r.farmId!==d.farmId||r.metrics.length!==32||r.trace.length!==3)throw fault('scope');
+ const map=new Map(r.metrics.map(m=>[m.key,m]));
+ const rows=gateNutrients.flatMap(e=>{
+  const labels=[...SOIL_LOSS_ROWS];
+  if(e==='N')labels.push(['Volatilization','挥发净项','Net volatilization term']);
+  return labels.map(([key,zh,en])=>{
+   const id=key+'.'+e;
+   return {id:'loss-'+id,group:e,label:[zh,en],cells:[annual,intensity].map((label,i)=>{
+    const m=map.get(id+(i?'PerHa':'')),unit='kg '+e+(i?'/ha/year':'/year');
+    if(m?.unit!==unit||(m.status==='finite'?!Number.isFinite(m.value):m.status!=='unavailable'||m.value!==null||!m.reason))
+     throw fault('scope');
+    return cell(label,m.value,unit,m.reason);
+   })};
+  });
+ });
+ const groups=gateNutrients.map(e=>{
+  const {inputs,outputs,manure,terms}=r.trace.find(t=>t.element===e);
+  const sections=[['inputs',['土壤输入','Soil inputs'],inputs],['outputs',['土壤扣除项','Deductions'],outputs],
+   ['manure',['粪肥净项的来源','Sources before volatilization'],manure]];
+  if(e==='N')sections.push(['terms',['挥发净项的构成','Components of net volatilization'],terms],
+   ['signed',['中间核算项（不另加总）','Intermediate terms, not added again'],
+    {release:r.stages.release,digestateMineralN:r.digestateMineralN,greenManureNDeduction:r.greenManureNDeduction}]);
+  const traces=sections.map(([key,label,values])=>({key,label,items:Object.entries(values).map(([k,v])=>
+    cell(lossTraceLabels[k],v,'kg '+e+'/year',map.get('SoilLosses.'+e).reason))}));
+  return {element:e,name:beddingNames[e],traces,bounds:r.bounds.find(b=>b.key==='sNPK:NutrientFlow.SoilLosses:'+e)||null};
+ });
+ return {method:['土壤收支残差与分项','Soil budget residuals and components'],rows,groups,notes:[
+  ['残差为沉降、非共生固氮、作物直接还土和粪肥净项之和，减去作物净吸收和侵蚀。负值表示账面缺口，不代表实测淋失。','Residual = deposition + non-symbiotic N fixation + direct crop returns + net manure − net crop uptake − erosion. A negative residual is a budget deficit, not measured leaching.'],
+  ['场内粪肥净项已扣除购肥施用时的氮挥发；含购肥的净项再加购入总量。各行不可直接相加。','The own-manure term already deducts N volatilization from purchased fertilizer. The total then adds gross purchases. The rows are not additive.'],
+  ['储存净释放和消化液修正项保留原版符号。负的消化液矿质氮核算项不表示氮存量为负。','Storage release and digestate adjustments retain the original signs. A negative digestate mineral N term is not a negative physical stock.'],
+  ['仅核对所选土壤残差限值，不判断整个方案是否可行。','Only selected soil residual limits are checked. Overall feasibility is not assessed.']
+ ]};
+}
+
 export function specification(section,d){
  if(!keyOK(d))return {blocked:'version'};
  if(section==='pesticides')return pesticideSpecification(d);
+ if(section==='soilLosses')return lossSpec(d);
  if(section==='farmGate')return gateSpec(d);
  if(section==='animalFlows')return animalSpecification(d);
  if(section==='directNpk')return npkSpecification(d);
@@ -491,7 +607,7 @@ function directNpk(d,areaHa){
  })}));
  return {method:['氮、磷、钾的年度流量分项','Annual N, P and K flow components'],rows,notes:[
   ['净沉降氮与净共生固氮也见土壤与氮分项，不重复加总。作物吸收氮扣除净共生固氮后可能为负。','Net N deposition and net symbiotic fixation also appear in the soil section. Do not sum them twice. Crop N uptake after subtracting net fixation can be negative.'],
-  ['直接还土只算磷、钾。未计算土壤净损失或全场养分平衡，不作约束判定。','Direct returns cover P and K only. No net soil loss, whole-farm nutrient balance or feasibility decision is calculated.']
+  ['本分项只列直接还土的磷、钾。土壤残差和全场收支需分别核对。','This section includes direct P and K returns only. Soil residuals and farm balances require separate checks.']
  ]};
 }
 export function calculateComponent(section,d,claims={}){
@@ -500,6 +616,7 @@ export function calculateComponent(section,d,claims={}){
  if(spec.fields.some(f=>f.required&&(f.number?!claims[f.key]:!yes(claims,f.key))))throw fault('confirmation');
  const entered=typeof claims.area==='string'&&claims.area.trim()?Number(claims.area):NaN;
  const a=Number.isFinite(entered)&&entered>0?entered:null;
+ if(section==='soilLosses')return lossReport(d,a,claims);
  if(section==='farmGate')return gateReport(d,a,claims);
  if(section==='animalFlows')return animalFlows(d,a,claims);
  if(section==='directNpk')return directNpk(d,a);

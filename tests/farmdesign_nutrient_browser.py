@@ -39,7 +39,7 @@ def verify_nutrient_pilot(browser,base,out,check):
                 const key='farmsystem-shell-'+encodeURIComponent(new URL(scope).pathname)+'-v'+version;
                 if(!(await caches.keys()).includes(key))return false;
                 const active=await caches.open(key);
-                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js','engines/native-npk-direct.js','engines/animal-product-flows.js','engines/annual-farm-gate.js']
+                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js','engines/native-npk-direct.js','engines/animal-product-flows.js','engines/annual-farm-gate.js','engines/annual-soil-losses.js']
                     .map(path=>active.match(new URL('./farmdesign-nutrients/'+path,scope).href)))).every(Boolean);
               }''',release))
             c.set_offline(True)
@@ -271,8 +271,82 @@ def verify_nutrient_pilot(browser,base,out,check):
              and 'Crop-only farms are outside scope' in scope.inner_text()
              and 'Carbon is not included' in scope.inner_text()
              and (lang!='both' or all(t in scope.inner_text() for t in ['不适用于纯种植农场','不核算碳'])))
+        # Separate synthetic mixed farm; no saved local data or balance
+        # confirmations can populate this independent soil calculation.
+        p.locator('#np-loss-demo').click()
+        loss=p.locator('[data-results="soilLosses"]')
+        def loss_fields(limits=False,omit=None):
+            for box in p.locator('[data-component="soilLosses"] input[type=checkbox]').all():
+                key=box.get_attribute('name')
+                if key!=omit and (key!='loss-limits' or limits):box.check()
+            field('soilLosses','area').fill('2.5')
+        test('new mixed-farm example starts empty and requires fresh review',
+             p.locator('[data-origin="loss-demo"]').count()==1 and not p.locator('[data-row]').count())
+        loss_fields(False,'loss-signed');submit('soilLosses',False)
+        test('signed storage and digestate basis must be confirmed',not loss.locator('[data-row]').count())
+        field('soilLosses','loss-signed').check();submit('soilLosses')
+        test('three signed soil residuals with two scales, no implicit decision or ratio',
+             loss.locator('[data-loss-element]').count()==3 and loss.locator('tr[data-row]').count()==16
+             and loss.locator('[data-state="finite"]').count()==32 and not loss.locator('[data-loss-bound],.np-gate-ratio').count()
+             and all(expected in row('loss-SoilLosses.'+e).inner_text() and 'kg '+e+'/ha/year' in row('loss-SoilLosses.'+e).inner_text()
+                     for e,expected in [('N','4.813713028'),('P','1.0922'),('K','-9.8372')]))
+        field('soilLosses','loss-limits').check()
+        test('changing soil limit selection invalidates its old result',not loss.locator('[data-row]').count())
+        submit('soilLosses')
+        test('only exact soil residual bounds, not the balance of the same annual ledger',
+             loss.locator('[data-loss-bound]').evaluate_all('(rows)=>rows.map(el=>[el.dataset.lossBound,el.dataset.status])')
+             ==[['N','above'],['P','below'],['K','within']] and not loss.locator('[data-gate-bound]').count())
+        loss.locator('.np-gate-cards').screenshot(path=str(out/f'farmdesign-soil-residual-{width}-{lang}.png'),animations='disabled')
+        for detail in loss.locator('details.np-gate-sources').all():
+            detail.locator('summary').click()
+        test('all three soil traces fit the viewport; only nitrogen has volatilization',
+             loss.locator('dl').count()==11 and loss.locator('[data-loss-element="N"] dl').count()==5
+             and loss.locator('th').evaluate_all("(els)=>els.every(e=>getComputedStyle(e).position==='static')")
+             and loss.locator('table,dl,.np-gate-cards').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
+        # A digit on a line of its own still fits the outer table. Check
+        # each individual measurement and each English label at narrow widths.
+        for target in (320,360,390,760,1360):
+            p.set_viewport_size({'width':target,'height':920})
+            test(f'soil values, units and headings fit at {target}px',
+                 loss.evaluate('''root=>{
+                  const cells=[...root.querySelectorAll('.np-numeric,small')];
+                  const fits=el=>{
+                    const r=el.getBoundingClientRect(),box=el.parentElement.getBoundingClientRect();
+                    return el.getClientRects().length===1 && r.right<=box.right+1 && r.left>=box.left-1;
+                  };
+                  const wholeWord=el=>{
+                    const t=el.firstChild;if(t?.nodeType!==3)return true;
+                    for(const m of t.nodeValue.matchAll(/[a-zA-Z]{4,}/g)){
+                      const range=new Range();range.setStart(t,m.index);range.setEnd(t,m.index+m[0].length);
+                      if(range.getClientRects().length!==1)return false;
+                    }
+                    return true;
+                  };
+                  return root.querySelectorAll('.np-numeric').length===68 && cells.every(fits)
+                    && [...root.querySelectorAll('th')].every(wholeWord)
+                    && document.documentElement.scrollWidth<=innerWidth+1;
+                 }'''))
+        p.set_viewport_size({'width':width,'height':920})
+        guide=c.new_page()
+        guide.goto(base+'docs/FARMDESIGN_SOIL_LOSSES.md')
+        test('the soil accounting method is readable on the same origin', 'SoilLosses' in guide.locator('body').inner_text())
+        guide.close()
+        d=json.loads(subprocess.check_output(['node','--input-type=module','-e',
+            'import {soilDemo} from "./farmdesign-nutrients/demo.mjs";console.log(JSON.stringify(soilDemo()));'],cwd=ROOT))
+        d['tables']['FRT'][0]['DMContent']=0;load(d)
+        loss_fields(True);submit('soilLosses')
+        test('zero fertilizer DM blocks the residual but keeps independent green returns',
+             loss.locator('[data-state="unavailable"]').count()==16 and loss.locator('[data-state="finite"]').count()==16
+             and loss.locator('[data-loss-bound][data-status="unavailable"]').count()==3
+             and row('loss-GreenManure.N').locator('[data-state="finite"]').count()==2)
+        d['tables']['FRT'][0]['DMContent']=50;d['tables']['MAN'][0]['MicrobialCNOxic']=0;load(d)
+        loss_fields(True);submit('soilLosses')
+        test('an unresolved pool conversion blocks N, without wiping independent P or K',
+             loss.locator('[data-loss-bound="N"][data-status="unavailable"]').count()==1
+             and loss.locator('[data-loss-bound="P"][data-status="below"]').count()==1
+             and loss.locator('[data-loss-bound="K"][data-status="within"]').count()==1)
         d=sample();d['provenance']['version']='4.21.5.0';load(d)
-        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows','farmGate')
+        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows','farmGate','soilLosses')
         for section_name in blocked_sections:
             section=p.locator('[data-section="'+section_name+'"]')
             warning=section.locator('[data-issue="version"]')

@@ -2,7 +2,7 @@ import {esc} from '../src/utils.js';
 import {parseDocument} from '../src/farmdesign/document.js';
 import {calculateComponent,specification,componentLabels} from './bridge.js';
 
-import {input as demoInput} from './demo.mjs';
+import {input as demoInput,soilDemo} from './demo.mjs';
 
 const root=document.querySelector('#nutrient-pilot');
 const live=location.protocol==='https:'&&location.hostname==='1337816143.github.io'&&
@@ -19,6 +19,10 @@ if(!live&&!local){
  const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
  const tx=tuple=>t(...tuple);
  const messages={
+  'loss-bedding':['需明确一个接收垫料和饲喂前损耗的粪肥池。可选择土壤收支示例。','One manure pool must receive bedding and feed losses. Try the soil budget example.'],
+  'loss-count':['本项一次最多核对 250 条记录。','This section accepts up to 250 individual confirmations.'],
+  'loss-profile':['请核对自动消化率和畜产品返饲方式。','Check the automatic digestibility basis and re-fed animal products.'],
+  'loss-input':['请核对全年畜群、站点、肥料及限值的完整记录。','Check the annual herd, site, fertilizer and limit records.'],
   'gate-input':['核对单一家庭的全年记录、粪肥去向及限值；暂不支持分田块指定自产粪肥。','Check the annual ledger for one household, manure destinations and limits. Field-specific own-manure allocations are not supported.'],
   'gate-animals':['畜群场外活动、粪肥外运或产地分配方式超出范围。','Check off-farm activity, manure exports and manure site allocations.'],
   'gate-paths':['有额外台账、秸秆焚烧或薪材用途，无法核对全部外部流向。','Extra ledgers, residue burning or fuelwood prevent a complete boundary check.'],
@@ -42,7 +46,8 @@ if(!live&&!local){
   size:['文件大于 8 MiB。','The file is larger than 8 MiB.']
  };
  const notice=(key)=>'<p role="alert" class="fd-alert warning" data-issue="'+esc(key)+'">'+tx(messages[key]||messages.scope)+'</p>';
- const title=mode=>mode==='farmGate'?t('按全场和每公顷核算年度收支。仅限有作物产品、畜群和畜产品记录的种养结合农场，不适用于纯种植农场。家庭消费的氮、磷、钾按全量离场计算，不核算碳。','Annual balances per farm and per hectare require crop, livestock and animal-product records. Crop-only farms are outside scope. All household food N, P and K leave after use. Carbon is not included.'):
+ const title=mode=>mode==='soilLosses'?t('仅限种养结合、粪肥全部还田且无分田块施肥的农场。按全年和每公顷核对收支，残差不是实测流失量。','Mixed farms only. All own manure returns to soil and there are no field-specific allocations. Annual and per-hectare residuals are not measured losses.'):
+  mode==='farmGate'?t('按全场和每公顷核算年度收支。仅限有作物产品、畜群和畜产品记录的种养结合农场，不适用于纯种植农场。家庭消费的氮、磷、钾按全量离场计算，不核算碳。','Annual balances per farm and per hectare require crop, livestock and animal-product records. Crop-only farms are outside scope. All household food N, P and K leave after use. Carbon is not included.'):
   mode==='animalFlows'?t('按产品区分饲喂、家庭自用、外购与可外供量，核算畜群摄入及排出的氮、磷、钾。','Separate feed, home use, purchases and surpluses by product. Track N, P and K intake and excretion.'):
   mode==='directNpk'?t('分别核算沉降、固氮、侵蚀、作物吸收与直接还土。','Separate deposition, fixation, erosion, crop uptake and direct returns to soil.'):
   mode==='pesticides'?t('按已声明的单位列出购入量和有效成分；不计算施药剂量。','Reports product and active-ingredient purchases using declared units; does not calculate field doses.'):
@@ -69,6 +74,7 @@ if(!live&&!local){
     '<form class="np-form" method="dialog" data-component="'+kind+'"><fieldset><legend>'+t('核对输入口径','Confirm the input basis')+
     '</legend>'+spec.fields.map(control).join('')+'</fieldset><button type="submit" class="np-action">'+
     t('核算这一部分','Calculate this section')+'</button></form>')+
+   (kind==='soilLosses'?'<a class="np-method-link" href="../docs/FARMDESIGN_SOIL_LOSSES.md">'+t('土壤收支公式、边界与核对结果','Soil formulas, scope and checks')+'</a>':'')+
    (kind==='farmGate'?'<a class="np-method-link" href="../docs/FARMDESIGN_FARM_GATE_NPK.md">'+t('收支边界、公式与适用条件','Accounting boundary, formulas and scope')+'</a>':'')+
    (kind==='animalFlows'?'<a class="np-method-link" href="../docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md">'+t('查看畜产品分配与养分换算','Animal product allocations and nutrient conversion')+'</a>':'')+
    (kind==='directNpk'?'<a href="../docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md">'+t('查看分项公式、单位和对照结果','Formulas, units and reference checks')+'</a>':'')+
@@ -90,15 +96,17 @@ if(!live&&!local){
    '<section class="fd-panel" aria-labelledby="np-import-heading"><h2 id="np-import-heading" tabindex="-1">'+t('选择项目','Select a project')+'</h2><p>'+
    t('只读取你选择的 NativeTables v1 JSON，不读取已保存的项目，也不上传。','Reads only the selected NativeTables v1 JSON. No access to saved projects or uploads.')+
    '</p><div class="np-actions"><label class="fd-file">'+t('选择 JSON','Choose JSON')+'<input id="np-project" type="file" accept=".json,application/json"></label>'+
-   '<button type="button" id="np-demo" class="np-secondary">'+t('打开虚构示例','Load fabricated example')+'</button></div>'+
-   (doc?'<p class="np-note" data-imported data-origin="'+origin+'">'+(origin==='demo'?t('虚构示例。','Fabricated example.'):
+   '<button type="button" id="np-demo" class="np-secondary">'+t('打开虚构示例','Load fabricated example')+'</button>'+
+   '<button type="button" id="np-loss-demo" class="np-secondary">'+t('土壤收支示例（虚构，2.5 ha）','Soil budget example (fabricated, 2.5 ha)')+'</button></div>'+
+   (doc?'<p class="np-note" data-imported data-origin="'+origin+'">'+(origin==='loss-demo'?t('土壤收支虚构示例，2.5 ha。','Fabricated soil budget example, 2.5 ha.'):origin==='demo'?t('虚构示例。','Fabricated example.'):
      t('本地导入：','Local import: ')+' '+esc(doc.tables.FRM[0].Name||doc.farmId))+'</p>':'')+(inputError?notice(inputError):'')+
    (doc?'<nav class="np-mininav" aria-label="'+t('核算项目','Calculation sections')+'">'+
     names.map(k=>'<a href="#np-'+k+'">'+tx(componentLabels[k])+'</a>').join('')+'</nav>':'')+
    '</section><div class="np-cards">'+names.map(form).join('')+'</div>';
   if(focus)root.querySelector(focus)?.focus({preventScroll:true});
  }
- function gateView(r){
+ function gateView(r,kind){
+  const soil=kind==='soilLosses',prefix=soil?'loss':'gate';
   const number=v=>esc(v.toLocaleString(lang==='zh'?'zh-CN':'en-US',{maximumSignificantDigits:10}));
   const metric=c=>c.state==='finite'?'<span class="np-numeric">'+number(c.value)+'</span><small>'+esc(c.unit)+'</small>':
    '<span class="np-missing">'+tx(c.reason)+'</span>';
@@ -108,22 +116,22 @@ if(!live&&!local){
    const rows=r.rows.filter(x=>x.group===e);
    const item=(x,i)=>'<tr data-row="'+esc(x.id)+'"'+(i===0?' class="np-gate-total"':'')+'><th scope="row">'+tx(x.label)+'</th>'+
     x.cells.map(c=>'<td data-state="'+c.state+'">'+metric(c)+'</td>').join('')+'</tr>';
-   const bound=b?'<div class="np-gate-bound" data-gate-bound="'+esc(e)+'" data-status="'+b.status+'"><strong>'+
+   const bound=b?'<div class="np-gate-bound" data-'+prefix+'-bound="'+esc(e)+'" data-status="'+b.status+'"><strong>'+
     t('设定范围','Saved range')+'</strong> '+number(b.minimum)+' – '+number(b.maximum)+' '+esc(b.unit)+
     '<span>'+tx(flag[b.status])+'</span></div>':'';
    const sources='<details class="np-gate-sources"><summary>'+t('查看收支构成','View components')+'</summary>'+
     traces.map(g=>'<h5>'+tx(g.label)+'</h5><dl>'+g.items.map(c=>'<div><dt>'+tx(c.label)+'</dt><dd>'+metric(c)+'</dd></div>').join('')+'</dl>').join('')+'</details>';
-   return '<section class="np-gate-card np-transfer" data-gate-element="'+esc(e)+'"><h4>'+tx(name)+'</h4>'+
+   return '<section class="np-gate-card np-transfer" data-'+prefix+'-element="'+esc(e)+'"><h4>'+tx(name)+'</h4>'+
     '<table><thead><tr><th scope="col">'+t('项目','Item')+'</th>'+rows[0].cells.map(c=>'<th scope="col">'+tx(c.label)+'</th>').join('')+
-    '</tr></thead><tbody>'+[rows[3],rows[1],rows[2],rows[0]].map(item).join('')+'</tbody></table>'+
-    '<div class="np-gate-ratio" data-row="gate-efficiency-'+esc(e)+'">'+tx(ratio.label)+'<span data-state="'+ratio.state+'">'+metric(ratio)+'</span></div>'+
+    '</tr></thead><tbody>'+(soil?rows:[rows[3],rows[1],rows[2],rows[0]]).map(item).join('')+'</tbody></table>'+
+    (soil?'':'<div class="np-gate-ratio" data-row="gate-efficiency-'+esc(e)+'">'+tx(ratio.label)+'<span data-state="'+ratio.state+'">'+metric(ratio)+'</span></div>')+
     bound+sources+'</section>';
   });
-  return '<h3 tabindex="-1" id="nutrient-result-farmGate">'+tx(r.method)+'</h3><div class="np-gate-cards">'+groups.join('')+
+  return '<h3 tabindex="-1" id="nutrient-result-'+kind+'">'+tx(r.method)+'</h3><div class="np-gate-cards">'+groups.join('')+
    '</div><ul class="np-callout">'+r.notes.map(n=>'<li>'+tx(n)+'</li>').join('')+'</ul>';
  }
  function result(r,kind){
-  if(kind==='farmGate')return gateView(r);
+  if(kind==='farmGate'||kind==='soilLosses')return gateView(r,kind);
   if(kind==='animalFlows'){
    const groups=[...new Set(r.rows.map(row=>row.group))];
    return '<h3 tabindex="-1" id="nutrient-result-animalFlows">'+tx(r.method)+'</h3><div class="np-transfer-grid">'+groups.map(group=>{
@@ -154,6 +162,7 @@ if(!live&&!local){
   if(!button)return;
   const l=button.dataset.lang;
   if(langs.includes(l)){lang=l;render('[data-lang="'+l+'"]');return;}
+  if(button.id==='np-loss-demo'){++seq;reset();doc=soilDemo();origin='loss-demo';render('#np-import-heading');}
   if(button.id==='np-demo'){++seq;reset();doc=demoInput();origin='demo';render('#np-import-heading');}
  });
  function edit(el){
