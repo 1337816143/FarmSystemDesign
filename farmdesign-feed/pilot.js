@@ -6,6 +6,9 @@ import {feedDemo,mixedFeedDemo,manureSitesDemo} from './demo.mjs';
 import {calculateSelfSupply,renderSelfPanel} from './self-supply-panel.js';
 import {siteConfirmationKeys,siteReady,calculateSites,renderSitesPanel} from './manure-sites-panel.js';
 
+import {manureDryMatterDemo} from './manure-dry-matter-demo.mjs';
+import {calculateDryMatter,dryMatterReady,renderDryMatterPanel} from './manure-dry-matter-panel.js';
+
 const root=document.querySelector('#feed-pilot');
 const languages=['zh','en','both'];
 let lang=new URLSearchParams(location.search).get('lang');
@@ -14,9 +17,15 @@ let current=null,loadedLabel='',confirmed=new Set(),emptyCrops=[],report=null,er
 let energyEpoch=0,energy=emptyEnergy();
 let selfEpoch=0,selfSupply=emptySelf();
 let sitesEpoch=0,sites=emptySites();
+let dmEpoch=0,dm=emptyDM();
+function emptyDM(){return {checked:new Set(),area:'',report:null,error:'',busy:false};}
+function resetDM(){dmEpoch++;dm=emptyDM();}
 function emptySites(){return {checked:new Set(),report:null,error:'',busy:false};}
-function resetSites(){sitesEpoch++;sites=emptySites();}
-function sitesMarkup(){return renderSitesPanel(sites,current,enabled(),{t,esc,n});}
+function resetSites(){sitesEpoch++;sites=emptySites();resetDM();}
+function sitesMarkup(){
+ const panel=renderSitesPanel(sites,current,enabled(),{t,esc,n});
+ return panel+(sites.report?'<div id="fd-dm-section">'+renderDryMatterPanel(dm,current,{t,esc,n})+'</div>':'');
+}
 function emptySelf(){return {checked:false,report:null,error:'',busy:false};}
 function resetSelf(){selfEpoch++;selfSupply=emptySelf();}
 function selfMarkup(){return renderSelfPanel(selfSupply,current,energy.report,{t,esc,n,periodLabel});}
@@ -115,13 +124,14 @@ function render() {
   '<a href="../index.html#farmdesign">'+t('返回 FarmDESIGN','Back to FarmDESIGN')+'</a>'+tabs()+'</nav><header><small>'+
   t('4.21.7.0 输入结构 · 浏览器独立核算','4.21.7.0 INPUT STRUCTURE · INDEPENDENT BROWSER CALCULATION')+
   '</small><h1>'+t('FarmDESIGN 年度饲料核算','FarmDESIGN annual feed calculation')+'</h1><p>'+
-  t('核对放牧期和非放牧期的采食量与结构。确认饲料体系和各产品用途后，可核算能量、蛋白及饲料自给率。另可按畜群活动时数计算粪肥分配比例。','Check intake and structure in both periods. Confirm the feed system and product uses to calculate energy, protein and feed self-supply. Use herd hours to calculate manure allocation shares separately.')+
+  t('核对放牧期和非放牧期的采食量与结构。确认饲料体系和各产品用途后，可核算能量、蛋白及饲料自给率。另可按畜群活动时数分配排泄物，核算处理前分给还田的干物质量。','Check intake and structure in both periods. Confirm the feed system and product uses to calculate energy, protein and feed self-supply. Use herd hours to allocate excreta and calculate dry matter assigned to soil before treatment.')+
   '</p><a href="../docs/FARMDESIGN_ANNUAL_FEED_INTAKE.md">'+t('方法、单位与原版对照','Methods, units and original comparison')+'</a></header>'+
   '<section><h2 id="fd-feed-file-heading" tabindex="-1">'+t('选择输入','Choose input')+'</h2>'+
   '<p>'+t('所选文件只在此页内处理，不上传，也不读取其他已保存项目。','The selected file stays in this page; no upload or other saved projects are accessed.')+'</p><div class="feed-actions">'+
   '<button type="button" class="feed-tab" data-feed-demo>'+t('载入虚构示例','Load fabricated example')+'</button>'+
   '<button type="button" class="feed-tab" data-self-demo>'+t('载入自产与外购混合示例','Load mixed-source example')+'</button>'+
-  '<button type="button" class="feed-tab" data-site-demo>'+t('载入畜群场所示例','Load herd location example')+'</button><label class="feed-file">'+
+  '<button type="button" class="feed-tab" data-site-demo>'+t('载入畜群场所示例','Load herd location example')+'</button>'+
+  '<button type="button" class="feed-tab" data-dm-demo>'+t('载入粪肥干物质示例（2.25 公顷）','Load manure dry matter example (2.25 ha)')+'</button><label class="feed-file">'+
   t('选择 NativeTables v1 JSON','Choose NativeTables v1 JSON')+' <input id="fd-feed-import" type="file" accept=".json,application/json"></label></div>'+source+
   '<div id="fd-feed-errors" aria-live="polite">'+(error?'<p role="alert" data-feed-error>'+t(...(err[error]||err.invalid))+'</p>':'')+
   '</div>'+count+form+'</section><div id="fd-feed-output">'+results(report)+'</div><div id="fd-feed-energy-section">'+energyMarkup()+'</div><div id="fd-self-section">'+selfMarkup()+'</div>'+
@@ -131,6 +141,13 @@ function notifyError(code){error=Object.hasOwn(err,code)?code:'invalid';render()
 root.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button)return;
  if(languages.includes(button.dataset.lang)){lang=button.dataset.lang;render();return;}
+ if(button.hasAttribute('data-dm-demo')){
+  reset();try{
+   begin(manureDryMatterDemo(),lang==='en'?'Fabricated manure example (2.25 ha)':'虚构粪肥示例（2.25 公顷） / Fabricated manure example (2.25 ha)');
+   render();root.querySelector('#fd-feed-file-heading')?.focus();
+  }catch(e){notifyError(e.code);}
+  return;
+ }
  if(button.hasAttribute('data-site-demo')){
   reset();try{
    begin(manureSitesDemo(),lang==='en'?'Fabricated herd location example':'虚构畜群场所示例 / Fabricated herd location example');
@@ -146,6 +163,17 @@ root.addEventListener('click',event=>{
    render();root.querySelector('#fd-feed-file-heading')?.focus();
   }
   catch(e){notifyError(e.code);}
+ }
+});
+function clearDryMatter(){
+ dmEpoch++;dm.busy=false;dm.report=null;dm.error='';
+ root.querySelector('#fd-dm-output').textContent='';
+ root.querySelector('#fd-dm-calculate').disabled=!dryMatterReady(current,dm);
+}
+root.addEventListener('input',event=>{
+ if(event.target.id==='fd-dm-area'&&sites.report){
+  dm.area=event.target.value;
+  clearDryMatter();
  }
 });
 root.addEventListener('change',async event=>{
@@ -178,9 +206,13 @@ root.addEventListener('change',async event=>{
   root.querySelector('#fd-feed-energy-calculate').disabled=!energyReady(energy.scope,energy.confirmed);
  }else if(input.type==='checkbox'&&input.form?.id==='fd-site-confirm'&&enabled()&&siteConfirmationKeys(current).includes(input.name)){
   if(input.checked)sites.checked.add(input.name);else sites.checked.delete(input.name);
-  sitesEpoch++;sites.busy=false;sites.report=null;sites.error='';
+  sitesEpoch++;sites.busy=false;sites.report=null;sites.error='';resetDM();
+  root.querySelector('#fd-dm-section')?.remove();
   root.querySelector('#fd-site-output').textContent='';
   root.querySelector('#fd-site-calculate').disabled=!siteReady(current,sites.checked);
+ }else if(input.type==='checkbox'&&input.form?.id==='fd-dm-confirm'&&sites.report){
+  if(input.checked)dm.checked.add(input.name);else dm.checked.delete(input.name);
+  clearDryMatter();
  }else if(input.type==='checkbox'&&input.form?.id==='fd-self-confirm'&&input.name==='self-uses'&&energy.report){
   resetSelf();selfSupply.checked=input.checked;
   root.querySelector('#fd-self-output').textContent='';
@@ -188,11 +220,25 @@ root.addEventListener('change',async event=>{
  }
 });
 root.addEventListener('submit',async event=>{
+ if(event.target.id==='fd-dm-confirm'){
+  event.preventDefault();
+  if(!enabled()||!sites.report||dm.busy||!dryMatterReady(current,dm))return;
+  const token=++dmEpoch,snapshot=current,intake=intakeDeclaration(snapshot),checked=new Set(sites.checked);
+  dm.busy=true;dm.report=null;dm.error='';render();
+  try{
+   const result=await calculateDryMatter(snapshot,intake,checked,dm);
+   if(dmEpoch!==token)return;
+   dm.busy=false;dm.report=result;render();root.querySelector('#fd-dm-results')?.focus();
+  }catch(e){
+   if(dmEpoch===token){dm.busy=false;dm.error=e.code||'invalid';render();root.querySelector('#fd-dm-heading')?.focus();}
+  }
+  return;
+ }
  if(event.target.id==='fd-site-confirm'){
   event.preventDefault();
   if(!enabled()||sites.busy||!siteReady(current,sites.checked))return;
   const token=++sitesEpoch,snapshot=current,intake=intakeDeclaration(snapshot),checked=new Set(sites.checked);
-  sites.busy=true;sites.report=null;sites.error='';render();
+  resetDM();sites.busy=true;sites.report=null;sites.error='';render();
   try{
    const result=await calculateSites(snapshot,intake,checked);
    if(sitesEpoch!==token)return;

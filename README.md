@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.17 研究预览
+# FarmSystem Design · v0.4.18 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.18：在 FarmDESIGN 的[年度饲料核算](farmdesign-feed/index.html)中载入 2.25 公顷示例。先算场所分配比例，再查看全场和各类粪肥中的排泄物、垫料及分配给还田的干物质量。按处理前计量，尚未扣除储存损失。[计算方法与六例对照](docs/FARMDESIGN_MANURE_DRY_MATTER.md)。
 
 v0.4.17：在 [FarmDESIGN 养分与土壤试算](farmdesign-nutrients/index.html)打开「全场氮磷钾收支」，逐项查看输入、输出、差额及构成。确认单位后可核对项目中的每公顷养分差额限值。限有作物及畜产品记录的种养结合农场，畜群全年在场、畜粪留场，家庭消费的氮、磷、钾不回收。[计算方法与六例核对](docs/FARMDESIGN_FARM_GATE_NPK.md)。
 

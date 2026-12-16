@@ -15,10 +15,13 @@ export function siteReady(doc,checked){
  const keys=siteConfirmationKeys(doc);
  return keys.length<=252&&keys.every(k=>checked.has(k));
 }
-export async function calculateSites(doc,intake,checked){
+export function reviewedSites(doc,checked){
  if(!siteReady(doc,checked))throw Object.assign(new Error('Site review incomplete'),{code:'manure-site-review'});
- const sites={schema:SITE_SCHEMA,farmId:doc.farmId,units:SITE_UNITS,
+ return {schema:SITE_SCHEMA,farmId:doc.farmId,units:SITE_UNITS,
   annualHoursReviewed:true,poolSharesReviewed:true,...exceptional(doc)};
+}
+export async function calculateSites(doc,intake,checked){
+ const sites=reviewedSites(doc,checked);
  const result=evaluateAnnualManureSites(doc,intake,sites);
  const inputDigest=await digest({document:doc,intake,sites});
  return {...result,inputDigest};

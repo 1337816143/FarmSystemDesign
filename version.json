@@ -1,6 +1,6 @@
 {
-  "version": "0.4.17",
-  "name": "FarmDESIGN annual farm N, P and K balances",
+  "version": "0.4.18",
+  "name": "FarmDESIGN manure dry matter before treatment",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Open FarmDESIGN → Nutrients and soil → Whole-farm N, P and K balances to see annual inputs, outputs and balances across the farm and per hectare.",
-    "Expand the sources of each flow. Compare saved limits only after confirming their per-hectare units. Missing figures remain unresolved.",
-    "The pilot requires both crop and animal products, on-site livestock, retained manure and no household N, P or K recycling. It does not change the decision panel or run optimization."
+    "Open FarmDESIGN → Annual feed calculation and load the 2.25 ha manure dry matter example, or use a compatible local project.",
+    "Calculate location shares first. Check the whole-farm area and bedding destination to see excreta, bedding including lost feed, and the total dry matter allocated to soil for each manure type and the whole farm.",
+    "This calculation covers on-farm herds with one bedding recipient and all manure assigned to soil. Amounts are before treatment, not actual field applications."
   ],
-  "engineDigest": "2bb43f719584d692d743bad9f0b4a8e2c217fa131d981bfdf26dac71c79179f6",
+  "engineDigest": "ce381f539db76e2ce9baee718480dfd3a78573fdbb4a9abe61a92cb75ec2b055",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
