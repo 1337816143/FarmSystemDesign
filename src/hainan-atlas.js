@@ -1,3 +1,4 @@
+import {displayText} from './display-language.js';
 import {mountMapTools} from './map-tools.js';
 import {CoveragePanel,coverageMarkup,runtimeCoverageText} from './coverage-panel.js';
 import {REGIONAL_INFO,regionalLayer,regionInventory,inspectRegional} from './regional-atlas-layers.js';
@@ -83,36 +84,37 @@ export function atlasMarkup(language = 'zh') {
   const t = WORDS[language === 'en' ? 'en' : 'zh'];
   const e = WORDS.en;
   const label = key => duo(t[key], e[key], language);
+  const txt = (zh,en)=>displayText(language,zh,en);
   const coverLegend = COVER_CLASSES.map(([color,zh,en]) => `<span><i style="background:${color}"></i>${duo(zh,en,language)}</span>`).join('');
   return `<section class="hainan-atlas" data-i18n-skip>
-    <div class="atlas-layout fdx-atlas-layout"><div class="atlas-map-wrap fdx-atlas-stage"><div class="atlas-region-nav"><label>${language==='en'?'View region / sample':'浏览范围 / 核验样窗'} <select id="atlas-region" aria-label="Geographic view" disabled><option value="main">${language==='en'?'Hainan Island':'海南岛'}</option></select></label><label id="atlas-month-control" hidden>${language==='en'?'Month':'月份'} <select id="atlas-month">${Array.from({length:12},(_,i)=>`<option value="2025-${String(i+1).padStart(2,'0')}">2025-${String(i+1).padStart(2,'0')}</option>`).join('')}</select></label><span id="atlas-view-status" role="status"></span><span id="atlas-loading-summary" role="status" aria-live="polite"></span><div class="atlas-view-actions"><button type="button" id="atlas-retry-raster" hidden>${language==='en'?'Retry current layer':'重试当前图层'}</button><button type="button" id="atlas-home-view">${language==='en'?'Whole Hainan Island':'返回海南本岛'}</button><button type="button" id="atlas-native-view">${language==='en'?'View 10 m source detail':'查看10 m来源细节'}</button></div></div><div id="atlas-scale-status" class="atlas-scale-status" role="status"></div><div id="hainan-atlas-map" class="atlas-map" role="region" aria-label="Hainan spatial evidence map"></div><div class="atlas-map-foot"><span id="atlas-inspect" role="status" aria-live="polite">${label('click')}</span><strong id="atlas-load-label" hidden>${label('loading')}</strong><strong id="atlas-error-label" hidden>${label('loadError')}</strong><label>${label('overlay')} <input id="atlas-opacity" type="range" min="30" max="100" value="95"></label></div>
-    <section class="fdx-layer-library" aria-label="${duo('图层库','Layer library',language)}"><div class="fdx-atlas-caption"><span>02</span><h2>${duo('图层库','Layer library',language)}</h2><a href="./docs/Hainan_DATA_SOURCE_AUDIT.md" target="_blank" rel="noopener noreferrer">${label('sources')} ↗</a></div>
-      <div class="atlas-toolbar" role="group" aria-label="Hainan map layers">
-      <button type="button" data-atlas="imagery" aria-pressed="false">${language==='en'?'2025 Satellite RGB':'2025 卫星影像'}</button>
-      <button type="button" data-atlas="dsm" aria-pressed="false">${language==='en'?'Elevation · 30 m source':'地形 · 30 m原生'}</button>
-      <button type="button" data-atlas="rain" aria-pressed="false">${language==='en'?'Rainfall · 5.5 km':'降水 · 5.5 km'}</button>
-      <button type="button" data-atlas="monthlyRain" aria-pressed="false">${language==='en'?'Monthly rainfall':'逐月降水'}</button>
-      <button type="button" data-atlas="temperature" aria-pressed="false">${language==='en'?'Monthly temperature':'逐月气温'}</button>
+    <div class="atlas-layout fdx-atlas-layout"><div class="atlas-map-wrap fdx-atlas-stage"><div class="atlas-region-nav"><label>${txt('浏览范围 / 核验样窗','View region / sample')} <select id="atlas-region" aria-label="${txt('地理视图','Geographic view')}" disabled><option value="main">${txt('海南岛','Hainan Island')}</option></select></label><label id="atlas-month-control" hidden>${txt('月份','Month')} <select id="atlas-month">${Array.from({length:12},(_,i)=>`<option value="2025-${String(i+1).padStart(2,'0')}">2025-${String(i+1).padStart(2,'0')}</option>`).join('')}</select></label><span id="atlas-view-status" role="status"></span><span id="atlas-loading-summary" role="status" aria-live="polite"></span><div class="atlas-view-actions"><button type="button" id="atlas-retry-raster" hidden>${txt('重试当前图层','Retry current layer')}</button><button type="button" id="atlas-home-view">${txt('返回海南本岛','Whole Hainan Island')}</button><button type="button" id="atlas-native-view">${txt('查看10 m来源细节','View 10 m source detail')}</button></div></div><div id="atlas-scale-status" class="atlas-scale-status" role="status"></div><div id="hainan-atlas-map" class="atlas-map" role="region" aria-label="${txt('海南空间资料图','Hainan spatial evidence map')}"></div><div class="atlas-map-foot"><span id="atlas-inspect" role="status" aria-live="polite">${label('click')}</span><strong id="atlas-load-label" hidden>${label('loading')}</strong><strong id="atlas-error-label" hidden>${label('loadError')}</strong><label>${label('overlay')} <input id="atlas-opacity" type="range" min="30" max="100" value="95"></label></div>
+    <section class="fdx-layer-library" aria-label="${txt('图层库','Layer library')}"><div class="fdx-atlas-caption"><span>02</span><h2>${duo('图层库','Layer library',language)}</h2><a href="./docs/Hainan_DATA_SOURCE_AUDIT.md" target="_blank" rel="noopener noreferrer">${label('sources')} ↗</a></div>
+      <div class="atlas-toolbar" role="group" aria-label="${txt('海南地图图层','Hainan map layers')}">
+      <button type="button" data-atlas="imagery" aria-pressed="false">${txt('2025 卫星影像','2025 Satellite RGB')}</button>
+      <button type="button" data-atlas="dsm" aria-pressed="false">${txt('地形 · 30 m原生','Elevation · 30 m source')}</button>
+      <button type="button" data-atlas="rain" aria-pressed="false">${txt('降水 · 5.5 km','Rainfall · 5.5 km')}</button>
+      <button type="button" data-atlas="monthlyRain" aria-pressed="false">${txt('逐月降水','Monthly rainfall')}</button>
+      <button type="button" data-atlas="temperature" aria-pressed="false">${txt('逐月气温','Monthly temperature')}</button>
       <button type="button" data-atlas="landcover" aria-pressed="true">${label('land')}</button>
-      <button type="button" data-atlas="classes2025" aria-pressed="false">${language==='en'?'2025 Full land cover':'2025 完整土地覆盖'}</button>
-      <button type="button" data-atlas="crops2025" aria-pressed="false">${language==='en'?'2025 Crops only':'2025 仅作物类别'}</button>
-      <a href="./docs/SPATIAL_COVERAGE_PHASE1.md" target="_blank" rel="noreferrer">${language==='en'?'2025 Source and coverage':'2025 来源与覆盖 / Coverage'}</a>
+      <button type="button" data-atlas="classes2025" aria-pressed="false">${txt('2025 完整土地覆盖','2025 Full land cover')}</button>
+      <button type="button" data-atlas="crops2025" aria-pressed="false">${txt('2025 仅作物类别','2025 Crops only')}</button>
+      <a href="./docs/SPATIAL_COVERAGE_PHASE1.md" target="_blank" rel="noreferrer">${txt('2025 来源与覆盖','2025 Source and coverage')}</a>
       <button type="button" data-atlas="soil" aria-pressed="false">${label('soil')}</button>
       <button type="button" data-atlas="soc" aria-pressed="false">${label('soc')}</button>
-      <label><input id="atlas-osm-boundaries" type="checkbox"> ${language==='en'?'County reference · OSM 2026':'市县参照 · OSM 2026'}</label><span id="atlas-osm-status" class="atlas-boundary-status"></span>
-      <label><input id="atlas-sansha-boundaries" type="checkbox"> ${language==='en'?'Sansha OSM partial reference':'三沙 OSM 部分范围参照'}</label><span id="atlas-sansha-status" class="atlas-boundary-status"></span>
+      <label><input id="atlas-osm-boundaries" type="checkbox"> ${txt('市县参照 · OSM 2026','County reference · OSM 2026')}</label><span id="atlas-osm-status" class="atlas-boundary-status"></span>
+      <label><input id="atlas-sansha-boundaries" type="checkbox"> ${txt('三沙 OSM 部分范围参照','Sansha OSM partial reference')}</label><span id="atlas-sansha-status" class="atlas-boundary-status"></span>
       <label><input id="atlas-boundaries" type="checkbox"> ${label('borders')}</label><span id="atlas-historical-status" class="atlas-boundary-status"></span>
     </div></section>
-    <div class="atlas-runtime-status"><span id="atlas-runtime-coverage" role="status" aria-live="polite"></span></div>${coverageMarkup(language==='en')}
-    <div class="atlas-area" id="atlas-cover-summary"><strong>${label('areaTitle')}</strong><div id="atlas-area-chart" role="group" aria-label="${t.areaTitle}">${label('areaUnavailable')}</div><p>${label('areaMethod')}</p><a href="./docs/Hainan_DATA_SOURCE_AUDIT.md" target="_blank" rel="noopener noreferrer">${label('areaSource')} ↗</a></div></div>
+    <div class="atlas-runtime-status"><span id="atlas-runtime-coverage" role="status" aria-live="polite"></span></div>${coverageMarkup(language)}
+    <div class="atlas-area" id="atlas-cover-summary"><strong>${label('areaTitle')}</strong><div id="atlas-area-chart" role="group" aria-label="${txt(WORDS.zh.areaTitle,e.areaTitle)}">${label('areaUnavailable')}</div><p>${label('areaMethod')}</p><a href="./docs/Hainan_DATA_SOURCE_AUDIT.md" target="_blank" rel="noopener noreferrer">${label('areaSource')} ↗</a></div></div>
     <aside class="atlas-aside fdx-evidence"><div class="fdx-atlas-caption"><span>03</span><h2>${duo('地图证据','Map evidence',language)}</h2></div><div class="atlas-layer-id"><b id="atlas-current-title">${label('land')}</b><p id="atlas-current-type">${label('landType')}</p></div>
       <div id="atlas-downloads" class="atlas-downloads"></div>
       <div class="atlas-unit-check"><strong>${label('unitTitle')}</strong><div class="atlas-unit-counts"><span><b>18</b>${label('unitHistorical')}</span><span><b>19</b>${label('unitOfficial')}</span><span><b>18</b>${label('unitAgriculture')}</span></div><p>${label('unitMismatch')}</p><a href="./docs/HAINAN_ADMIN_STAT_UNITS_AUDIT.md" target="_blank" rel="noopener noreferrer">${label('unitSource')} ↗</a></div>
       <div class="atlas-regional-legend" id="atlas-regional-legend" hidden></div><div class="atlas-land-legend" id="atlas-land-legend">${coverLegend}</div>
       <div class="atlas-soil-legend" id="atlas-soil-legend" hidden><div class="atlas-gradient"></div><div><span>4.0</span><span>5.0</span><span>6.0</span><span>7.0</span></div><p>${label('soilLegend')}</p></div>
       <div class="atlas-soil-legend" id="atlas-soc-legend" hidden><div class="atlas-gradient soc"></div><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100+</span></div><p>${label('socLegend')}</p></div>
-      <p class="atlas-border-note">${language==='en'?'OSM snapshot downloaded 2026-10-03: 18 main-island aggregate polygons, including Wuzhishan. Sansha has a separate OSM partial reference, including sea. These are community records, not authoritative full current boundaries.':'OSM于2026-10-03下载快照：本岛18个聚合参考面，包含五指山；另列三沙OSM部分范围参考（含海域）。这些是社区记录，不能替代权威完整现势行政界。'} <a href="./data/hainan/regional/county-osm-audit.json" target="_blank" rel="noreferrer">${language==='en'?'Audit':'核验记录'}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a></p><p class="atlas-border-note">${language==='en'?'Sansha relation 2833102: source version 280, dated 2026-08-31; 12 polygon parts. The OSM child records describe limited areas under Chinese control; the Zhongsha child uses an older administrative label. Not a legal-jurisdiction claim or a land mask.':'三沙 relation 2833102：源版本280，日期2026-08-31，含12个面片。OSM子关系描述为中国控制的部分范围；中沙子对象沿用旧行政标签。不据此判定法定辖界，也不用作陆地掩膜。'} <a href="./data/hainan/regional/administrative/audit.json" target="_blank" rel="noreferrer">${language==='en'?'Source relation audit':'来源关系核验'}</a></p><p class="atlas-border-note" id="atlas-border-note">${label('noCounty')}</p><p class="atlas-extent">${label('mapExtent')}</p><p class="atlas-caution">${label('caution')}</p>
-      <div class="atlas-regional-audit"><strong>${language==='en'?'Coverage and source audit':'覆盖与来源核验'}</strong><a href="./docs/ONLINE_IMAGERY.md" target="_blank" rel="noopener noreferrer">${duo("在线影像来源与工具","Online imagery and map tools",language)} ↗</a><p id="atlas-regional-status">${language==='en'?'Metadata coverage is not visible-pixel coverage.':'目录覆盖不等于可见有效像元覆盖。'}</p><a href="./docs/HAINAN_DATA_MAP.md" target="_blank" rel="noreferrer">${language==='en'?'Current data, downloads and gaps':'当前资料、下载与缺口'} ↗</a><p id="atlas-2025-area"></p></div><div class="atlas-source-links"><a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener noreferrer">${label('landSource')} ↗</a><a href="https://docs.isric.org/globaldata/soilgrids/" target="_blank" rel="noopener noreferrer">${label('soilSource')} ↗</a><a href="https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM2/" target="_blank" rel="noopener noreferrer">geoBoundaries CHN ADM2 (2017) ↗</a></div>
+      <p class="atlas-border-note">${txt('OSM于2026-10-03下载快照：本岛18个聚合参考面，包含五指山；另列三沙OSM部分范围参考（含海域）。这些是社区记录，不能替代权威完整现势行政界。','OSM snapshot downloaded 2026-10-03: 18 main-island aggregate polygons, including Wuzhishan. Sansha has a separate OSM partial reference, including sea. These are community records, not authoritative full current boundaries.')} <a href="./data/hainan/regional/county-osm-audit.json" target="_blank" rel="noreferrer">${txt('核验记录','Audit')}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a></p><p class="atlas-border-note">${txt('三沙 relation 2833102：源版本280，日期2026-08-31，含12个面片。OSM子关系描述为中国控制的部分范围；中沙子对象沿用旧行政标签。不据此判定法定辖界，也不用作陆地掩膜。','Sansha relation 2833102: source version 280, dated 2026-08-31; 12 polygon parts. The OSM child records describe limited areas under Chinese control; the Zhongsha child uses an older administrative label. Not a legal-jurisdiction claim or a land mask.')} <a href="./data/hainan/regional/administrative/audit.json" target="_blank" rel="noreferrer">${txt('来源关系核验','Source relation audit')}</a></p><p class="atlas-border-note" id="atlas-border-note">${label('noCounty')}</p><p class="atlas-extent">${label('mapExtent')}</p><p class="atlas-caution">${label('caution')}</p>
+      <div class="atlas-regional-audit"><strong>${txt('覆盖与来源核验','Coverage and source audit')}</strong><a href="./docs/ONLINE_IMAGERY.md" target="_blank" rel="noopener noreferrer">${duo("在线影像来源与工具","Online imagery and map tools",language)} ↗</a><p id="atlas-regional-status">${txt('目录覆盖不等于可见有效像元覆盖。','Metadata coverage is not visible-pixel coverage.')}</p><a href="./docs/HAINAN_DATA_MAP.md" target="_blank" rel="noreferrer">${txt('当前资料、下载与缺口','Current data, downloads and gaps')} ↗</a><p id="atlas-2025-area"></p></div><div class="atlas-source-links"><a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener noreferrer">${label('landSource')} ↗</a><a href="https://docs.isric.org/globaldata/soilgrids/" target="_blank" rel="noopener noreferrer">${label('soilSource')} ↗</a><a href="https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM2/" target="_blank" rel="noopener noreferrer">geoBoundaries CHN ADM2 (2017) ↗</a></div>
       <p class="atlas-attribution">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. © ISRIC — World Soil Information. geoBoundaries CHN ADM2, 2017.</p>
     </aside></div></section>`;
 }
@@ -252,11 +254,12 @@ export class HainanAtlas {
       if (!response.ok) throw new Error('Boundary unavailable');
       const geojson = await response.json();
       if(!this.map)return;if(!Array.isArray(geojson.features)||!geojson.features.length)throw new Error('Invalid historical boundaries');
-      const t = WORDS[this.language === 'en' ? 'en' : 'zh'];
       this.borderLayer = L.geoJSON(geojson, {pane:'atlas-reference-boundaries',style: {color:'#fff', weight:1.3, opacity:.9, fillOpacity:0}, onEachFeature:(feature, layer) => {
-        layer.bindTooltip(`${t.county}: ${feature.properties?.shapeName || t.unknown}`, {sticky:true});
+        const caption=document.createElement('span');
+        caption.textContent=`${this.word('county')}: ${feature.properties?.shapeName || this.word('unknown')}`;
+        layer.bindTooltip(caption, {sticky:true});
       }});
-      this.host.querySelector('#atlas-border-note').textContent = t.borderType;
+      this.host.querySelector('#atlas-border-note').textContent = this.word('borderType');
       if(this.host.querySelector('#atlas-boundaries').checked)this.borderLayer.addTo(this.map);
       this.boundaryStatus('historical','ready');
     } catch { this.boundaryStatus('historical','error'); }
@@ -264,21 +267,24 @@ export class HainanAtlas {
 
   boundaryStatus(key,state){
     if(!this.map)return;const el=this.host.querySelector('#atlas-'+key+'-status');if(!el)return;
-    el.textContent=state==='loading'?(this.language==='en'?'Loading boundary…':'边界读取中…'):state==='error'?(this.language==='en'?'Boundary failed; toggle to retry':'边界读取失败，重新勾选可重试'):'';
+    el.textContent=state==='loading'?(this.txt('边界读取中…','Loading boundary…')):state==='error'?(this.txt('边界读取失败，重新勾选可重试','Boundary failed; toggle to retry')):'';
     el.dataset.status=state;
   }
-  async loadOsmBorders(){this.boundaryStatus('osm','loading');try{const r=await fetch('./data/hainan/regional/county-osm-reference-20261003.geojson');if(!r.ok)throw new Error('Boundary unavailable');const data=await r.json();if(!this.map)return;if(data.features?.length!==18)throw new Error('Invalid boundary collection');this.osmBorders=L.geoJSON(data,{pane:'atlas-reference-boundaries',style:{color:'#244b57',weight:1.2,opacity:.9,fillOpacity:0,dashArray:'5 3'},onEachFeature:(f,l)=>l.bindTooltip(`${f.properties.name} · OSM 2026-10-03 · ${this.language==='en'?'community reference':'社区参考'}`,{sticky:true})});if(this.host.querySelector('#atlas-osm-boundaries').checked)this.osmBorders.addTo(this.map);this.boundaryStatus('osm','ready');this.addCountyViews();}catch{this.boundaryStatus('osm','error');}}
+  async loadOsmBorders(){this.boundaryStatus('osm','loading');try{const r=await fetch('./data/hainan/regional/county-osm-reference-20261003.geojson');if(!r.ok)throw new Error('Boundary unavailable');const data=await r.json();if(!this.map)return;if(data.features?.length!==18)throw new Error('Invalid boundary collection');this.osmBorders=L.geoJSON(data,{pane:'atlas-reference-boundaries',style:{color:'#244b57',weight:1.2,opacity:.9,fillOpacity:0,dashArray:'5 3'},onEachFeature:(f,l)=>l.bindTooltip(`${f.properties.name} · OSM 2026-10-03 · ${this.txt('社区参考','community reference')}`,{sticky:true})});if(this.host.querySelector('#atlas-osm-boundaries').checked)this.osmBorders.addTo(this.map);this.boundaryStatus('osm','ready');this.addCountyViews();}catch{this.boundaryStatus('osm','error');}}
 
+  txt(zh,en){return displayText(this.language,zh,en);}
+  word(key){return this.txt(WORDS.zh[key],WORDS.en[key]);}
+  variant(render){return this.language==='both'?this.txt(render(false),render(true)):render(this.language==='en');}
   addCountyViews(){
     if(!this.map||!this.osmBorders||!this.inventory)return;const select=this.host.querySelector('#atlas-region');if(select.querySelector('[data-county-views]'))return;
-    const group=document.createElement('optgroup');group.dataset.countyViews='true';group.label=this.language==='en'?'Main-island counties · community reference':'本岛市县 · 社区参照';this.countyViews=new Map();let index=0;const countyNames={"海口市": "Haikou", "三亚市": "Sanya", "儋州市": "Danzhou", "五指山市": "Wuzhishan", "文昌市": "Wenchang", "琼海市": "Qionghai", "万宁市": "Wanning", "东方市": "Dongfang", "定安县": "Ding'an", "屯昌县": "Tunchang", "澄迈县": "Chengmai", "临高县": "Lingao", "白沙黎族自治县": "Baisha", "昌江黎族自治县": "Changjiang", "乐东黎族自治县": "Ledong", "陵水黎族自治县": "Lingshui", "保亭黎族苗族自治县": "Baoting", "琼中黎族苗族自治县": "Qiongzhong"};
-    this.osmBorders.eachLayer(layer=>{const id='county-'+index++;const option=document.createElement('option');option.value=id;option.textContent=this.language==='en'?countyNames[layer.feature.properties.name]:layer.feature.properties.name;this.countyViews.set(id,{bounds:layer.getBounds(),name:option.textContent});group.append(option);});select.append(group);
+    const group=document.createElement('optgroup');group.dataset.countyViews='true';group.label=this.txt('本岛市县 · 社区参照','Main-island counties · community reference');this.countyViews=new Map();let index=0;const countyNames={"海口市": "Haikou", "三亚市": "Sanya", "儋州市": "Danzhou", "五指山市": "Wuzhishan", "文昌市": "Wenchang", "琼海市": "Qionghai", "万宁市": "Wanning", "东方市": "Dongfang", "定安县": "Ding'an", "屯昌县": "Tunchang", "澄迈县": "Chengmai", "临高县": "Lingao", "白沙黎族自治县": "Baisha", "昌江黎族自治县": "Changjiang", "乐东黎族自治县": "Ledong", "陵水黎族自治县": "Lingshui", "保亭黎族苗族自治县": "Baoting", "琼中黎族苗族自治县": "Qiongzhong"};
+    this.osmBorders.eachLayer(layer=>{const id='county-'+index++;const option=document.createElement('option');option.value=id;option.textContent=this.txt(layer.feature.properties.name,countyNames[layer.feature.properties.name]||layer.feature.properties.name);this.countyViews.set(id,{bounds:layer.getBounds(),name:option.textContent});group.append(option);});select.append(group);
   }
 
   async loadSanshaBorders(){
     this.boundaryStatus('sansha','loading');
     try{const response=await fetch('./data/hainan/regional/administrative/sansha-osm-reference-20261003.geojson');if(!response.ok)throw new Error('Boundary unavailable');const data=await response.json();if(!this.map)return;if(data.features?.length!==1||data.features[0].properties.osm_relation_id!==2833102)throw new Error('Invalid Sansha boundary');
-      this.sanshaBorders=L.geoJSON(data,{pane:'atlas-reference-boundaries',style:{color:'#aa773e',weight:1.5,opacity:.9,fillOpacity:0,dashArray:'2 5'},onEachFeature:(_f,layer)=>{const content=document.createElement('span');content.textContent=this.language==='en'?'Sansha · OSM partial reference including sea · not official full jurisdiction':'三沙 · OSM部分范围参考，含海域 · 非官方完整辖界';layer.bindTooltip(content,{sticky:true});}});
+      this.sanshaBorders=L.geoJSON(data,{pane:'atlas-reference-boundaries',style:{color:'#aa773e',weight:1.5,opacity:.9,fillOpacity:0,dashArray:'2 5'},onEachFeature:(_f,layer)=>{const content=document.createElement('span');content.textContent=this.txt('三沙 · OSM部分范围参考，含海域 · 非官方完整辖界','Sansha · OSM partial reference including sea · not official full jurisdiction');layer.bindTooltip(content,{sticky:true});}});
       if(this.host.querySelector('#atlas-sansha-boundaries').checked)this.sanshaBorders.addTo(this.map);this.boundaryStatus('sansha','ready');
     }catch{this.boundaryStatus('sansha','error');}
   }
@@ -309,15 +315,15 @@ export class HainanAtlas {
       for(const name of ['loading','load','coverage','tileerror'])layer.on(name,()=>{if(this.map&&this.remoteLayer===layer){this.updateRasterViewStatus();this.updateScaleStatus();}});
       if(!this.tools?.hasOnline())layer.addTo(this.map);this.updateRasterViewStatus();
       this.host.querySelector('#atlas-current-title').textContent=this.layer==='crops2025'?'2025 Crops=5':'2025 All classes';
-      this.host.querySelector('#atlas-current-type').textContent=this.language==='en'?'Impact Observatory / Microsoft / Esri · 10 m source; local mainland grids and public offshore service. Annual model classification; not cadastral or statutory cultivated land.':'Impact Observatory / Microsoft / Esri · 10 m 来源；本岛本地格网，离岛公共服务。年度模型分类；非地籍或法定耕地。';
-      this.host.querySelector('#atlas-inspect').textContent=this.language==='en'?'Clouds=10; transparent may be no data or hidden non-Crops classes. Main island/outlying islands/Sansha coverage not fully validated.':'云=10；透明可能是无数据（Crops 模式也隐藏其他类别）。本岛/离岛/三沙覆盖未逐像元核验。';
+      this.host.querySelector('#atlas-current-type').textContent=this.txt('Impact Observatory / Microsoft / Esri · 10 m 来源；本岛本地格网，离岛公共服务。年度模型分类；非地籍或法定耕地。','Impact Observatory / Microsoft / Esri · 10 m source; local mainland grids and public offshore service. Annual model classification; not cadastral or statutory cultivated land.');
+      this.host.querySelector('#atlas-inspect').textContent=this.txt('云=10；透明可能是无数据（Crops 模式也隐藏其他类别）。本岛/离岛/三沙覆盖未逐像元核验。','Clouds=10; transparent may be no data or hidden non-Crops classes. Main island/outlying islands/Sansha coverage not fully validated.');
       for(const key of ['soil','soc'])this.host.querySelector(`#atlas-${key}-legend`).hidden=true;
       const legend=this.host.querySelector('#atlas-land-legend');legend.hidden=false;
       const attribution=this.host.querySelector('.atlas-attribution');
       if(!this.originalAttribution)this.originalAttribution=attribution.textContent;
       attribution.textContent='Impact Observatory, Microsoft, Esri · 2025 · source CC BY 4.0; online service Esri terms. Metadata: data/hainan/landcover-2025/item.json';
       if(!this.oldLandLegend)this.oldLandLegend=legend.innerHTML;
-      const classNames={1:['水体','Water'],2:['树木','Trees'],4:['淹水植被','Flooded vegetation'],5:['作物','Crops'],7:['建成区','Built area'],8:['裸地','Bare ground'],9:['冰雪','Snow/ice'],10:['云（无有效分类）','Clouds'],11:['草灌地','Rangeland']};legend.innerHTML=Object.entries(CLASS_COLORS).map(([code,color])=>`<span><i style="background:rgb(${color.join(',')})"></i>${code} ${classNames[code][this.language==='en'?1:0]}</span>`).join('');
+      const classNames={1:['水体','Water'],2:['树木','Trees'],4:['淹水植被','Flooded vegetation'],5:['作物','Crops'],7:['建成区','Built area'],8:['裸地','Bare ground'],9:['冰雪','Snow/ice'],10:['云（无有效分类）','Clouds'],11:['草灌地','Rangeland']};legend.innerHTML=Object.entries(CLASS_COLORS).map(([code,color])=>`<span><i style="background:rgb(${color.join(',')})"></i>${code} ${this.txt(...classNames[code])}</span>`).join('');
       this.host.querySelector('#atlas-cover-summary').hidden=true;
       for(const el of this.host.querySelectorAll('[data-atlas]'))el.setAttribute('aria-pressed',String(el===button));
       return;
@@ -338,7 +344,7 @@ export class HainanAtlas {
       this.host.classList.remove('atlas-error');
       this.host.querySelector('#atlas-load-label').hidden = true;
       this.overlay.setOpacity(Number(this.host.querySelector('#atlas-opacity').value) / 100);
-      this.host.querySelector('#atlas-inspect').textContent = t.click;
+      this.host.querySelector('#atlas-inspect').textContent = this.word('click');
     });
     this.overlay.once('error', () => {
       if (token !== this.switchToken || !this.map) return;
@@ -364,8 +370,8 @@ export class HainanAtlas {
     if(event.target.id==='atlas-month'&&['monthlyRain','temperature'].includes(this.layer)){this.host.classList.add('atlas-error');this.host.querySelector(`[data-atlas="${this.layer}"]`).click();return;}
     const boundaries={'atlas-osm-boundaries':['osm','loadOsmBorders'],'atlas-sansha-boundaries':['sansha','loadSanshaBorders'],'atlas-boundaries':['historical','loadBorders']};
     const boundary=boundaries[event.target.id];if(boundary&&event.target.checked&&this.host.querySelector('#atlas-'+boundary[0]+'-status')?.dataset.status==='error')this[boundary[1]]();
-    if(event.target.id==='atlas-region'&&this.countyViews?.has(event.target.value)){const county=this.countyViews.get(event.target.value);this.map.fitBounds(county.bounds,{maxZoom:12,animate:false});this.host.querySelector('#atlas-view-status').textContent=county.name+' · '+(this.language==='en'?'OSM community reference; no county statistics inferred':'OSM社区参照，不据此推算市县统计');this.updateCoverage();return;}
-    if(event.target.id==='atlas-region'&&this.inventory){const scope=[...this.inventory.groups,...this.inventory.places].find(r=>r.id===event.target.value);if(scope){const b=scope.bbox;this.map.fitBounds([[b[1],b[0]],[b[3],b[2]]],{maxZoom:14,animate:false});this.host.querySelector('#atlas-view-status').textContent=this.language==='en'?'Geographic query/sample; not an administrative boundary':'地理查询/样窗，非行政界';this.updateCoverage();}return;}
+    if(event.target.id==='atlas-region'&&this.countyViews?.has(event.target.value)){const county=this.countyViews.get(event.target.value);this.map.fitBounds(county.bounds,{maxZoom:12,animate:false});this.host.querySelector('#atlas-view-status').textContent=county.name+' · '+(this.txt('OSM社区参照，不据此推算市县统计','OSM community reference; no county statistics inferred'));this.updateCoverage();return;}
+    if(event.target.id==='atlas-region'&&this.inventory){const scope=[...this.inventory.groups,...this.inventory.places].find(r=>r.id===event.target.value);if(scope){const b=scope.bbox;this.map.fitBounds([[b[1],b[0]],[b[3],b[2]]],{maxZoom:14,animate:false});this.host.querySelector('#atlas-view-status').textContent=this.txt('地理查询/样窗，非行政界','Geographic query/sample; not an administrative boundary');this.updateCoverage();}return;}
     if (event.target.id === 'atlas-opacity' && !this.host.classList.contains('atlas-loading')) (this.remoteLayer||this.overlay).setOpacity(Number(event.target.value) / 100);
     if(event.target.id==='atlas-sansha-boundaries'&&this.sanshaBorders){if(event.target.checked)this.sanshaBorders.addTo(this.map);else this.map.removeLayer(this.sanshaBorders);}
     if(event.target.id==='atlas-osm-boundaries'&&this.osmBorders){if(event.target.checked)this.osmBorders.addTo(this.map);else this.map.removeLayer(this.osmBorders);}
@@ -376,45 +382,44 @@ export class HainanAtlas {
 
   async inspect(latlng) {
     const inspectToken=this.inspectToken=(this.inspectToken||0)+1;
-    if(this.remoteLayer?.regionalConfig){const layer=this.remoteLayer,config=layer.regionalConfig;const lead=`${latlng.lat.toFixed(5)}°N, ${latlng.lng.toFixed(5)}°E · `;const el=this.host.querySelector('#atlas-inspect');if(config.kind==='imagery'){el.textContent=lead+(this.language==='en'?'2025 multi-date display; source dates and cloud QA in coverage record. No crop or ownership inference.':'2025多日期影像；日期/排云详见覆盖记录。不据影像推断实际作物或权属。');return;}try{const v=await inspectRegional(config,latlng,this.map.getZoom());if(this.remoteLayer!==layer||this.inspectToken!==inspectToken)return;if(config.kind==='dsm'&&v&&!v.unavailable){el.textContent=lead+`${v.value.toFixed(0)} m · `+(this.language==='en'?'Web values rounded to1m (encoding error ≤0.5m); a displayed0 alone does not prove an exact source zero. Surface model, not a field measurement.':'网页值按整数米编码（量化误差≤0.5m）；显示0不能单独证明源恰好为0。地表模型，非实测。');return;}el.textContent=lead+(v&&!v.unavailable?`${config.kind==='soil'?(this.language==='en'?'Predicted pH: ':'预测 pH: '):config.kind==='soc'?(this.language==='en'?'Predicted SOC: ':'预测 SOC: '):''}${v.value.toFixed(1)} ${v.units} · ${v.record.status==='coarse-context-only'?(this.language==='en'?'coarse context only; does not resolve this island':'仅粗格网背景，不解析该岛'):this.language==='en'?'source model/grid; not field observation':'来源模型/格网，非田间实测'}`:this.language==='en'?'No reliable source value at this point; no nearby-land substitution':'该点无可靠来源值，不用附近陆地值代替');}catch{if(this.remoteLayer===layer&&this.inspectToken===inspectToken)el.textContent=lead+(this.language==='en'?'Value unavailable':'数值读取失败');}return;}
+    if(this.remoteLayer?.regionalConfig){const layer=this.remoteLayer,config=layer.regionalConfig;const lead=`${latlng.lat.toFixed(5)}°N, ${latlng.lng.toFixed(5)}°E · `;const el=this.host.querySelector('#atlas-inspect');if(config.kind==='imagery'){el.textContent=lead+(this.txt('2025多日期影像；日期/排云详见覆盖记录。不据影像推断实际作物或权属。','2025 multi-date display; source dates and cloud QA in coverage record. No crop or ownership inference.'));return;}try{const v=await inspectRegional(config,latlng,this.map.getZoom());if(this.remoteLayer!==layer||this.inspectToken!==inspectToken)return;if(config.kind==='dsm'&&v&&!v.unavailable){el.textContent=lead+`${v.value.toFixed(0)} m · `+(this.txt('网页值按整数米编码（量化误差≤0.5m）；显示0不能单独证明源恰好为0。地表模型，非实测。','Web values rounded to1m (encoding error ≤0.5m); a displayed0 alone does not prove an exact source zero. Surface model, not a field measurement.'));return;}el.textContent=lead+(v&&!v.unavailable?`${config.kind==='soil'?(this.txt('预测 pH: ','Predicted pH: ')):config.kind==='soc'?(this.txt('预测 SOC: ','Predicted SOC: ')):''}${v.value.toFixed(1)} ${v.units} · ${v.record.status==='coarse-context-only'?(this.txt('仅粗格网背景，不解析该岛','coarse context only; does not resolve this island')):this.txt('来源模型/格网，非田间实测','source model/grid; not field observation')}`:this.txt('该点无可靠来源值，不用附近陆地值代替','No reliable source value at this point; no nearby-land substitution'));}catch{if(this.remoteLayer===layer&&this.inspectToken===inspectToken)el.textContent=lead+(this.txt('数值读取失败','Value unavailable'));}return;}
 
-    const t = WORDS[this.language === 'en' ? 'en' : 'zh'];
     if (this.host.classList.contains('atlas-loading') || this.host.classList.contains('atlas-error')) return;
-    let value = this.remoteLayer ? (this.language==='en'?'2025 classes; native pixel not queried; clouds=10, transparent may be no data':'2025 分类；此处未查询原始像元；云=10，透明可能是无数据') : this.layer === 'landcover' ? '' : t.noSoil;
+    let value = this.remoteLayer ? (this.txt('2025 分类；此处未查询原始像元；云=10，透明可能是无数据','2025 classes; native pixel not queried; clouds=10, transparent may be no data')) : this.layer === 'landcover' ? '' : this.word('noSoil');
     const canvas = this.valueCanvases[this.layer];
     if (canvas && latlng.lng >= BOX[0][1] && latlng.lng <= BOX[1][1] && latlng.lat >= BOX[0][0] && latlng.lat <= BOX[1][0]) {
       const x = Math.min(canvas.width-1, Math.max(0, Math.floor((latlng.lng-BOX[0][1])/(BOX[1][1]-BOX[0][1])*canvas.width)));
       const y = Math.min(canvas.height-1, Math.max(0, Math.floor((BOX[1][0]-latlng.lat)/(BOX[1][0]-BOX[0][0])*canvas.height)));
       const pixel = canvas.getContext('2d').getImageData(x,y,1,1).data;
       const code = this.layer === 'soc' ? pixel[0]+256*pixel[1] : pixel[0];
-      if (code) value = `${this.layer === 'soc' ? t.socValue : t.ph}: ${(code/10).toFixed(1)}${this.layer === 'soc' ? ' g/kg' : ''}`;
+      if (code) value = `${this.word(this.layer === 'soc' ? 'socValue' : 'ph')}: ${(code/10).toFixed(1)}${this.layer === 'soc' ? ' g/kg' : ''}`;
     }
-    this.host.querySelector('#atlas-inspect').textContent = `${t.coords} ${latlng.lat.toFixed(3)}°N, ${latlng.lng.toFixed(3)}°E${value ? ` · ${value}` : ''}`;
+    this.host.querySelector('#atlas-inspect').textContent = `${this.word('coords')} ${latlng.lat.toFixed(3)}°N, ${latlng.lng.toFixed(3)}°E${value ? ` · ${value}` : ''}`;
   }
 
 
 
   updateCoverage(){
     if(!this.map)return;const b=this.map.getBounds();
-    this.host.querySelector('#atlas-regional-status').textContent=atlasCoverageSummary({layer:this.layer,config:this.remoteLayer?.regionalConfig,id:this.host.querySelector('#atlas-region').value||'main',zoom:this.map.getZoom(),bounds:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],en:this.language==='en',failed:this.coverageFailure,isMainlandSelection:this.inventory?.places?.find(x=>x.id===this.host.querySelector('#atlas-region').value)?.group==='main'});
+    this.host.querySelector('#atlas-regional-status').textContent=this.variant(en=>atlasCoverageSummary({layer:this.layer,config:this.remoteLayer?.regionalConfig,id:this.host.querySelector('#atlas-region').value||'main',zoom:this.map.getZoom(),bounds:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],en,failed:this.coverageFailure,isMainlandSelection:this.inventory?.places?.find(x=>x.id===this.host.querySelector('#atlas-region').value)?.group==='main'}));
   }
 
   async loadRegionalInventory(){
-    try{this.inventory=await regionInventory();if(!this.map)return;const select=this.host.querySelector('#atlas-region');select.innerHTML='';for(const r of [...this.inventory.groups,...this.inventory.places]){const option=document.createElement('option');option.value=r.id;option.textContent=this.language==='en'?r.name_en:r.name_zh;select.append(option);}select.disabled=false;this.addCountyViews();
+    try{this.inventory=await regionInventory();if(!this.map)return;const select=this.host.querySelector('#atlas-region');select.innerHTML='';for(const r of [...this.inventory.groups,...this.inventory.places]){const option=document.createElement('option');option.value=r.id;option.textContent=this.txt(r.name_zh||r.name_en||r.id,r.name_en||r.name_zh||r.id);select.append(option);}select.disabled=false;this.addCountyViews();
       if(!this.hasChosenLayer)this.host.querySelector('[data-atlas="imagery"]').click();
-      const res=await fetch('./data/hainan/regional/landcover2025-main-island-summary.json');if(!res.ok)return;const data=await res.json();if(!this.map)return;const crop=data.classes.find(r=>r.code===5);this.host.querySelector('#atlas-2025-area').textContent=this.language==='en'?`2025 source Crops=5: ${crop.km2.toLocaleString('en-US',{maximumFractionDigits:2})} km² in an inferred main-island mask. Not official cultivated land. Different from WorldCover definitions; not a growth comparison.`:`2025原始Crops=5：推测主岛掩膜内 ${crop.km2.toLocaleString('zh-CN',{maximumFractionDigits:2})} km²。非官方耕地；与WorldCover分类体系不同，不能作为增长比较。`;
-    }catch{if(this.map)this.host.querySelector('#atlas-view-status').textContent=this.language==='en'?'Regional manifest unavailable':'区域清单暂不可用';}
+      const res=await fetch('./data/hainan/regional/landcover2025-main-island-summary.json');if(!res.ok)return;const data=await res.json();if(!this.map)return;const crop=data.classes.find(r=>r.code===5);this.host.querySelector('#atlas-2025-area').textContent=this.txt(`2025原始Crops=5：推测主岛掩膜内 ${crop.km2.toLocaleString('zh-CN',{maximumFractionDigits:2})} km²。非官方耕地；与WorldCover分类体系不同，不能作为增长比较。`,`2025 source Crops=5: ${crop.km2.toLocaleString('en-US',{maximumFractionDigits:2})} km² in an inferred main-island mask. Not official cultivated land. Different from WorldCover definitions; not a growth comparison.`);
+    }catch{if(this.map)this.host.querySelector('#atlas-view-status').textContent=this.txt('区域清单暂不可用','Regional manifest unavailable');}
   }
 
   async selectRegional(button){
     const key=this.layer,info=REGIONAL_INFO[key],token=++this.switchToken;this.overlay.setOpacity(0);this.host.classList.add('atlas-loading');this.host.classList.remove('atlas-error');this.host.querySelector('#atlas-load-label').hidden=false;this.host.querySelector('#atlas-error-label').hidden=true;
     for(const el of this.host.querySelectorAll('[data-atlas]'))el.setAttribute('aria-pressed',String(el===button));
-    this.host.querySelector('#atlas-current-title').textContent=this.language==='en'?info.en:info.zh;
-    this.host.querySelector('#atlas-current-type').textContent=this.language==='en'?info.detailEn:info.detailZh;
-    this.host.querySelector('#atlas-inspect').textContent=this.language==='en'?'Click for coordinates and source-grid values; transparent means unavailable.':'点击查询坐标和来源格网值；透明表示未取得有效值。';
+    this.host.querySelector('#atlas-current-title').textContent=this.txt(info.zh,info.en);
+    this.host.querySelector('#atlas-current-type').textContent=this.txt(info.detailZh,info.detailEn);
+    this.host.querySelector('#atlas-inspect').textContent=this.txt('点击查询坐标和来源格网值；透明表示未取得有效值。','Click for coordinates and source-grid values; transparent means unavailable.');
     for(const id of ['atlas-cover-summary','atlas-land-legend','atlas-soil-legend','atlas-soc-legend'])this.host.querySelector('#'+id).hidden=true;
     const scales={monthlyRain:{colors:['#fff7bc','#addd8e','#41ab5d','#2c7fb8','#253494'],stops:[0,10,30,60,100],ticks:['0','100','300','600','1000 mm/month']},temperature:{colors:['#313695','#4575b4','#abd9e9','#fee090','#f46d43','#a50026'],stops:[0,27.273,45.455,63.636,81.818,100],ticks:['12','18','22','26','30','34 °C']},dsm:{colors:['#e0efc1','#82b479','#b3a76f','#a67559','#faf3e6'],stops:[0,5.263,26.316,52.632,100],ticks:['0','100','500','1000','1900 m']},rain:{colors:['#f6e9ae','#9cca96','#409ba0','#2e64a6','#48337d'],stops:[0,25,50,75,100],ticks:['0','1000','2000','3000','4000 mm/yr']},soil:{colors:['#a13e34','#cc6740','#e1c16b','#539779'],stops:[0,28.571,57.143,100],ticks:['4.0','5.0','6.0','7.5 pH']},soc:{colors:['#f7eab3','#dcd282','#77a772','#216d70','#25395b'],stops:[0,20,40,65,100],ticks:['0','20','40','65','100 g/kg']}};
-    const legend=this.host.querySelector('#atlas-regional-legend'),scale=scales[key];if(scale){legend.hidden=false;legend.innerHTML=`<div class="regional-gradient" style="background:linear-gradient(to right,${scale.colors.map((c,i)=>c+' '+scale.stops[i]+'%').join(',')})"></div><div class="regional-scale">${scale.ticks.map((t,i)=>key==='dsm'&&i===1?'':`<span style="left:${scale.stops[i]}%;transform:translateX(${i===0?'0':i===scale.ticks.length-1?'-100%':'-50%'})">${t}</span>`).join('')}</div><small>${this.language==='en'?'Transparent: no displayed source value; raster cells retain native support.':'透明：无可显示来源值；粗网格仍按原始空间支撑解释。'}</small>`;}
+    const legend=this.host.querySelector('#atlas-regional-legend'),scale=scales[key];if(scale){legend.hidden=false;legend.innerHTML=`<div class="regional-gradient" style="background:linear-gradient(to right,${scale.colors.map((c,i)=>c+' '+scale.stops[i]+'%').join(',')})"></div><div class="regional-scale">${scale.ticks.map((t,i)=>key==='dsm'&&i===1?'':`<span style="left:${scale.stops[i]}%;transform:translateX(${i===0?'0':i===scale.ticks.length-1?'-100%':'-50%'})">${t}</span>`).join('')}</div><small>${this.txt('透明：无可显示来源值；粗网格仍按原始空间支撑解释。','Transparent: no displayed source value; raster cells retain native support.')}</small>`;}
     const attribution=this.host.querySelector('.atlas-attribution');if(!this.originalAttribution)this.originalAttribution=attribution.textContent;attribution.textContent=info.attribution;
     try{
       const layer=await regionalLayer(L,key,{period:this.host.querySelector('#atlas-month').value,opacity:Number(this.host.querySelector('#atlas-opacity').value)/100});if(token!==this.switchToken||!this.map)return;
@@ -427,12 +432,12 @@ export class HainanAtlas {
     }catch{
       if(token!==this.switchToken||!this.map)return;this.host.classList.remove('atlas-loading');this.host.classList.add('atlas-error');this.host.querySelector('#atlas-load-label').hidden=true;this.host.querySelector('#atlas-error-label').hidden=false;
       this.coverageFailure=true;this.updateCoverage();
-      this.host.querySelector('#atlas-runtime-coverage').textContent=this.language==='en'?'Layer metadata request failed. Source coverage is unknown; retry.':'图层目录请求失败；不能由此判断源覆盖，可重试。';this.host.querySelector('#atlas-retry-raster').hidden=false;
+      this.host.querySelector('#atlas-runtime-coverage').textContent=this.txt('图层目录请求失败；不能由此判断源覆盖，可重试。','Layer metadata request failed. Source coverage is unknown; retry.');this.host.querySelector('#atlas-retry-raster').hidden=false;
     }
   }
 
   updateDataLinks(){
-    const en=this.language==='en',paths={
+    const txt=(zh,en)=>this.txt(zh,en),paths={
       imagery:[['连续本岛影像','Continuous mainland imagery','imagery-local/manifest.json'],['覆盖与质量CSV','Coverage and quality CSV','imagery-local/coverage-grid.csv'],['数据说明','Imagery notes','imagery-local/README.md'],['离岸原始场景','Offshore source scenes','imagery/scene-catalog.json']],
       classes2025:[['本岛分类清单','Mainland class register','landcover-local/landcover-local-manifest.json'],['分类覆盖CSV','Class coverage CSV','landcover-local/coverage-grid.csv']],
       crops2025:[['本岛分类清单','Mainland class register','landcover-local/landcover-local-manifest.json'],['分类覆盖CSV','Class coverage CSV','landcover-local/coverage-grid.csv']],
@@ -443,22 +448,22 @@ export class HainanAtlas {
       soil:[['土壤pH资料','Soil pH record','environment/soil-ph-main.json']],
       soc:[['土壤有机碳资料','Soil organic carbon record','environment/soil-soc-main.json']]
     };
-    this.host.querySelector('#atlas-downloads').innerHTML=`<strong>${en?'Current layer data':'当前图层资料'}</strong><div>${(paths[this.layer]||[]).map(([zh,eng,path])=>`<a href="./data/hainan/regional/${path}" target="_blank" rel="noreferrer">${en?eng:zh} ↗</a>`).join('')}</div><a href="./docs/HAINAN_DATA_MAP.md" target="_blank" rel="noreferrer">${en?'All layers, downloads and limits':'全部图层、下载与限制'} ↗</a>`;
+    this.host.querySelector('#atlas-downloads').innerHTML=`<strong>${txt('当前图层资料','Current layer data')}</strong><div>${(paths[this.layer]||[]).map(([zh,eng,path])=>`<a href="./data/hainan/regional/${path}" target="_blank" rel="noreferrer">${txt(zh,eng)} ↗</a>`).join('')}</div><a href="./docs/HAINAN_DATA_MAP.md" target="_blank" rel="noreferrer">${txt('全部图层、下载与限制','All layers, downloads and limits')} ↗</a>`;
   }
 
   updateScaleStatus(){
     if(!this.map)return;const config=this.remoteLayer?.regionalConfig||this.remoteLayer?.classificationMetadata;
-    this.host.querySelector('#atlas-scale-status').textContent=viewScaleText(config,this.map.getCenter(),this.map.getZoom(),this.layer,this.language==='en');
-    const labels={imagery:['查看10m影像细节','View10m imagery detail'],classes2025:['查看10m分类细节','View10m class detail'],crops2025:['查看10m作物类别','View10m crop classes'],dsm:['查看30m地形细节','View30m elevation detail'],soil:['查看250m土壤格网','View250m soil cells'],soc:['查看250m土壤格网','View250m soil cells'],rain:['查看5.5km降水格网','View5.5km rainfall cells'],monthlyRain:['查看5.5km降水格网','View5.5km rainfall cells'],temperature:['查看原始气温格网','View native temperature cells'],landcover:['放大2021预览（约300m）','Enlarge2021 preview (~300m)']};this.host.querySelector('#atlas-native-view').textContent=(labels[this.layer]||labels.imagery)[this.language==='en'?1:0];
+    this.host.querySelector('#atlas-scale-status').textContent=this.variant(en=>viewScaleText(config,this.map.getCenter(),this.map.getZoom(),this.layer,en));
+    const labels={imagery:['查看10m影像细节','View10m imagery detail'],classes2025:['查看10m分类细节','View10m class detail'],crops2025:['查看10m作物类别','View10m crop classes'],dsm:['查看30m地形细节','View30m elevation detail'],soil:['查看250m土壤格网','View250m soil cells'],soc:['查看250m土壤格网','View250m soil cells'],rain:['查看5.5km降水格网','View5.5km rainfall cells'],monthlyRain:['查看5.5km降水格网','View5.5km rainfall cells'],temperature:['查看原始气温格网','View native temperature cells'],landcover:['放大2021预览（约300m）','Enlarge2021 preview (~300m)']};this.host.querySelector('#atlas-native-view').textContent=this.txt(...(labels[this.layer]||labels.imagery));
   }
   updateRasterViewStatus(){
     if(!this.map||!this.remoteLayer?.coverageForBounds)return;
     const b=this.map.getBounds(),rows=this.remoteLayer.coverageForBounds([b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]);
     const categorical=['classes2025','crops2025'].includes(this.layer),pending=(!rows.length&&this.remoteLayer.isLoading?.())||rows.some(r=>r.pending||r.status==='loading'||r.status==='partial-loading');
-    this.host.querySelector('#atlas-runtime-coverage').textContent=categorical?classifiedTileText(rows,this.layer==='crops2025',this.language==='en'):runtimeCoverageText(rows,this.language==='en',{kind:this.layer});
+    this.host.querySelector('#atlas-runtime-coverage').textContent=this.variant(en=>categorical?classifiedTileText(rows,this.layer==='crops2025',en):runtimeCoverageText(rows,en,{kind:this.layer}));
     const failed=rows.some(r=>!r.pending&&['read-error','incomplete-read','partial-read','quality-unavailable','timeout','offline-unavailable'].includes(r.status));
     this.host.querySelector('#atlas-load-label').hidden=!pending;this.host.classList.toggle('atlas-loading',pending);
-    const shown=rows.filter(r=>Number(r.filled)>0||r.status==='displayed').length,waiting=rows.filter(r=>r.pending||r.status==='loading'||r.status==='partial-loading').length;this.host.querySelector('#atlas-loading-summary').textContent=pending?(this.language==='en'?`${shown} tiles shown · ${waiting} loading`:`已显示${shown}块 · 仍读取${waiting}块`):failed?(this.language==='en'?'Partial read failure · retry keeps accepted pixels':'部分读取失败 · 重试保留已显示像元'):'';
+    const shown=rows.filter(r=>Number(r.filled)>0||r.status==='displayed').length,waiting=rows.filter(r=>r.pending||r.status==='loading'||r.status==='partial-loading').length;this.host.querySelector('#atlas-loading-summary').textContent=pending?this.txt(`已显示 ${shown} 块 · 正在读取 ${waiting} 块`,`${shown} tiles shown · ${waiting} loading`):failed?(this.txt('部分读取失败 · 重试保留已显示像元','Partial read failure · retry keeps accepted pixels')):'';
     this.host.querySelector('#atlas-retry-raster').hidden=!failed;this.host.querySelector('#atlas-error-label').hidden=!failed;this.host.classList.toggle('atlas-error',failed);this.updateScaleStatus();
   }
 

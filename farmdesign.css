@@ -50,7 +50,7 @@
 .bd-workbench .bd-metrics>div {background:#f1f6ed;display:flex;flex-direction:column;padding:18px 20px;gap:4px;overflow-wrap:anywhere}
 .bd-workbench .bd-metrics>div:first-child {background:#174938;color:#fff}
 .bd-workbench .bd-metrics>div span {font-size:13px;line-height:1.5}
-.bd-workbench .bd-metrics>div strong {font:600 clamp(19px,2vw,28px)/1.25 Georgia,serif;margin-top:auto}
+.bd-workbench .bd-metrics>div strong {font:650 clamp(1rem,1.4vw,1.375rem)/1.3 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:normal;margin-top:auto}
 .bd-workbench .bd-metrics>div small {font-size:12px;opacity:.85}
 .bd-workbench .bd-overview {display:grid;gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 .bd-workbench .bd-overview .fd-panel {margin:0}
@@ -79,7 +79,7 @@
  .bd-workbench .fd-engine{margin-top:8px;width:max-content;max-width:100%}
  .bd-workbench .fd-panel,.bd-workbench .fd-toolbar{padding:13px}
  .bd-workbench .bd-metrics>div{padding:12px}
- .bd-workbench .bd-metrics>div strong{font-size:17px}
+ .bd-workbench .bd-metrics>div strong{font-size:1rem}
  .bd-workbench .fd-tabs button{font-size:12px;padding:8px}
  .bd-workbench .bd-axis{grid-template-columns:minmax(0,1fr)}
  .bd-workbench .bd-activity{font-size:13px;gap:8px}
@@ -271,3 +271,5 @@
 .fd-workbench .bd-cost-memo [data-cost-held] {font-size:.84rem;color:#775815}
 .fd-workbench .bd-cost-memo [data-cost-withheld] {color:#6e5014}
 .fd-workbench .bd-cost-memo [data-cost-view]>p {margin:.4rem 0;font-size:.83rem}
+
+@media (max-width:360px){.bd-workbench .bd-metrics>div{padding-inline:8px}}
