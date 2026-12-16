@@ -1,3 +1,4 @@
+import {displayText,preferredLanguage,selectLanguage} from '../src/display-language.js';
 import {esc} from '../src/utils.js';
 import {parseDocument} from '../src/farmdesign/document.js';
 import {calculateComponent,specification,componentLabels} from './bridge.js';
@@ -12,11 +13,10 @@ if(!live&&!local){
  root.textContent='请从 FarmSystem Design 站点打开。 Open from the FarmSystem Design site.';
 }else{
  const names=Object.keys(componentLabels),langs=['zh','en','both'];
- const fromLink=new URLSearchParams(location.search).get('lang');
  const separate=()=>Object.fromEntries(names.map(k=>[k,null]));
- let lang=langs.includes(fromLink)?fromLink:'zh',doc=null,seq=0,inputError='',origin='',
+ let lang=preferredLanguage(),doc=null,seq=0,inputError='',origin='',
    claims=separate(),reports=separate();
- const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
+ const t=(zh,en)=>esc(displayText(lang,zh,en));
  const tx=tuple=>t(...tuple);
  const messages={
   'loss-bedding':['需明确一个接收垫料和饲喂前损耗的粪肥池。可选择土壤收支示例。','One manure pool must receive bedding and feed losses. Try the soil budget example.'],
@@ -90,11 +90,13 @@ if(!live&&!local){
     (status?.report?result(status.report,kind):status?.error?notice(status.error):'')+'</div></section>';
  }
  function render(focus){
-  document.documentElement.lang=lang==='en'?'en':'zh';
-  const href='../'+(local?'?fd=browser':'')+'#farmdesign';
+  document.documentElement.lang=lang==='en'?'en':'zh-CN';
+  document.body.dataset.language=lang;
+  document.title=displayText(lang,'FarmDESIGN 养分与土壤','FarmDESIGN nutrients and soil');
+  const href='../?fd=browser&amp;lang='+encodeURIComponent(lang)+'#farmdesign';
   root.innerHTML='<div class="np-top"><a id="np-return" href="'+href+'">'+t('← 返回 FarmDESIGN','← Back to FarmDESIGN')+'</a>'+
    '<nav class="np-languages" aria-label="'+t('语言','Language')+'">'+langs.map((v,i)=>'<button type="button" data-lang="'+v+'" aria-pressed="'+
-    (v===lang)+'">'+['中文','English','中英'][i]+'</button>').join('')+'</nav></div>'+
+    (v===lang)+'">'+['中文','English','中英 / Both'][i]+'</button>').join('')+'</nav></div>'+
    '<header class="np-header"><div><span class="np-kicker">'+t('独立试算 · 4.21.7.0 输入结构','INDEPENDENT PILOT · 4.21.7.0 INPUT STRUCTURE')+
    '</span><h1>'+t('FarmDESIGN 养分与土壤','FarmDESIGN nutrients and soil')+'</h1><p>'+
    t('按年度核算肥料及农药购入、土壤有机质、作物和畜产品流向，并在限定条件下核对全场氮磷钾收支。不运行原程序，不接入面积优化。',
@@ -197,7 +199,7 @@ if(!live&&!local){
   const button=e.target.closest('button');
   if(!button)return;
   const l=button.dataset.lang;
-  if(langs.includes(l)){lang=l;render('[data-lang="'+l+'"]');return;}
+  if(langs.includes(l)){lang=l;selectLanguage(lang,{link:true});render('[data-lang="'+l+'"]');return;}
   if(button.id==='np-loss-demo'){++seq;reset();doc=soilDemo();origin='loss-demo';render('#np-import-heading');}
   if(button.id==='np-carbon-soil-demo'){++seq;reset();doc=carbonSoilDemo();origin='carbon-soil-demo';render('#np-import-heading');}
   if(button.id==='np-demo'){++seq;reset();doc=demoInput();origin='demo';render('#np-import-heading');}
