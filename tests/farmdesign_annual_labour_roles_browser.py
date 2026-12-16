@@ -18,7 +18,7 @@ CLI.add_argument('--output', type=Path, required=True)
 args = CLI.parse_args()
 SITE = ROOT / '_site' if args.built else ROOT
 PREFIX = '/FarmSystemDesign'
-VERSION = '0.4.34'
+VERSION = json.loads((ROOT / 'version.json').read_text())['version']
 METRICS = ('src/farmdesign/annual-regular-constraint.js', 'src/farmdesign/native-candidate-panel.js',
            'src/farmdesign/native-candidate-review.js', 'src/farmdesign/native-objective-review.js')
 SCRIPT = """

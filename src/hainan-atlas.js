@@ -1,5 +1,6 @@
 import {displayText} from './display-language.js';
 import {mountMapTools} from './map-tools.js';
+import {fitKnownMapBounds} from './map-geolocation.js';
 import {CoveragePanel,coverageMarkup,runtimeCoverageText} from './coverage-panel.js';
 import {REGIONAL_INFO,regionalLayer,regionInventory,inspectRegional} from './regional-atlas-layers.js';
 import {createLandcoverLayer} from './landcover-layer.js';
@@ -145,6 +146,8 @@ export function atlasCoverageSummary({layer,config,id='main',zoom=8,bounds,en=fa
   return text+(layer==='imagery'?(en?'Native and overview support differ. SCL is not a cloud-free guarantee; mainland-China access untested.':'原始与概览尺度不同。SCL不保证无云；中国大陆网络未测。'):(en?'Source-grid resolution and displayed pixels differ; this is not field observation.':'来源格网分辨率与网页显示像元分别解释；这些资料不是田间实测。'));
 }
 
+const hasAtlasExternalTiles=key=>['imagery','classes2025','crops2025'].includes(key);
+
 export class HainanAtlas {
   constructor(element, language = 'zh') {
     this.host = element;
@@ -157,13 +160,15 @@ export class HainanAtlas {
     this.map.attributionControl.setPrefix(false);
     this.map.createPane('atlas-reference-boundaries').style.zIndex='440';
     this.tools=mountMapTools(L,this.map,{language,fullHost:element.querySelector('#hainan-atlas-map'),wheel:true,
-      locationTileNotice:()=>['imagery','classes2025','crops2025'].includes(this.layer),
-      fit:()=>element.querySelector('#atlas-home-view').click(),
+      locationTileNotice:()=>hasAtlasExternalTiles(this.layer)?[this.onlineSource]:[],
+      locationInCoverage:point=>L.latLngBounds(BOX).contains(point),
+      fit:()=>this.fitHome(),
       compare:on=>{this.map.getPane('atlas-reference-boundaries').style.opacity=on?'0':'1';},
       onOnline:on=>{
         for(const layer of [this.overlay,this.remoteLayer]){
           if(layer&&on&&this.map.hasLayer(layer))this.map.removeLayer(layer);
-          if(layer&&!on&&!this.map.hasLayer(layer))layer.addTo(this.map);
+          if(layer&&!on&&!this.map.hasLayer(layer)&&
+            (layer===this.overlay||!hasAtlasExternalTiles(this.layer)||this.tools.allowLocationSources([this.onlineSource],false)))layer.addTo(this.map);
         }
         if(!on){this.updateRasterViewStatus();this.updateScaleStatus();this.updateCoverage();}
       }
@@ -289,19 +294,29 @@ export class HainanAtlas {
     }catch{this.boundaryStatus('sansha','error');}
   }
 
+  fitHome(){
+    if(!fitKnownMapBounds(this.map,L.latLngBounds(BOX)))return false;
+    this.host.querySelector('#atlas-region').value='main';
+    this.host.querySelector('#atlas-view-status').textContent='';this.updateCoverage();
+    return true;
+  }
+
   handleClick(event) {
-    if(event.target.closest('#atlas-home-view')){this.host.querySelector('#atlas-region').value='main';this.host.querySelector('#atlas-view-status').textContent='';this.map.fitBounds(BOX,{animate:false});this.updateCoverage();return;}
+    if(event.target.closest('#atlas-home-view')){this.tools?.resetView();return;}
     if(event.target.closest('#atlas-native-view')){const zoom={imagery:14,classes2025:14,crops2025:14,dsm:12,soil:11,soc:11,rain:9,monthlyRain:9,temperature:8,landcover:11}[this.layer]||14;this.map.setView(this.map.getCenter(),zoom,{animate:false});this.updateScaleStatus();return;}
     if(event.target.closest('#atlas-retry-raster')){if(this.remoteLayer?.retryFailedTiles&&this.remoteLayer.retryFailedTiles()){this.updateRasterViewStatus();return;}this.host.classList.add('atlas-error');this.host.querySelector(`[data-atlas="${this.layer}"]`).click();return;}
     const button = event.target.closest('[data-atlas]');
     if (!button || !this.host.contains(button)) return;
+    const next=button.dataset.atlas;
+    if(hasAtlasExternalTiles(next)&&!this.tools.allowLocationSources(null,event.isTrusted))return;
     this.tools?.clearOnline();
     if (button.dataset.atlas === this.layer && !this.host.classList.contains('atlas-error')) return;
     if(this.remoteLayer){this.map.removeLayer(this.remoteLayer);this.remoteLayer=null;}
     this.host.querySelector('#atlas-regional-legend').hidden=true;
     this.host.querySelector('#atlas-runtime-coverage').textContent='';this.host.querySelector('#atlas-retry-raster').hidden=true;
     this.hasChosenLayer=true;
-    this.layer = button.dataset.atlas;
+    this.layer = next;
+    const source=this.onlineSource=hasAtlasExternalTiles(next)?Symbol(next):null;
     this.coverageFailure=false;this.updateCoverage();
     this.host.querySelector('#atlas-month-control').hidden=!['monthlyRain','temperature'].includes(this.layer);
     this.updateScaleStatus();this.updateDataLinks();
@@ -313,7 +328,7 @@ export class HainanAtlas {
       this.host.querySelector('#atlas-load-label').hidden=false;this.host.querySelector('#atlas-error-label').hidden=true;
       const layer=this.remoteLayer=createLandcoverLayer(L,{cropsOnly:this.layer==='crops2025',opacity:Number(this.host.querySelector('#atlas-opacity').value)/100});
       for(const name of ['loading','load','coverage','tileerror'])layer.on(name,()=>{if(this.map&&this.remoteLayer===layer){this.updateRasterViewStatus();this.updateScaleStatus();}});
-      if(!this.tools?.hasOnline())layer.addTo(this.map);this.updateRasterViewStatus();
+      if(!this.tools.hasOnline()&&this.tools.allowLocationSources([source],false))layer.addTo(this.map);this.updateRasterViewStatus();
       this.host.querySelector('#atlas-current-title').textContent=this.layer==='crops2025'?'2025 Crops=5':'2025 All classes';
       this.host.querySelector('#atlas-current-type').textContent=this.txt('Impact Observatory / Microsoft / Esri · 10 m 来源；本岛本地格网，离岛公共服务。年度模型分类；非地籍或法定耕地。','Impact Observatory / Microsoft / Esri · 10 m source; local mainland grids and public offshore service. Annual model classification; not cadastral or statutory cultivated land.');
       this.host.querySelector('#atlas-inspect').textContent=this.txt('云=10；透明可能是无数据（Crops 模式也隐藏其他类别）。本岛/离岛/三沙覆盖未逐像元核验。','Clouds=10; transparent may be no data or hidden non-Crops classes. Main island/outlying islands/Sansha coverage not fully validated.');
@@ -412,7 +427,7 @@ export class HainanAtlas {
   }
 
   async selectRegional(button){
-    const key=this.layer,info=REGIONAL_INFO[key],token=++this.switchToken;this.overlay.setOpacity(0);this.host.classList.add('atlas-loading');this.host.classList.remove('atlas-error');this.host.querySelector('#atlas-load-label').hidden=false;this.host.querySelector('#atlas-error-label').hidden=true;
+    const key=this.layer,info=REGIONAL_INFO[key],token=++this.switchToken,source=this.onlineSource;this.overlay.setOpacity(0);this.host.classList.add('atlas-loading');this.host.classList.remove('atlas-error');this.host.querySelector('#atlas-load-label').hidden=false;this.host.querySelector('#atlas-error-label').hidden=true;
     for(const el of this.host.querySelectorAll('[data-atlas]'))el.setAttribute('aria-pressed',String(el===button));
     this.host.querySelector('#atlas-current-title').textContent=this.txt(info.zh,info.en);
     this.host.querySelector('#atlas-current-type').textContent=this.txt(info.detailZh,info.detailEn);
@@ -428,7 +443,7 @@ export class HainanAtlas {
       layer.on('load',()=>{if(this.remoteLayer!==layer)return;this.host.classList.remove('atlas-loading');this.host.querySelector('#atlas-load-label').hidden=true;this.updateRasterViewStatus();});
       layer.on('coverage',()=>{if(this.remoteLayer===layer)this.updateRasterViewStatus();});
       layer.on('tileerror',()=>{if(this.remoteLayer===layer)this.updateRasterViewStatus();});
-      if(!this.tools?.hasOnline())layer.addTo(this.map);this.updateRasterViewStatus();
+      if(!this.tools.hasOnline()&&(!hasAtlasExternalTiles(key)||this.tools.allowLocationSources([source],false)))layer.addTo(this.map);this.updateRasterViewStatus();
     }catch{
       if(token!==this.switchToken||!this.map)return;this.host.classList.remove('atlas-loading');this.host.classList.add('atlas-error');this.host.querySelector('#atlas-load-label').hidden=true;this.host.querySelector('#atlas-error-label').hidden=false;
       this.coverageFailure=true;this.updateCoverage();
