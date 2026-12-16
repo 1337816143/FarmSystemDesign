@@ -6,8 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -67,6 +65,19 @@ jobs:
           retention-days: 14
       - name: Prepare website without transfer files or workflows
         run: node tools/build.mjs
+      - name: Published workbench regression under Pages mount
+        run: |
+          python tests/farmdesign_native_candidate_browser.py --built --pages-mount --output test-results/farmdesign-workbench
+          python tests/farmdesign_crop_diversity_browser.py
+          python tests/farmdesign_economics_ci.py --output test-results/farmdesign-economics.json
+      - name: Archive synthetic workbench checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: farmsystem-workbench-checks
+          path: |
+            test-results/farmdesign-workbench/report.json
+            test-results/farmdesign-economics.json
       - uses: actions/upload-artifact@v4
         with:
           name: farmsystem-deployed-site
@@ -79,11 +90,16 @@ jobs:
           name: farmsystem-source-backup
           path: FarmSystemDesign-source.zip
           retention-days: 30
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main'
         with:
           path: _site
   deploy:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     needs: build
     environment:

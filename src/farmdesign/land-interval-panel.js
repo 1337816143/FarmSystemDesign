@@ -1,3 +1,4 @@
+import {cropDiversity} from './crop-diversity.js';
 import {esc,download} from '../utils.js';
 import {exploreLandIntervals,applyLandProbe} from './land-interval-probe.js';
 
@@ -130,5 +131,20 @@ export function mountLandIntervals(root,doc,t){
         'Could not review this project. Check saved declarations and supported scope.');
     }
   },{signal:life.signal});
+  const diversity=document.createElement('details');
+  diversity.className='fd-panel bd-study-details bd-annual-panel';
+  diversity.setAttribute('data-fd-crop-diversity','');
+  const d=cropDiversity(doc), n=v=>esc(new Intl.NumberFormat('en',{maximumFractionDigits:8}).format(v));
+  diversity.innerHTML='<summary>'+t('种植作物多样性','Crop-area diversity')+'</summary>'+
+    '<p>'+t('按原版作物编号合并各轮作的面积。仅核算已明确为单物种的活动；指标描述农场配置，不是田间生态调查。',
+      'Areas of the same crop ID are combined across rotations. Verified for single-species activities only; indices describe the farm plan, not field biodiversity.')+'</p>'+
+    (d.status==='computed'?
+      '<dl><dt>'+t('有面积的作物活动数','Crop activities with area')+'</dt><dd>'+n(d.activeCropActivities)+'</dd>'+
+      '<dt>'+t('全场活动面积（公顷）','Total activity area (ha)')+'</dt><dd>'+n(d.areaHa)+'</dd>'+
+      '<dt>'+t('香农指数','Shannon index')+'</dt><dd data-fd-shannon>'+n(d.shannon)+'</dd>'+
+      '<dt>'+t('马加莱夫指数','Margalef index')+'</dt><dd data-fd-margalef>'+n(d.margalef)+'</dd></dl>':
+      '<p data-fd-diversity-unavailable>'+t('暂不计算。请核对版本、活动面积和物种字段；混播及少于两项作物活动的方案尚未核验。',
+        'Not calculated. Check version, activity areas and species fields; mixtures or fewer than two active crop activities have not been verified.')+'</p>');
+  root.append(diversity);
   return ()=>{life.abort();task?.abort();revision++;copy=null;report=null;};
 }
