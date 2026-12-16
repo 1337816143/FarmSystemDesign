@@ -67,3 +67,9 @@ For mixed farms with crop and animal-product records, verify transfers, househol
 在种养结合、自产粪肥全部还田的范围内，从原始台账推算粪肥、直接还土、作物吸收和侵蚀，重算氮磷钾残差。限值单独选择，不作整场可行性判断。
 
 For eligible mixed farms, the soil calculation independently tracks manure, direct returns, crop uptake and erosion. It can check selected per-hectare limits, not the feasibility of a whole farm plan.
+
+## 元素碳 / Elemental carbon
+
+[全场元素碳收支](FARMDESIGN_CARBON_GATE.md)在同一年度项目上核算作物、家庭外购畜产品和购肥的碳输入，以及产品余量与家庭消费后外排的碳输出。畜群呼吸、家庭呼吸与侵蚀单列，不并入场界输出，不换算成 CO₂ 当量。按原版口径分别查看年度与每公顷数值。
+
+[Whole-farm elemental carbon balance](FARMDESIGN_CARBON_GATE.md) adds an independently confirmed annual ledger of crop, animal-product and fertilizer purchases, available product exports and household outflows. Respiration and erosion are shown separately. Values are kg of C, not CO₂ equivalent.

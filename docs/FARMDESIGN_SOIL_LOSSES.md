@@ -66,3 +66,9 @@ In six archived inputs, all 30 supported soil residuals and all 135 tested pool 
 Only explicitly confirmed, enabled soil residual limits are checked in kg element/ha/year, with inclusive bounds. Nine of ten active entries had an eligible value; one N limit was withheld. These are checks of individual limits, not optimizer or whole-farm feasibility claims.
 
 背景及公式依据 / Background: [Groot, Oomen & Rossing (2012)](https://doi.org/10.1016/j.agsy.2012.03.012), [source notes](FARMDESIGN_SOURCE_SPEC.md) and [soil study](FARMDESIGN_SOIL_STUDY.md). 版本特定的还土、发酵及挥发口径来自同输入核对，不把早期论文当作 4.21.7.0 算法证明。
+
+## 残差和挥发净项合计 / Residual plus net volatilization
+
+按原版 TotalLosses：土壤收支残差 + 挥发净项。在当前范围内，挥发的元素氮按分项核算，磷、钾没有挥发项；侵蚀已在残差中扣除，不另加。保留原版的正负号；合计并非实测流失。六个年度项目中，五个可比项目的氮、磷、钾共 30 项年度及单位面积结果吻合，最大绝对差约 4.55 × 10⁻¹² kg 元素/年；另六项因同一项目的购肥干物率记录留空。
+
+Native TotalLosses adds the signed soil budget residual and the net volatilization term. Within this scope P and K have no volatilization term. Erosion has already been deducted in the residual and is not added back. Do not interpret the aggregate as measured loss. Thirty comparable annual and per-hectare values in five archived 4.21.7.0 projects matched; six values in the remaining project were withheld.

@@ -1,6 +1,6 @@
 {
-  "version": "0.4.28",
-  "name": "FarmDESIGN environmental input corrections",
+  "version": "0.4.29",
+  "name": "FarmDESIGN whole-farm elemental carbon balance",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Use the recorded crop-product and digestate humification coefficients in supported organic-matter goals.",
-    "Use crop methane and purchase-based fertilizer nitrous oxide factors in supported greenhouse-gas goals.",
-    "Recheck objective inputs when a project is replaced, including another file with the same ID."
+    "Calculate scoped whole-farm elemental carbon inputs, outputs and signed balance.",
+    "Separate purchased household food, post-consumption exports, respiration and erosion.",
+    "Show the original N/P/K aggregate of soil residual and net volatilization without double-counting erosion."
   ],
-  "engineDigest": "8860f1d0ae4a02f2597b89ad0f6e6160a86c6953e4459b94a380c9a387cb663e",
+  "engineDigest": "1515f900e0f30138ed08f4590c8a30e7fb4b9804aa19898e1fc95b3b4f462e31",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

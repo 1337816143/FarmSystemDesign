@@ -36,7 +36,7 @@ const near=(x,y)=>finite(x)&&finite(y)&&Math.abs(x-y)<=1e-8+Math.abs(y)*1e-12;
 const mapShape=(obj,shape)=>obj!==null&&typeof obj==='object'&&!Array.isArray(obj)&&
  Object.keys(obj).length===Object.keys(shape).length&&Object.entries(shape).every(([k,v])=>Object.hasOwn(obj,k)&&obj[k]===v);
 const pick=(source,keys)=>Object.fromEntries(keys.map(k=>[k,source[k]]));
-function restrictedRoutes(d,c){
+export function validateAnnualGateRoutes(d,c){
  const t=d.tables;
  guard(Object.keys(d).every(k=>['schema','schemaVersion','farmId','tables','provenance','optimization','runtimeOptions','auxiliaryTables'].includes(k)),'gate-external-ledger');
  guard((d.auxiliaryTables===undefined||mapShape(d.auxiliaryTables,{}))&&
@@ -106,7 +106,7 @@ export function evaluateFarmGateNpk(document,claim){
  // The annual product module validates every table and its ownership links.
  const animals=evaluateAnimalProductFlows(d,{schema:ANIMAL_FLOW_SCHEMA,coverage:'complete-same-farm-year',
   units:{...ANIMAL_FLOW_UNITS},areaHa:c.areaHa,tableCounts:c.tableCounts,...shared});
- restrictedRoutes(d,c);
+ validateAnnualGateRoutes(d,c);
  const area=animals.areaHa;
  const crops=evaluateCropProductFlows(d,{schema:BEDDING_DECLARATION,coverage:'complete-crop-product-ledger',
   tableCounts:pick(c.tableCounts,['ROT','RCR','CRP','PRD']),...shared});
