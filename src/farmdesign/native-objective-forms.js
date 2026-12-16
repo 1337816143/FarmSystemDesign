@@ -57,11 +57,11 @@ export function objectiveFields(doc,branch){
   if(roles.some(r=>r.key===OM_GOAL))fields.push(
     box('om-soil','根茬与直接还土量未重复填报。已核对土壤质地、活性有机质含量、土层厚度、容重、温度、湿润天数和侵蚀量。',
       'Stubble and roots do not double-count direct returns. Checked texture, active organic matter, depth, bulk density, temperature, moist days and erosion.'),
-    box('om-manure','已核对粪肥储存、还田、外购肥料和消化液的数量及腐殖化系数。有机质收支按 kg 有机质/ha/年计。',
-      'Checked manure storage and field application, purchased inputs, digestate and humification coefficients. Organic matter balance is in kg OM/ha/year.'));
+    box('om-manure','已核对粪肥储存与还田及外购肥量。直接还田作物产品和消化液分别用各自录入的腐殖系数（0 到 1）。有机质收支按 kg 有机质/ha/年计。',
+      'Checked manure storage and application and purchased inputs. Directly returned crop products and digestate use their own recorded humification coefficients (0 to 1). Organic matter balance is in kg OM/ha/year.'));
   if(roles.some(r=>r.key===GHG_GOAL))fields.push(
-    box('ghg-gases','已核对作物、畜群、粪肥和肥料的排放因子。甲烷按年均每头 kg 计，氧化亚氮排放因子按氮量的比例计。',
-      'Checked crop, herd, manure and fertilizer factors: annual livestock methane in kg/head and nitrous oxide factors as fractions of nitrogen.'),
+    box('ghg-gases','已核对作物、畜群、粪肥和肥料的排放因子。作物甲烷因子按 kg CH₄/ha/年计，畜群按 kg CH₄/头/年计；氧化亚氮排放因子按氮量的比例计。',
+      'Checked crop, herd, manure and fertilizer factors. Crop methane uses kg CH₄/ha/year; herd methane uses kg CH₄/head/year. Nitrous oxide factors are fractions of nitrogen.'),
     box('ghg-equivalents','沿用桌面版的折算系数：甲烷 21，氧化亚氮 310。温室气体排放按吨二氧化碳当量/ha/年计。',
       'Use the desktop coefficients of 21 for methane and 310 for nitrous oxide. Results are tonnes of CO₂ equivalent/ha/year.'));
   return {fields};

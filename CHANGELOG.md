@@ -1,3 +1,13 @@
+## v0.4.28 · 2026-12-16
+
+- 土壤有机质收支读取作物产品和消化残余的腐殖化系数。两项按录入的 0 到 1 计算；有关系数缺失或超出范围时，不给出有机质收支。
+- 温室气体排放试算纳入按作物面积核算的甲烷和按肥料购入量核算的直接氧化亚氮；田间焚烧和购肥干物率为零的情形不在整场试算范围内。
+- 新输入即使沿用同一个项目编号，也必须重新确认条件。六个原项目已核目标值仍为 24/26。
+
+- Soil organic-matter objectives use the recorded crop-product and digestate humification coefficients (0–1). The organic-matter result is withheld if a required coefficient is missing or invalid.
+- Supported greenhouse-gas objectives use crop area for methane and fertilizer purchases for direct nitrous oxide. Positive field burning and zero dry matter in purchased fertilizer remain outside the whole-farm scope.
+- Replacing an input requires fresh confirmation even when its project ID is unchanged. The verified original objective count remains 24/26.
+
 ## v0.4.27 · 2026-12-16
 
 - 新增种植作物面积多样性：同一作物跨轮作合并，显示 Shannon 和 Margalef 指数。六个 4.21.7.0 课程案例的 12 个非零结果与原版一致。只覆盖明确的单物种活动；混播或缺少物种信息不输出数字。

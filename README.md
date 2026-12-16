@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.27 研究预览
+# FarmSystem Design · v0.4.28 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.28：在 FarmDESIGN 土地约束试算中，土壤有机质收支按输入的腐殖化系数核算；温室气体排放试算纳入适用的作物甲烷和外购肥料直接氧化亚氮。见[核算口径与适用条件](docs/FARMDESIGN_ENVIRONMENTAL_OBJECTIVES.md)。
 
 v0.4.27：在 FarmDESIGN 土地工作台查看按作物活动面积计算的多样性指数；年度饲料自给率可以导出 CSV。
 
