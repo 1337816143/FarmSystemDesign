@@ -33,8 +33,13 @@ def check(name,value=True):
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'))
     context=browser.new_context(viewport={'width':1440,'height':1050},device_scale_factor=1,accept_downloads=True)
-    # Do not trigger OSM raster tile loads from automated browsers. Local vector + NASA snapshot only.
-    context.route('**/tile.openstreetmap.org/**',lambda route:route.abort())
+    # Mock every OSM request. The broad suite explicitly tests the single
+    # public switch in offline and provider-failure conditions, never live OSM.
+    osm_requests=[]
+    def reject_osm(route):
+        osm_requests.append(route.request.url)
+        route.fulfill(status=503,body=b'',content_type='image/png')
+    context.route('**/tile.openstreetmap.org/**',reject_osm)
     page=context.new_page();errors=[]
     page.on('pageerror',lambda e:(errors.append(str(e)),print('BROWSER_ERROR',str(e),getattr(e,'stack',''),flush=True)))
     page.goto(args.url,wait_until='networkidle');page.wait_for_selector('.atlas-workspace #hainan-atlas-map')
@@ -155,11 +160,59 @@ with sync_playwright() as p:
     page.wait_for_function('navigator.serviceWorker.controller !== null')
     context.set_offline(True);page.reload(wait_until='domcontentloaded');page.wait_for_selector('.parcel:visible');page.wait_for_timeout(200)
     check('offline shell, vector snapshot and model modules load',page.locator('.parcel').count()==110)
-    context.set_offline(False)
     page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(400);page.screenshot(path=str(out/'overview-mobile.png'),full_page=True)
     def source_controls_visible():
-        return page.locator('.map-toolbar').evaluate("el=>{const card=el.closest('.map-card').getBoundingClientRect(),bar=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('[data-basemap]')];return buttons.length===4&&buttons.every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=card.left-1&&r.right<=card.right+1&&r.top>=bar.top-1&&r.bottom<=bar.bottom+1&&b.scrollWidth<=b.clientWidth+1})}")
+        # Three original base choices still live in the Case list. Its OSM choice
+        # now uses the only shared OSM button inside the actual map surface.
+        return page.locator('.map-card:has(#farm-map)').evaluate('''card=>{
+          const bar=card.querySelector('.map-toolbar'),map=card.querySelector('#farm-map .leaflet-container');
+          const base=Array.from(bar.querySelectorAll('button[data-basemap]'));
+          const osm=Array.from(card.querySelectorAll('button[data-map="osm"]'));
+          const bound=card.getBoundingClientRect();
+          function inside(button,container){
+            const b=button.getBoundingClientRect(),r=container.getBoundingClientRect();
+            return b.width>0&&b.height>0&&b.left>=Math.max(bound.left,r.left)-1&&
+              b.right<=Math.min(bound.right,r.right)+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1&&
+              button.scrollWidth<=button.clientWidth+1&&(!button.disabled)&&
+              (button.getAttribute('aria-label')||button.textContent).trim().length>0;
+          }
+          return !!map&&base.map(b=>b.dataset.basemap).join(',')==='regional,satellite,context'&&
+            base.every(b=>inside(b,bar))&&osm.length===1&&
+            osm[0].closest('.map-viewport-actions')&&map.contains(osm[0])&&inside(osm[0],map)&&
+            new Set([...base,...osm].map(b=>(b.getAttribute('aria-label')||b.textContent).trim())).size===4;
+        }''')
     check('all four mobile imagery controls remain inside their visible card',source_controls_visible())
+    case_map=page.locator('#farm-map')
+    osm=case_map.locator('button[data-map="osm"]')
+    def parcel_view():
+        return case_map.evaluate('''el=>{
+          const r=el.querySelector('.leaflet-container').getBoundingClientRect();
+          return Array.from(el.querySelectorAll('.parcel')).slice(0,4).map(p=>{
+            const b=p.getBoundingClientRect();return [b.left-r.left,b.top-r.top,b.width,b.height];
+          });
+        }''')
+    def same_visible_geometry(before):
+        after=parcel_view()
+        return len(before)==len(after)==4 and any(v[2]>0 and v[3]>0 for v in before) and all(
+            abs(a-b)<=1 for p,q in zip(before,after) for a,b in zip(p,q))
+    offline_view=parcel_view();before_requests=len(osm_requests)
+    assert not page.evaluate('navigator.onLine')
+    osm.click()
+    page.wait_for_function("document.querySelector('#farm-map button[data-map=osm]')?.dataset.state==='offline'")
+    check('mobile offline OSM shows offline, makes no OSM request, and leaves the original map in place',
+          len(osm_requests)==before_requests and osm.get_attribute('aria-pressed')=='false' and
+          'OSM 需要联网' in case_map.locator('[data-map-status]').inner_text() and same_visible_geometry(offline_view))
+    context.set_offline(False)
+    page.locator('[data-basemap="context"]').click()
+    fallback_view=parcel_view();before_requests=len(osm_requests)
+    osm.click()
+    page.wait_for_function("document.querySelector('#farm-map button[data-map=osm]')?.dataset.state==='failed'",timeout=17000)
+    check('mobile OSM provider failure restores the original map without moving it',
+          len(osm_requests)>before_requests and osm.get_attribute('aria-pressed')=='false' and
+          '恢复原图层' in case_map.locator('[data-map-status]').inner_text() and same_visible_geometry(fallback_view) and
+          case_map.locator('.map-my-location-marker,.map-osm-active').count()==0)
+    print('Broad case map witnessed 3 list controls + 1 shared OSM switch, offline no request, and '
+          f'{len(osm_requests)-before_requests} mocked 503 tiles before restoring the same visible geometry.',flush=True)
     page.evaluate('location.hash="research"');page.wait_for_timeout(90);page.screenshot(path=str(out/'research-route2-mobile.png'),full_page=True)
     for name in ['research','overview','resources','analysis','planner','feedback','data','evidence','guide']:
         page.evaluate('(x)=>{location.hash=x}',name);page.wait_for_timeout(90)

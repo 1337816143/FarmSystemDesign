@@ -1,0 +1,64 @@
+name: FarmSystemDesign v0.4.36 full browser gate R3
+on:
+  push:
+    branches: ['qa/farmdesign-v0436-broad-browser-r3']
+permissions:
+  contents: read
+jobs:
+  broad:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0436-broad-browser-r3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Enforce the exact test-only product and sole main parent
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "17dde090563a2d5597739c3e7d08951142887007"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0436-broad-browser-r3-qa.yml
+          test "$(git write-tree)" = "804c3c2894c828c320f830827980ae6d659a5a91"
+          python -m py_compile tests/browser.py
+          node tools/build.mjs
+          python - <<'PY'
+          import json
+          from hashlib import sha256
+          from pathlib import Path
+          p=Path('_site')
+          m=json.loads(p.joinpath('offline-manifest.json').read_text())
+          assert (m['version'],m['totalFiles'],m['totalBytes'],m['id'])==('0.4.36',2718,286376672,'da377d88954cd743e1855d88fb36861fd476224d8cd1f240fad5f41ee044587a')
+          for e in m['entries']:
+            b=p.joinpath(e['path']).read_bytes()
+            assert (len(b),sha256(b).hexdigest())==(e['bytes'],e['sha256'])
+          print('No shipped bytes changed in the 2718-entry product build.')
+          PY
+      - name: Install the same Playwright Chromium dependency as production
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run the full unrestricted production browser test gate, using mocked OSM
+        run: |
+          set -euo pipefail
+          python -m http.server 4173 --bind 127.0.0.1 > "$RUNNER_TEMP/farm-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          python tests/browser.py --url http://127.0.0.1:4173 --output "$RUNNER_TEMP/test-results"
+          python tests/shared_map_tools_browser.py --url http://127.0.0.1:4173/
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'test-results'/'browser-report.json').read_text())
+          required={'all four mobile imagery controls remain inside their visible card',
+            'all four bilingual mobile imagery controls are fully visible',
+            'mobile offline OSM shows offline, makes no OSM request, and leaves the original map in place',
+            'mobile OSM provider failure restores the original map without moving it'}
+          assert r['passed']==len(r['checks'])==1075 and required.issubset(set(r['checks'])) and not r['errors']
+          print('Full production browser gate passed: 1075 explicit checks, no JavaScript errors, all four map choices remain accessible; direct OSM offline and 503 recovery verified.')
+          PY
