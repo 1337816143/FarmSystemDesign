@@ -9,6 +9,8 @@ import {siteConfirmationKeys,siteReady,calculateSites,renderSitesPanel} from './
 import {manureDryMatterDemo} from './manure-dry-matter-demo.mjs';
 import {calculateDryMatter,dryMatterReady,renderDryMatterPanel} from './manure-dry-matter-panel.js';
 
+import {storageReady,calculateStorage,renderStoragePanel} from './manure-storage-panel.js';
+
 const root=document.querySelector('#feed-pilot');
 const languages=['zh','en','both'];
 let lang=new URLSearchParams(location.search).get('lang');
@@ -19,12 +21,16 @@ let selfEpoch=0,selfSupply=emptySelf();
 let sitesEpoch=0,sites=emptySites();
 let dmEpoch=0,dm=emptyDM();
 function emptyDM(){return {checked:new Set(),area:'',report:null,error:'',busy:false};}
-function resetDM(){dmEpoch++;dm=emptyDM();}
+let storageEpoch=0,storage=emptyStorage();
+function emptyStorage(){return {checked:new Set(),report:null,error:'',busy:false};}
+function resetStorage(){storageEpoch++;storage=emptyStorage();}
+function resetDM(){dmEpoch++;dm=emptyDM();resetStorage();}
 function emptySites(){return {checked:new Set(),report:null,error:'',busy:false};}
 function resetSites(){sitesEpoch++;sites=emptySites();resetDM();}
 function sitesMarkup(){
  const panel=renderSitesPanel(sites,current,enabled(),{t,esc,n});
- return panel+(sites.report?'<div id="fd-dm-section">'+renderDryMatterPanel(dm,current,{t,esc,n})+'</div>':'');
+ const next=dm.report?'<div id="fd-storage-section">'+renderStoragePanel(storage,current,{t,esc,n})+'</div>':'';
+ return panel+(sites.report?'<div id="fd-dm-section">'+renderDryMatterPanel(dm,current,{t,esc,n})+next+'</div>':'');
 }
 function emptySelf(){return {checked:false,report:null,error:'',busy:false};}
 function resetSelf(){selfEpoch++;selfSupply=emptySelf();}
@@ -166,6 +172,7 @@ root.addEventListener('click',event=>{
  }
 });
 function clearDryMatter(){
+ resetStorage();root.querySelector('#fd-storage-section')?.remove();
  dmEpoch++;dm.busy=false;dm.report=null;dm.error='';
  root.querySelector('#fd-dm-output').textContent='';
  root.querySelector('#fd-dm-calculate').disabled=!dryMatterReady(current,dm);
@@ -210,6 +217,11 @@ root.addEventListener('change',async event=>{
   root.querySelector('#fd-dm-section')?.remove();
   root.querySelector('#fd-site-output').textContent='';
   root.querySelector('#fd-site-calculate').disabled=!siteReady(current,sites.checked);
+ }else if(input.type==='checkbox'&&input.form?.id==='fd-storage-confirm'&&dm.report){
+  if(input.checked)storage.checked.add(input.name);else storage.checked.delete(input.name);
+  storageEpoch++;storage.busy=false;storage.report=null;storage.error='';
+  root.querySelector('#fd-storage-output').textContent='';
+  root.querySelector('#fd-storage-calculate').disabled=!storageReady(storage);
  }else if(input.type==='checkbox'&&input.form?.id==='fd-dm-confirm'&&sites.report){
   if(input.checked)dm.checked.add(input.name);else dm.checked.delete(input.name);
   clearDryMatter();
@@ -220,11 +232,25 @@ root.addEventListener('change',async event=>{
  }
 });
 root.addEventListener('submit',async event=>{
+ if(event.target.id==='fd-storage-confirm'){
+  event.preventDefault();
+  if(!enabled()||!sites.report||!dm.report||storage.busy||!storageReady(storage))return;
+  const token=++storageEpoch,snapshot=current,intake=intakeDeclaration(snapshot),checked=new Set(sites.checked);
+  storage.busy=true;storage.report=null;storage.error='';render();
+  try{
+   const result=await calculateStorage(snapshot,intake,checked,dm,storage);
+   if(storageEpoch!==token)return;
+   storage.busy=false;storage.report=result;render();root.querySelector('#fd-storage-results')?.focus();
+  }catch(e){
+   if(storageEpoch===token){storage.busy=false;storage.error=e.code||'invalid';render();root.querySelector('#fd-storage-heading')?.focus();}
+  }
+  return;
+ }
  if(event.target.id==='fd-dm-confirm'){
   event.preventDefault();
   if(!enabled()||!sites.report||dm.busy||!dryMatterReady(current,dm))return;
   const token=++dmEpoch,snapshot=current,intake=intakeDeclaration(snapshot),checked=new Set(sites.checked);
-  dm.busy=true;dm.report=null;dm.error='';render();
+  resetStorage();dm.busy=true;dm.report=null;dm.error='';render();
   try{
    const result=await calculateDryMatter(snapshot,intake,checked,dm);
    if(dmEpoch!==token)return;

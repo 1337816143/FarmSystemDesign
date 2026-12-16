@@ -64,3 +64,15 @@ td,th{text-align:left;padding:.4rem;border-bottom:1px solid #e2ebe7;white-space:
 [data-dm-results] tr[data-dm-row=farm]{color:#19593e;background:#f1f6f2;font-weight:650}
 [data-dm-results] td{font-variant-numeric:tabular-nums}
 [data-dm-results] th{white-space:normal;overflow-wrap:anywhere}
+
+[data-storage-results]{margin-top:1.1rem}
+#fd-storage-section th{white-space:normal;overflow-wrap:anywhere}
+#fd-storage-section td{font-variant-numeric:tabular-nums}
+[data-storage-error]{color:#8b362b}
+[data-storage-settings]{margin:1rem 0}
+[data-storage-settings] summary{cursor:pointer;color:#19593e}
+@media(min-width:701px){
+ #fd-storage-section table{table-layout:fixed;width:100%}
+ #fd-storage-section td{white-space:normal;overflow-wrap:anywhere}
+ #fd-storage-section th:first-child{width:23%}
+}

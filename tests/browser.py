@@ -18,6 +18,7 @@ from farmdesign_pesticide_browser import verify_pesticide
 from farmdesign_annual_regular_limit_browser import verify_regular_limit
 from farmdesign_annual_profit_limit_browser import verify_profit_limit
 from farmdesign_annual_animal_products_browser import verify_annual_animal_products
+from farmdesign_annual_household_food_browser import verify_annual_food
 from farmdesign_nutrient_browser import verify_nutrient_pilot
 from farmdesign_case_catalog_browser import verify_case_catalog
 from workbench_browser import verify_workbench_shell
@@ -181,6 +182,7 @@ with sync_playwright() as p:
     verify_annual(browser,args.url,out,check)
     verify_annual_herd(browser,args.url,check)
     verify_annual_animal_products(browser,args.url,check)
+    verify_annual_food(browser,args.url,check)
     verify_annual_feed(browser,args.url,check)
     verify_regular_limit(browser,args.url,check)
     verify_profit_limit(browser,args.url,check)

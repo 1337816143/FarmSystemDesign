@@ -1,8 +1,12 @@
-# FarmSystem Design · v0.4.20 研究预览
+# FarmSystem Design · v0.4.21 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.21：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 年度核算 →「家庭食物供给与自给率」运行独立水果和牛奶示例，或载入支持的 4.21.7.0 年度项目。按食物组查看家庭分配鲜重和自产占比，对照蛋白质、脂肪、磷和钾的年供给量与已分类食品产出。[计算方法与范围](docs/FARMDESIGN_HOUSEHOLD_FOOD.md)。
+
+在 FarmDESIGN 的[年度饲料核算](farmdesign-feed/index.html)中载入 2.25 公顷示例。核算场所比例和处理前的干物质后，查看各类粪肥储存后还剩多少干物质、有机质和碳，以及储存和还田后的碳损失。田间碳损失另需核对土壤、气候与腐殖化参数。[计算方法与六例对照](docs/FARMDESIGN_MANURE_STORAGE.md)。
 
 v0.4.20：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 土地约束试算 →「项目决策与约束（可选）」中，试改作物面积或肥料用量。分别确认全场养分收支和土壤残差的核算条件后，查看哪些元素超出项目设定的上下限。[试算方法与六例核对](docs/FARMDESIGN_SAVED_DECISIONS.md)。
 

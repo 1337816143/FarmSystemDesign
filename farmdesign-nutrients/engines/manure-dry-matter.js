@@ -29,6 +29,10 @@ function destination(rows,id){
 }
 
 export function evaluateManureDryMatter(document,declaration){
+ return prepareManureStorageInputs(document,declaration).allocation;
+}
+/** The optional storage calculation uses organic matter from these same ledgers. */
+export function prepareManureStorageInputs(document,declaration){
  const doc=structuredClone(document),c=structuredClone(declaration);
  fail(c?.schema===MANURE_DM_SCHEMA&&c.farmId===doc?.farmId&&c.units===MANURE_DM_UNIT&&
   c.allToSoilReviewed===true&&c.beddingAndFeedLossReviewed===true,'manure-dm-review');
@@ -70,7 +74,10 @@ export function evaluateManureDryMatter(document,declaration){
  const total={AmountProduced:produced,AmountBedding:bedding,ToSoil:mass(produced+bedding)};
  for(const k of Object.keys(total))
   fail(same(total[k],pools.reduce((s,p)=>mass(s+p[k]),0)),'manure-dm-unbalanced');
- return {engineVersion:'0.1.0',scope:MANURE_DM_SCOPE,farmId:doc.farmId,unit:MANURE_DM_UNIT,
+ const allocation={engineVersion:'0.1.0',scope:MANURE_DM_SCOPE,farmId:doc.farmId,unit:MANURE_DM_UNIT,
   native:false,nativeParity:false,searchEligible:false,trace:{cropBeddingDM,cropFeedLossDM},
   total,pools};
+ const om=flow.metrics.find(x=>x.key==='AnimalsToManure.OM');
+ const animalOM=om?.status==='finite'&&om.unit==='kg OM/year'?om.value:null;
+ return {allocation,animalOM,beddingOM:bed.modules.BeddingToManure.OM};
 }

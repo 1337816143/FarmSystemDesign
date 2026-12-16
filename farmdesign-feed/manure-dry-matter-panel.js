@@ -36,7 +36,7 @@ export function dryMatterReady(doc,state){
  const {keys}=review(doc);
  return !!keys&&areaValue(state.area)>0&&keys.every(k=>state.checked.has(k));
 }
-export async function calculateDryMatter(doc,intake,siteChecked,state){
+export function dryMatterDeclaration(doc,intake,siteChecked,state){
  if(!dryMatterReady(doc,state))throw Object.assign(new Error('Dry matter review incomplete'),{code:'manure-dm-review'});
  const {profile,target,unused}=review(doc);
  const site=reviewedSites(doc,siteChecked);
@@ -45,11 +45,15 @@ export async function calculateDryMatter(doc,intake,siteChecked,state){
   unallocatedFullSelfSupplyProductIds:unused,digestion:{confirmed:true,basis:profile.basis,blankIds:profile.blanks,zeroIds:profile.zeros}};
  const approval={schema:MANURE_DM_SCHEMA,units:MANURE_DM_UNIT,farmId:doc.farmId,
   allToSoilReviewed:true,beddingAndFeedLossReviewed:true,beddingManureId:target.ManID,intake,site,animal};
+ return approval;
+}
+export async function calculateDryMatter(doc,intake,siteChecked,state){
+ const approval=dryMatterDeclaration(doc,intake,siteChecked,state);
  const result=evaluateManureDryMatter(doc,approval);
  const inputDigest=await digest({document:doc,approval});
  return {...result,inputDigest};
 }
-function typeLabel(row,{esc,t}){
+export function typeLabel(row,{esc,t}){
  const name=typeof row.Name==='string'?row.Name.slice(0,100):'';
  const site=row.ProducedAtSite==='P'?t('放牧地','Pasture'):row.ProducedAtSite==='Y'?t('场院','Yard'):t('圈舍','Stable');
  return site+' · MAN '+esc(row.ManID)+(name?' · '+esc(name):'');

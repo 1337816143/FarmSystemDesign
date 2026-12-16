@@ -9,6 +9,7 @@ import {inputPanel,ID_FIELDS,REF} from './input-panel.js';
 import {panels,searchIssue,names,readable} from './browser-panels.js';
 import {WEB_PREVIEW_RELEASE,ORIGINAL_REFERENCE_RELEASE} from './release-evidence.js';
 import {annualProductsDeclaration,annualProductsFeedback,annualProductsPanel,emptyAnnualProducts,productsEligibility,refreshAnnualProductsForm,runAnnualProductsTrial} from './annual-animal-products-panel.js';
+import {emptyAnnualFood,foodDeclaration,foodFeedback,foodPanel,refreshFoodForm,runFoodTrial} from './annual-household-food-panel.js';
 import {emptyHerdAnnual,herdAnnualDeclaration,herdAnnualFeedback,herdAnnualPanel,refreshHerdAnnualForm,runHerdAnnualTrial} from './annual-herd-panel.js';
 import {annualEligibility,annualPanel,annualFeedback,annualDraft,annualDeclaration,emptyAnnual,refreshAnnualForm,runAnnualTrial} from './annual-structure-panel.js';
 import {studyPreviewPanel} from './study-preview-panel.js';
@@ -26,6 +27,8 @@ const ANNUAL_FORMS=[
     refresh:refreshAnnualForm,declare:annualDeclaration,run:runAnnualTrial,render:(trial,_doc,lang,t)=>annualFeedback(trial,lang,t)},
   {key:'annualHerd',empty:emptyHerdAnnual,form:'[data-herd-annual-form]',feedback:'[data-herd-annual-feedback]',result:'#bd-herd-annual-results',
     refresh:refreshHerdAnnualForm,declare:herdAnnualDeclaration,run:runHerdAnnualTrial,render:herdAnnualFeedback,loadError:'herd-annual-load'},
+  {key:'annualFood',empty:emptyAnnualFood,form:'[data-annual-food-form]',feedback:'[data-food-feedback]',result:'#bd-food-results',
+    refresh:refreshFoodForm,declare:foodDeclaration,run:runFoodTrial,render:foodFeedback,loadError:'food-load'},
   {key:'annualProducts',empty:emptyAnnualProducts,form:'[data-annual-products-form]',feedback:'[data-annual-products-feedback]',result:'#bd-annual-products-results',
     refresh:refreshAnnualProductsForm,declare:annualProductsDeclaration,run:runAnnualProductsTrial,render:annualProductsFeedback,loadError:'annual-products-load'}
 ];
@@ -111,7 +114,8 @@ export function mountBrowserDesign(root,lang='zh'){
       :tab==='study'?studyPreviewPanel(state,lang,t,action)
       :tab==='annual'?(annualPanel(doc,state.annual,lang,t)+
         (annualEligibility(doc)?'':herdAnnualPanel(doc,state.annualHerd,lang,t))+
-        (productsEligibility(doc)?annualProductsPanel(doc,state.annualProducts,lang,t):''))
+        (productsEligibility(doc)?annualProductsPanel(doc,state.annualProducts,lang,t):'')+
+        foodPanel(doc,state.annualFood,lang,t))
       :tab==='cases'?renderCaseCatalog(state,t,action):panels(state,lang,t,action)[tab]();
     const blocked=busy?'disabled':'';
     const scroll=[...root.querySelectorAll('.bd-scroll,.fd-table-nav')].map(el=>[el.scrollLeft,el.scrollTop]);
@@ -298,6 +302,12 @@ export function mountBrowserDesign(root,lang='zh'){
       if(closed)return;
       state.busy=false;render();
       dl('farmdesign-'+report.farmId+'-component-results.json',report);return;
+    }
+    else if(key==='annual-food-export'){
+      const report=state.annualFood.run;
+      if(state.tab==='annual'&&report)dl(report.inputSource==='synthetic-example'?'farmdesign-food-example.json':
+        'farmdesign-'+report.result.farmId+'-household-food.json',report);
+      return;
     }
     else if(key==='annual-products-export'){
       if(state.tab==='annual'&&state.annualProducts.run)dl('farmdesign-'+state.document.farmId+'-animal-products.json',state.annualProducts.run);

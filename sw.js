@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.20';
+const VERSION='0.4.21';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -19,6 +19,8 @@ SHELL.push('./src/farmdesign/browser-workbench.js','./src/farmdesign/case-catalo
 SHELL.push('./src/farmdesign/study-preview.js','./src/farmdesign/study-preview-panel.js','./src/farmdesign/household-study.js','./src/farmdesign/crop-digestion.js','./src/farmdesign/emissions-components.js','./docs/FARMDESIGN_HOUSEHOLD_STUDY.md','./docs/FARMDESIGN_CROP_DIGESTION.md','./docs/FARMDESIGN_EMISSIONS_COMPONENTS.md');
 SHELL.push('./src/farmdesign/study-optional-panel.js','./src/farmdesign/soil-balances.js','./src/farmdesign/feed-study.js','./docs/FARMDESIGN_SOIL_STUDY.md','./docs/FARMDESIGN_FEED_STUDY.md');
 SHELL.push('./src/farmdesign/annual-herd-contract.js','./src/farmdesign/annual-herd-panel.js','./docs/FARMDESIGN_ANNUAL_HERD_LABOUR.md');
+SHELL.push('./src/farmdesign/annual-household-food-contract.js','./src/farmdesign/annual-household-food-panel.js',
+ './src/farmdesign/annual-household-food.js','./src/farmdesign/annual-household-food-demo.js','./docs/FARMDESIGN_HOUSEHOLD_FOOD.md');
 SHELL.push('./src/farmdesign/annual-animal-products-contract.js','./src/farmdesign/annual-animal-products-panel.js','./docs/FARMDESIGN_ANNUAL_ANIMAL_PRODUCTS.md');
 SHELL.push('./src/farmdesign/annual-structure.js','./src/farmdesign/annual-structure-panel.js','./docs/FARMDESIGN_ANNUAL_STRUCTURE.md');
 SHELL.push('./farmdesign-nutrients/index.html','./farmdesign-nutrients/preview.css','./farmdesign-nutrients/preview.js','./farmdesign-nutrients/bridge.js','./farmdesign-nutrients/demo.mjs','./farmdesign-nutrients/engines/fertilizer-imports.js','./farmdesign-nutrients/engines/soil-components.js','./farmdesign-nutrients/engines/bedding-to-manure.js','./farmdesign-nutrients/engines/crop-product-flows.js','./docs/FARMDESIGN_NUTRIENT_PILOT.md');
@@ -29,6 +31,7 @@ SHELL.push('./farmdesign-nutrients/engines/animal-product-flows.js','./docs/FARM
 SHELL.push('./farmdesign-feed/index.html','./farmdesign-feed/pilot.css','./farmdesign-feed/pilot.js','./farmdesign-feed/demo.mjs','./src/farmdesign/annual-feed-intake.js','./docs/FARMDESIGN_ANNUAL_FEED_INTAKE.md','./farmdesign-feed/energy-panel.js','./src/farmdesign/annual-feed-energy.js','./docs/FARMDESIGN_ANNUAL_FEED_ENERGY.md');
 SHELL.push('./src/farmdesign/annual-feed-self-supply.js','./farmdesign-feed/self-supply-panel.js','./docs/FARMDESIGN_ANNUAL_FEED_SELF_SUPPLY.md');
 SHELL.push('./farmdesign-nutrients/engines/manure-dry-matter.js','./farmdesign-feed/manure-dry-matter-demo.mjs','./farmdesign-feed/manure-dry-matter-panel.js','./docs/FARMDESIGN_MANURE_DRY_MATTER.md');
+SHELL.push('./farmdesign-nutrients/engines/manure-storage.js','./farmdesign-feed/manure-storage-panel.js','./docs/FARMDESIGN_MANURE_STORAGE.md');
 SHELL.push('./src/farmdesign/annual-manure-sites.js','./farmdesign-feed/manure-sites-panel.js','./docs/FARMDESIGN_ANNUAL_MANURE_SITES.md');
 SHELL.push('./src/farmdesign/native-pesticide-ledger.js','./docs/FARMDESIGN_PESTICIDE_LEDGER.md');
 SHELL.push('./src/farmdesign/release-evidence.js','./docs/FARMDESIGN_BROWSER_RELEASE.md');

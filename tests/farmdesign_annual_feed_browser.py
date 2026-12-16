@@ -261,7 +261,32 @@ def verify_annual_feed(browser, base, check):
         expect(page.locator('[data-dm-results] code')).to_have_text(digest)
         record('bilingual pre-treatment results fit the offline phone screen', len(digest) == 64
                and page.evaluate("document.documentElement.scrollWidth===innerWidth && Array.from(document.querySelectorAll('[data-dm-results] .feed-scroll')).every(e=>e.scrollWidth<=e.clientWidth+1)"))
+        # The source of the 305.6 kg input is recomputed first. No storage term
+        # is included until the period and storage rates have been reviewed.
+        stored = page.locator('#fd-storage-calculate')
+        expect(stored).to_be_disabled()
+        page.locator('[name="storage-coverage"]').check()
+        expect(stored).to_be_disabled()
+        page.locator('[name="storage-rates"]').check()
+        stored.click()
+        expect(page.locator('[data-storage-row="1"] td')).to_have_text(
+            ['256.704', '236.16768', '118.08384', '22.49216', '—'])
+        partial = page.locator('[data-storage-results] code').inner_text()
+        record('manure storage: stored masses and storage loss without unreviewed field loss', True)
+        page.locator('[name="storage-field"]').check()
+        expect(page.locator('[data-storage-results]')).to_have_count(0)
+        stored.click()
+        expect(page.locator('#fd-storage-results')).to_be_focused()
+        expect(page.locator('[data-storage-row="1"] td')).to_have_text(
+            ['256.704', '236.16768', '118.08384', '22.49216', '59.04192'])
+        full = page.locator('[data-storage-results] code').inner_text()
+        record('manure storage: field loss uses corrected coefficient and a new input fingerprint',
+               len(full) == 64 and full != partial and page.evaluate("document.documentElement.scrollWidth<=innerWidth+1 && Array.from(document.querySelectorAll('[data-storage-results] .feed-scroll')).every(e=>e.scrollWidth<=e.clientWidth+1)"))
+        page.locator('[name="storage-coverage"]').uncheck()
+        expect(page.locator('[data-storage-results]')).to_have_count(0)
+        expect(page.locator('[data-dm-results]')).to_have_count(1)
         area.fill('2.4')
+        expect(page.locator('#fd-storage-section')).to_have_count(0)
         expect(page.locator('[data-dm-results]')).to_have_count(0)
         dm_calc.click()
         expect(page.locator('[data-dm-error]')).to_contain_text('rotation ledger')
