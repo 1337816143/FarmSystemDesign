@@ -404,7 +404,7 @@ def verify_nutrient_pilot(browser,base,out,check):
              and total('N').locator('[data-state="unavailable"]').count()==2
              and all(total(e).locator('[data-state="finite"]').count()==2 for e in 'PK'))
         d=sample();d['provenance']['version']='4.21.5.0';load(d)
-        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows','farmGate','soilLosses','carbonGate')
+        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows','farmGate','soilLosses','carbonGate','carbonSoil')
         for section_name in blocked_sections:
             section=p.locator('[data-section="'+section_name+'"]')
             warning=section.locator('[data-issue="version"]')

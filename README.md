@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.29 研究预览
+# FarmSystem Design · v0.4.30 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.30：在「养分与土壤」查看[作物、粪肥与土壤碳流向](docs/FARMDESIGN_CARBON_SOIL_TRANSFERS.md)。按全场或单位面积对照根茬和作物还田、粪肥、挥发碳及土壤残差。
 
 v0.4.29：在「养分与土壤」查看[元素碳收支](docs/FARMDESIGN_CARBON_GATE.md)：以 kg C 分开列入场、可外供、家庭消费后外排、呼吸及侵蚀；土壤氮磷钾页另列残差和挥发净项合计。
 

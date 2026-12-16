@@ -29,3 +29,7 @@ The signed balance is a bookkeeping difference, not sequestration or CO₂ equiv
 以六个保存的 4.21.7.0 年度项目原始输入重新核算，和原版两张碳表对照：18 个字段共 208 项可比数值，146 项非零，最大绝对差约 8.73 × 10⁻¹¹；另八项因同一项目的正购肥量配零干物率未核定。两张表中的比例为同一百分比，并非两次试验。公式依据原手册年度边界、原版作物产品、畜产品、肥料及总账的计算行为。网页发布只使用独立编写的代码与虚构例，不含课程项目、原程序或原手册。
 
 Verification used the original stored inputs for six 4.21.7.0 projects: 208 comparable values across the annual and per-hectare tables, of which 146 were nonzero. The same eight unavailable values all involve one positive purchase with zero dry matter. A percentage displayed in both original tables is one measure, not two experiments. No course data, original executable or manual is distributed.
+
+另见[作物、粪肥与土壤碳流向](FARMDESIGN_CARBON_SOIL_TRANSFERS.md)：作物吸收、根茬和直接还田、挥发与土壤残差在单独一项中核算，不加进上述场界输入或输出。
+
+See [crop, manure and soil carbon transfers](FARMDESIGN_CARBON_SOIL_TRANSFERS.md) for crop uptake, residue retention, volatilization and soil residuals. Those are calculated separately and do not change this farm-gate total.
