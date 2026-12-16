@@ -4,6 +4,13 @@ import {evaluateAnnualSoilLosses,SOIL_LOSS_SCHEMA,SOIL_LOSS_SCOPE,SOIL_LOSS_UNIT
  SOIL_LOSS_ASSUMPTIONS,SOIL_LOSS_ROWS} from './engines/annual-soil-losses.js';
 import {evaluateAnnualCarbonGate,CARBON_GATE_SCHEMA,CARBON_GATE_SCOPE,CARBON_GATE_UNITS,
  CARBON_GATE_ASSUMPTIONS,CARBON_GATE_ROWS} from './engines/annual-carbon-gate.js';
+import {evaluateAnnualCarbonSoilTerms,CARBON_CROP_SCHEMA,CARBON_CROP_SCOPE,CARBON_SOIL_SCHEMA,CARBON_SOIL_SCOPE,
+ CARBON_SOIL_UNITS,CARBON_SOIL_ROWS} from './engines/annual-carbon-soil-transfers.js';
+import {describeCropDigestate,DIGESTATE_SCHEMA} from './engines/crop-digestate.js';
+import {MANURE_DM_SCHEMA,MANURE_DM_UNIT} from './engines/manure-dry-matter.js';
+import {MANURE_STORAGE_SCHEMA} from './engines/manure-storage.js';
+import {FEED_INTAKE_SCHEMA,FEED_INTAKE_UNITS} from '../src/farmdesign/annual-feed-intake.js';
+import {SITE_SCHEMA,SITE_UNITS} from '../src/farmdesign/annual-manure-sites.js';
 import {TABLES} from '../src/farmdesign/document.js';
 import {digestionProfile,evaluateAnimalProductFlows,ANIMAL_FLOW_NAMES,ANIMAL_FLOW_KEYS,ANIMAL_FLOW_SCHEMA,
  ANIMAL_FLOW_UNITS,ANIMAL_FLOW_SCOPE} from './engines/animal-product-flows.js';
@@ -30,7 +37,8 @@ export const componentLabels={
   animalFlows:['畜产品与饲料流向','Animal products and feed flows'],
   farmGate:['全场氮磷钾收支','Whole-farm N, P and K balances'],
   soilLosses:['土壤氮磷钾收支残差','Soil N, P and K budget residuals'],
-  carbonGate:['全场元素碳收支','Whole-farm elemental carbon balance']
+  carbonGate:['全场元素碳收支','Whole-farm elemental carbon balance'],
+  carbonSoil:['作物、粪肥与土壤碳流向','Crop, manure and soil carbon transfers']
 };
 const definitions={
   ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
@@ -125,6 +133,14 @@ const reasons={
  'invalid-texture-wet-period-or-temperature':['湿润期均温、天数或质地因子缺失或无效。','Missing or invalid moist-period temperature, days or texture factor.'],
  'invalid-depth-density-or-active-OM':['土层厚度、容重或活性有机质缺失或无效。','Missing or invalid depth, density or active organic matter.'],
  'invalid-crop-EOM':['作物有效有机质输入缺失或无效。','Missing or invalid crop effective OM.'],
+ 'carbon-root-input':['缺少有效根茬有机质量。','Effective crop residue organic matter is missing or invalid.'],
+ 'carbon-soil-correction':['请核对土壤质地、湿润期天数和均温。','Check soil texture, moist-period days and mean temperature.'],
+ 'carbon-retention-input':['有直接还田但缺少有效腐殖化系数，或保留比例超出范围。','Direct return has no valid humification coefficient, or retention falls outside scope.'],
+ 'carbon-crop-zero-dm':['作物有鲜产量但干物率填零。','Fresh crop yield is positive, but dry matter is zero.'],
+ 'carbon-purchase-unconfirmed':['未确认肥料购入量和成分。','Fertilizer purchases and composition have not been confirmed.'],
+ 'carbon-field-fertilizer':['涉及逐田块施肥，本项不计算粪肥合计及后续差额。','Field-specific fertilizer entries block the combined manure transfer and downstream totals.'],
+ 'carbon-manure-unconfirmed':['未确认全部粪肥与发酵条件。','Manure and digestion conditions have not been fully confirmed.'],
+ 'carbon-manure-source':['粪肥、饲料或发酵路径超出本项范围。','Manure, feed or digestion inputs are outside this calculation.'],
  'invalid-degradation-rate':['土壤降解率缺失或无效。','Missing or invalid soil OM degradation rate.']
 };
 function reason(code){
@@ -403,6 +419,99 @@ function carbonReport(d,areaHa,claims){
    ]};
 }
 
+function carbonSoilReview(d){
+ const spec=animalSpecification(d);
+ if(spec.blocked)return spec;
+ if(!d.tables.ANM.length||d.tables.ENV.length!==1||d.tables.FRM.length!==1)return {blocked:'transfer-input'};
+ const dormant=d.tables.ANM.filter(x=>x.Whereabouts==='0|0|0|0').map(x=>x.AnmID);
+ const zero=d.tables.ANM.filter(x=>x.Weight===0).map(x=>x.AnmID);
+ const blank=d.tables.ANM.filter(x=>x.FeedEvaluationSystem==='').map(x=>x.AnmID);
+ if(spec.fields.length+dormant.length+zero.length+blank.length>250)return {blocked:'row-limit'};
+ const extra=[
+  ...dormant.map(id=>checkbox('cs-inactive-'+id,'确认畜群 #'+id+' 全年未饲养。','Confirm herd #'+id+' was inactive all year.')),
+  ...zero.map(id=>checkbox('cs-weight-'+id,'确认畜群 #'+id+' 活重为零。','Confirm herd #'+id+' has zero live weight.')),
+  ...blank.map(id=>checkbox('cs-site-system-'+id,'确认畜群 #'+id+' 沿用本场饲料单位。','Confirm herd #'+id+' uses the farm feed basis.'))
+ ];
+ const fromAnimal=spec.fields.map(f=>f.key==='area'?f:({...f,key:f.key.replace('animal-','cs-'),
+   required:f.key==='animal-fresh'?false:f.required}));
+ return {fields:[...fromAnimal,
+  checkbox('cs-retention','根茬有效有机质按 kg/公顷/年，直接还田腐殖化系数按 0–1；核对质地、湿润期天数和均温。',
+   'Root and stubble effective OM is in kg/ha/year; direct return humification is a 0–1 fraction. Check soil texture, moist-period days and mean temperature.',true),
+  checkbox('cs-site-hours','核对全年及放牧期采食量、畜群全年所在地、各粪池分配比例和垫料去向。',
+   'Check full-year and grazing-period feed intake, herd locations, manure pool shares and bedding allocation.'),
+  checkbox('cs-manure-storage','粪肥全还田，不作燃料或发酵；贮存好氧占比和降解率按 0–1。',
+   'All manure returns to soil, with no fuel or digestion routes. Oxic shares and storage loss rates use 0–1.'),
+  checkbox('cs-digestion','只有作物进入发酵，消化残余全还田；没有家庭排泄物回收。',
+   'Only crop products enter the digester, all digestate returns to soil, and household waste is not recovered.'),
+  ...extra,
+  checkbox('cs-fertilizer','核对肥料全年购入实物量（kg）、干物率和有机质干基百分数，不用逐田块施用量。',
+   'Check annual purchases in kg of product, dry matter and organic matter percentages. Do not use field application doses.'),
+  checkbox('cs-erosion','核对年侵蚀深度（mm）和土壤有机质含量（质量百分数）。',
+   'Check annual erosion depth in mm and soil organic matter as a percentage by mass.')
+ ]};
+}
+function carbonSoilSource(d,areaHa,claims,ledger){
+ const profile=digestionProfile(d.tables);
+ if(!profile)return null;
+ const keys=['cs-fresh','cs-dmd','cs-site-hours','cs-manure-storage','cs-digestion',
+  ...profile.blanks.map(id=>'cs-system-'+id),...profile.zeros.map(id=>'cs-zero-'+id)];
+ const t=d.tables, ids=(p)=>t.ANM.filter(p).map(x=>x.AnmID);
+ const dormantHerdIds=ids(x=>x.Whereabouts==='0|0|0|0'),zeroWeightIds=ids(x=>x.Weight===0),blankSystemIds=ids(x=>x.FeedEvaluationSystem==='');
+ keys.push(...dormantHerdIds.map(id=>'cs-inactive-'+id),...zeroWeightIds.map(id=>'cs-weight-'+id),...blankSystemIds.map(id=>'cs-site-system-'+id));
+ if(!keys.every(k=>yes(claims,k)))return null;
+ const manureRecipients=t.MAN.filter(x=>x.FractionBeddingMaterial===1);
+ if(manureRecipients.length!==1)return null;
+ let partition;
+ try{partition=describeCropDigestate(d);}catch(e){if(e.code)return null;throw e;}
+ const farmId=d.farmId,tableCounts=Object.fromEntries(Object.entries(t).map(([k,v])=>[k,v.length]));
+ return {dormantHerdIds,beforeTreatment:{schema:MANURE_DM_SCHEMA,farmId,units:MANURE_DM_UNIT,
+  allToSoilReviewed:true,beddingAndFeedLossReviewed:true,beddingManureId:manureRecipients[0].ManID,
+  intake:{schema:FEED_INTAKE_SCHEMA,units:FEED_INTAKE_UNITS,sourceComplete:true,periodsReviewed:true,tableCounts,
+    certifiedNoProductCropIds:ledger.nonProductActivityIds},
+  site:{schema:SITE_SCHEMA,units:SITE_UNITS,farmId,annualHoursReviewed:true,poolSharesReviewed:true,zeroWeightIds,blankSystemIds},
+  animal:{schema:ANIMAL_FLOW_SCHEMA,coverage:'complete-same-farm-year',units:ANIMAL_FLOW_UNITS,tableCounts,areaHa,
+   nonProductActivityIds:ledger.nonProductActivityIds,unallocatedFullSelfSupplyProductIds:ledger.unallocatedFullSelfSupplyProductIds,
+   digestion:{basis:profile.basis,confirmed:true,blankIds:profile.blanks,zeroIds:profile.zeros}}},
+  storage:{schema:MANURE_STORAGE_SCHEMA,farmId,storageReviewed:true,fieldReviewed:false,rateBasis:'fraction-for-whole-storage-period'},
+  digestate:{schema:DIGESTATE_SCHEMA,farmId,assignment:'all-crop-digestate-to-soil',household:'no-household-return',productsReviewed:true,
+   activeProducts:partition.activeProducts,fixedWithoutArea:partition.fixedWithoutArea,dormantWeights:partition.dormantWeights,
+   noDegradation:partition.noDegradation}
+ };
+}
+function carbonSoilReport(d,areaHa,claims){
+ if(areaHa===null)throw fault('area');
+ const ledger=beddingLedger(d),farmId=d.farmId;
+ let r;
+ try{
+  r=evaluateAnnualCarbonSoilTerms(d,{schema:CARBON_SOIL_SCHEMA,coverage:CARBON_SOIL_SCOPE,farmId,units:CARBON_SOIL_UNITS,
+   crop:{schema:CARBON_CROP_SCHEMA,coverage:CARBON_CROP_SCOPE,farmId,areaHa,units:CARBON_SOIL_UNITS,retentionReviewed:yes(claims,'cs-retention'),
+    tableCounts:ledger.tableCounts,nonProductActivityIds:ledger.nonProductActivityIds,
+    unallocatedFullSelfSupplyProductIds:ledger.unallocatedFullSelfSupplyProductIds},
+   manure:carbonSoilSource(d,areaHa,claims,ledger),purchaseReviewed:yes(claims,'cs-fertilizer'),erosionReviewed:yes(claims,'cs-erosion')});
+ }catch(err){const code=err.code;if(code==='carbon-crop-area')throw fault('transfer-area');
+  if(code==='carbon-crop-fuel'||code==='carbon-crop-external-ledger')throw fault('gate-paths');
+  if(code)throw fault('transfer-input');throw err;}
+ if(r.scope!==CARBON_SOIL_SCOPE||r.native!==false||r.nativeParity!==false||r.searchEligible!==false||r.farmId!==farmId||
+     r.metrics.length!==12||r.components.length!==6)throw fault('scope');
+ const map=new Map([...r.metrics,...r.components].map(m=>[m.key,m]));
+ const fmt=(key,label,ha=false)=>{
+  const m=map.get(key+(ha?'PerHa':'')),unit=ha?'kg C/ha/year':'kg C/year';
+  if(m?.unit!==unit||(m.status==='finite'?!Number.isFinite(m.value):m.status!=='unavailable'||m.value!==null||!m.reason))throw fault('scope');
+  return cell(label,m.value,unit,m.reason);
+ };
+ const rows=CARBON_SOIL_ROWS.map(([k,zh,en])=>({id:'cs-'+k,group:'C',label:[zh,en],cells:[fmt(k,annual),fmt(k,intensity,true)]}));
+ const traces=[{key:'contributions',label:['计入碳量','Carbon terms'],items:[
+  fmt('OwnManure',['场内粪肥计入土壤的碳','Carbon credited from own manure']),fmt('ImportManure',['购入肥料碳','Carbon in purchased fertilizer']),
+  fmt('Erosion',['侵蚀带走的碳','Carbon removed by erosion'])]}];
+ return {method:['年度作物、粪肥和土壤碳核算','Annual crop, manure and soil carbon ledger'],rows,
+  groups:[{element:'C',name:['元素碳','Elemental carbon'],traces,bounds:null}],notes:[
+   ['土壤碳残差＝根茬与直接还田留存碳＋粪肥与购肥计入碳－侵蚀碳。合计再加挥发碳。',
+    'Soil carbon residual = retained roots and crop returns + credited manure and fertilizer − erosion. The total adds volatilized carbon.'],
+   ['挥发项包括普通粪肥储存碳损失、作物发酵降解碳和消化残余田间碳损失，单位为元素碳。',
+    'The volatilized term includes manure storage losses, degraded digester C and the digestate field term, in elemental carbon.']
+  ]};
+}
+
 function lossSpec(d){
  const gate=gateSpec(d);
  if(gate.blocked)return gate;
@@ -557,6 +666,7 @@ export function specification(section,d){
  if(section==='soilLosses')return lossSpec(d);
  if(section==='farmGate')return gateSpec(d);
  if(section==='carbonGate')return carbonSpec(d);
+ if(section==='carbonSoil')return carbonSoilReview(d);
  if(section==='animalFlows')return animalSpecification(d);
  if(section==='directNpk')return npkSpecification(d);
  if(section==='imports'){
@@ -784,6 +894,7 @@ export function calculateComponent(section,d,claims={}){
  if(section==='soilLosses')return lossReport(d,a,claims);
  if(section==='farmGate')return gateReport(d,a,claims);
  if(section==='carbonGate')return carbonReport(d,a,claims);
+ if(section==='carbonSoil')return carbonSoilReport(d,a,claims);
  if(section==='animalFlows')return animalFlows(d,a,claims);
  if(section==='directNpk')return directNpk(d,a);
  return section==='pesticides'?pesticides(d,claims,a):section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a,claims):section==='products'?products(d,a):soil(d,claims,a);

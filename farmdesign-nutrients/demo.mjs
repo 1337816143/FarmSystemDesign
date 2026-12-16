@@ -1,4 +1,5 @@
 /** Fabricated data only. No source-case material. */
+import {cropDigestateDemo} from '../farmdesign-feed/crop-digestate-demo.mjs';
 export function input(){
  const farmId=91877,F=x=>({FrmID:farmId,...x});
  return {schema:'FarmSystemDesign.FarmDESIGN.NativeTables',schemaVersion:1,farmId,provenance:{version:'4.21.7.0',kind:'synthetic'},runtimeOptions:{networkMetrics:'None'},
@@ -46,5 +47,17 @@ export function soilDemo(){
  for(const row of t.FRT)Object.assign(row,{FractionMineralNitrogen:.18,ApplicationLoss:.04});
  d.optimization.indicators.push(...['N','P','K'].map((e,i)=>({OuvID:i+4,CasID:d.farmId,EntityType:'sNPK',
   ObjName:'NutrientFlow.SoilLosses',Variable:e,Constrain:true,Objective:false,Minimum:i===1?3:-12,Maximum:i===0?2:8})));
+ return d;
+}
+
+/** Formulated case for elemental carbon in the crop, storage and digester paths. */
+export function carbonSoilDemo(){
+ const d=cropDigestateDemo(),t=d.tables;
+ t.CRP[0].EffOrganicMatter=160;
+ t.CRP[1].EffOrganicMatter=0;
+ t.PRD[0].HumificationCoeff=.4;
+ Object.assign(t.PRD[1],{ToSoil:80,HumificationCoeff:.4});
+ Object.assign(t.ENV[0],{ErosionAmount:.05,ErosionOmContent:2});
+ t.FRT.push({FrtID:1,FrmID:d.farmId,Name:'Fabricated fertilizer',Amount:40,DMContent:50,OMContent:40,NContent:3,PContent:1,KContent:2});
  return d;
 }

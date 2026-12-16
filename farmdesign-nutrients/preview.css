@@ -93,3 +93,6 @@
 .np-loss-total strong{grid-column:1/-1}
 .np-loss-total div{color:#516e63;font-size:.76rem}
 .np-loss-total small{white-space:nowrap}
+
+[data-results="carbonSoil"] .np-gate-cards{grid-template-columns:minmax(0,1fr)}
+[data-carbonsoil-element] .np-numeric{white-space:nowrap}
