@@ -17,3 +17,26 @@ export function watchLanguage(callback,target=globalThis){
  target.addEventListener?.(DISPLAY_LANGUAGE_EVENT,local);target.addEventListener?.('storage',storage);
  return ()=>{target.removeEventListener?.(DISPLAY_LANGUAGE_EVENT,local);target.removeEventListener?.('storage',storage);};
 }
+
+/** The current link can select a locale, otherwise honor the shared choice across pages. */
+export function preferredLanguage(search=globalThis.location?.search??''){
+ const explicit=new URLSearchParams(search).get('lang');
+ return validLanguage(explicit)?explicit:storedLanguage();
+}
+export function selectLanguage(mode,{link=false}={}){
+ if(!saveLanguage(mode))return false;
+ try{
+  const url=new URL(globalThis.location.href);
+  if(link||url.searchParams.has('lang')){
+   if(url.searchParams.get('lang')!==mode){
+    url.searchParams.set('lang',mode);
+    globalThis.history.replaceState(globalThis.history.state,'',url);
+   }
+  }
+ }catch{}
+ return true;
+}
+/** Plain text for DOM fields, controls and accessibility names, not an HTML fragment. */
+export function displayText(mode,zh,en){
+ return mode==='en'?en:mode==='both'&&zh!==en?`${zh} / ${en}`:zh;
+}

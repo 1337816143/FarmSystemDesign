@@ -20,6 +20,13 @@ const selected=(a,b)=>a===b?'selected':'';
 export function searchIssue(error,t) {
  const raw=String(error?.message||error), [type,...detail]=raw.split(':');
  const entries={
+   INVALID_JSON:['文件不是有效的 JSON。','This file is not valid JSON.'],
+   ONE_ROW:['该表只允许一条记录。','This table allows only one record.'],
+   SAVE_BASELINE:['无法保存原方案，本次未应用。请先导出记录。','Baseline storage failed. No design applied. Export the record first.'],
+   WORKER_START:['浏览器无法启动计算线程。','The browser worker could not start.'],
+   CASE_LOAD:['未读取到公开案例。','Published inputs unavailable.'],
+   CASE_SOURCE:['没有通过来源校验的内置案例。','No bundled case passed the source check.'],
+   RESTORE_INPUTS:['未能读取上次的输入。当前显示公开案例。','Saved inputs could not be reopened. Showing a published case.'],
    AREA_GROUP:['请在同一轮作中至少选择两项面积。','Choose at least two areas in the same rotation.'],
    AREA_BOUNDS:['活动面积须在所设上下限内','The current activity area must lie within its bounds'],
    OBJECTIVES:['目标不能为空或重复。','Select one or more distinct objectives.'],
@@ -39,7 +46,18 @@ export function searchIssue(error,t) {
    STUDY_ASSUMPTIONS:['仅可对原样案例 80 明确选择两个假设后试算。','Choose both assumptions for the unchanged case 80.'],
    STUDY_OUTPUT:['专项结果未通过检查。','Component results did not pass validation.']
  };
- return Object.hasOwn(entries,type)?t(...entries[type])+(detail.length?' · '+detail.join(':').trim():''):raw;
+ return Object.hasOwn(entries,type)
+  ? {text:t(...entries[type]),detail:detail.join(':').trim()}
+  : {text:t('未能完成操作。','Could not complete the operation.'),detail:raw};
+}
+export function issueMarkup(issue,t){
+ return esc(issue.text)+(issue.detail?`<details class="bd-error-details"><summary>${esc(t('原始错误详情','Original error details'))}</summary><code>${esc(issue.detail)}</code></details>`:'');
+}
+export function progressMessage(progress,t){
+ if(!progress)return '';
+ if(progress.starting)return t('正在启动…','Starting…');
+ const {generation,generations,evaluations}=progress;
+ return `${generation} / ${generations} · ${evaluations} ${t('次评估','evaluations')}`;
 }
 
 export function panels(state,lang,t,action){
@@ -134,8 +152,8 @@ export function panels(state,lang,t,action){
           ${[['population','种群规模','Population',4,40,1],['generations','迭代代数','Generations',1,40,1],['F','变异幅度','Mutation scale',0,2,'any'],['CR','交叉概率','Crossover',0,1,'any'],['seed','随机种子','Seed',0,4294967295,1]].map(([k,zh,en,min,max,step])=>`<label>${t(zh,en)}<input type="number" data-bd-param="${k}" min="${min}" max="${max}" step="${step}" value="${esc(settings[k]??'')}"></label>`).join('')}
         </div></details></fieldset>
         <p class="fd-alert warning">${t('只检查可识别的原项目面积约束与上述自设条件。作者项目中的其他目标、固定值及饲料、养分、预算等约束未自动纳入，所得方案不能直接认定为全场可行。','Only recognized area limits and the settings above are checked. Other native objectives, exact values and feed, nutrient or budget constraints are not imported automatically. These alternatives are not verified whole-farm solutions.')}</p>
-        ${issue?`<p class="fd-alert error" data-bd-issue>${esc(issue)}</p>`:''}
-        <div class="fd-buttons">${btn('optimize',t('开始多目标优化','Start multi-objective search'),'primary',!!issue)}${state.busy?action('stop',t('停止搜索','Stop search')):''}<output id="bd-progress" aria-live="polite">${esc(state.progress||'')}</output></div>
+        ${issue?`<div class="fd-alert error" data-bd-issue>${issueMarkup(issue,t)}</div>`:''}
+        <div class="fd-buttons">${btn('optimize',t('开始多目标优化','Start multi-objective search'),'primary',!!issue)}${state.busy?action('stop',t('停止搜索','Stop search')):''}<output id="bd-progress" aria-live="polite">${esc(progressMessage(state.progress,t))}</output></div>
        </section>${state.search?frontier():''}`;
   }
   function graph(candidates, available) {

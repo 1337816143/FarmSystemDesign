@@ -6,7 +6,7 @@ import {pair,unitLabel} from './i18n.js';
 import {clone,describeFarm,parseDocument} from './document.js';
 import {structuredKind,editEncoded,reorderModules} from './input-controls.js';
 import {inputPanel,ID_FIELDS,REF} from './input-panel.js';
-import {panels,searchIssue,names,readable} from './browser-panels.js';
+import {panels,searchIssue,issueMarkup,progressMessage,names,readable} from './browser-panels.js';
 import {WEB_PREVIEW_RELEASE,ORIGINAL_REFERENCE_RELEASE} from './release-evidence.js';
 import {annualProductsDeclaration,annualProductsFeedback,annualProductsPanel,emptyAnnualProducts,productsEligibility,refreshAnnualProductsForm,runAnnualProductsTrial} from './annual-animal-products-panel.js';
 import {emptyAnnualFood,foodDeclaration,foodFeedback,foodPanel,refreshFoodForm,runFoodTrial} from './annual-household-food-panel.js';
@@ -77,7 +77,7 @@ export function mountBrowserDesign(root,lang='zh'){
   function fail(e){
     if(closed||e.name==='AbortError')return;
     cancel();
-    state.error=searchIssue(e,t);
+    state.error=e;
     render();
   }
   function calculate(){
@@ -101,13 +101,13 @@ export function mountBrowserDesign(root,lang='zh'){
     disposeLand?.();disposeLand=null;
     const {document:doc,catalog,tab,busy,error,message,result}=state;
     if(!doc||!catalog){
-      root.innerHTML=`<div role="status" class="fd-alert ${error?'error':''}">${esc(error||t('正在读取作者案例…','Loading published case inputs…'))}</div>`;
+      root.innerHTML=`<div role="status" class="fd-alert ${error?'error':''}">${error?issueMarkup(searchIssue(error,t),t):esc(t('正在读取作者案例…','Loading published case inputs…'))}</div>`;
       return;
     }
     const sources=publishedCases(catalog),selected=state.documentOrigin==='bundled'&&sameAsAuthor(doc,catalog),info=describeFarm(doc);
     if(tab==='study'&&result&&!state.study&&!state.studyError) {
       try{state.study=runStudySections(doc,catalog);}
-      catch{state.studyError=t('无法对当前输入生成专项结果。基础核算仍可查看。','Component methods could not read the current inputs. Basic results remain available.');}
+      catch{state.studyError=true;}
     }
     const panel=tab==='input'?inputPanel({state,t,action,lang,mutable,browser:true})
       :tab==='land'?'<div data-land-panel></div>'
@@ -135,8 +135,8 @@ export function mountBrowserDesign(root,lang='zh'){
     </div>
     <nav class="fd-tabs" aria-label="FarmDESIGN">${tabs.map(([id,zh,en])=>`<button data-fd-tab="${id}" class="${id===tab?'active':''}" ${id===tab?'aria-current="page"':''} ${blocked}>${t(zh,en)}</button>`).join('')}</nav>
     ${state.storageError?`<p role="alert" class="fd-alert warning">${t('浏览器存储失败，请导出 JSON 后再离开。','Browser storage failed. Export your JSON before leaving.')}</p>`:''}
-    ${error?`<p role="alert" class="fd-alert error">${esc(error)}</p>`:''}
-    ${message?`<p role="status" class="fd-alert">${esc(message)}</p>`:''}
+    ${error?`<div role="alert" class="fd-alert error">${issueMarkup(searchIssue(error,t),t)}</div>`:''}
+    ${message?`<p role="status" class="fd-alert">${esc(t(...message))}</p>`:''}
     ${panel}</div>`;
     if(tab==='annual'&&state.annual.run)showOperatingProfitLimit(root,doc,state.annual.run,t);
     if(tab==='annual'&&state.annualHerd.run)showRegularLabourLimit(root,doc,state.annualHerd.run,t);
@@ -166,15 +166,15 @@ export function mountBrowserDesign(root,lang='zh'){
     if(!state.result)throw Error('OLD');
     const options=toOptions(state.settings,state.result);
     clearSearch();state.busy=true;
-    state.progress=t('正在启动…','Starting…');
+    state.progress={starting:true};
     const job=worker=new Worker(new URL('./browser-search.worker.js',import.meta.url),{type:'module'});
-    job.onerror=e=>{if(worker===job)fail(Error(e.message||t('浏览器无法启动计算线程。','The browser worker could not start.')));};
+    job.onerror=e=>{if(worker===job)fail(Error('WORKER_START'+(e.message?': '+e.message:'')));};
     job.onmessage=({data})=>{
       if(closed||job!==worker)return;
       try{
         if(data.type==='progress'){
-          state.progress=`${data.generation} / ${options.generations} · ${data.evaluations} ${t('次评估','evaluations')}`;
-          const target=root.querySelector('#bd-progress');if(target)target.textContent=state.progress;
+          state.progress={generation:data.generation,generations:options.generations,evaluations:data.evaluations};
+          const target=root.querySelector('#bd-progress');if(target)target.textContent=progressMessage(state.progress,t);
           return;
         }
         if(data.type!=='result')throw Error(data.message||'Unexpected search response');
@@ -197,11 +197,11 @@ export function mountBrowserDesign(root,lang='zh'){
     if(closed)return;
     state.plans.unshift(record);state.busy=false;
     saveLocal();
-    state.message=t('方案已加入列表。','Plan added to the list.');
+    state.message=['方案已加入列表。','Plan added to the list.'];
   }
   function addRow(){
     const table=state.table,rows=state.document.tables[table]||[],columns=state.catalog.columns[table]||[];
-    if(['FRM','ENV','ECN'].includes(table))throw Error(t('该表只允许一条记录。','This table allows only one record.'));
+    if(['FRM','ENV','ECN'].includes(table))throw Error('ONE_ROW');
     const source=rows[state.row]||rows[0],pk=ID_FIELDS[table];
     const row=source?clone(source):Object.fromEntries(columns.map(c=>[c.name,c.type==='System.String'?'':c.type==='System.Boolean'?false:0]));
     row[pk]=Math.max(0,...rows.map(r=>r[pk]))+1;
@@ -247,9 +247,9 @@ export function mountBrowserDesign(root,lang='zh'){
       // Never discard an edited baseline just to inspect a sampled alternative.
       await save();
       if(closed)return;
-      if(state.storageError)throw Error(t('无法保存原方案，本次未应用。请先导出记录。','Baseline storage failed. No design applied. Export the record first.'));
+      if(state.storageError)throw Error('SAVE_BASELINE');
       useDocument(checked.document,'results','applied');
-      state.message=t('已保存原方案并重新核算选中方案。','Baseline saved. Selected design recalculated.');
+      state.message=['已保存原方案并重新核算选中方案。','Baseline saved. Selected design recalculated.'];
     }
     else if(d.bdRemove){state.settings[d.bdRemove].splice(Number(d.index),1);clearSearch();}
     else if('bdRestore'in d){
@@ -267,7 +267,7 @@ export function mountBrowserDesign(root,lang='zh'){
     else if(key==='case-import-apply'){
       if(state.caseImport){
         useDocument(state.caseImport.document,'overview','imported');
-        state.message=t('已从本机 JSON 导入。','Imported from your local JSON file.');
+        state.message=['已从本机 JSON 导入。','Imported from your local JSON file.'];
       }
     }
     else if(key==='export-project'){exportProject();return;}
@@ -338,7 +338,7 @@ export function mountBrowserDesign(root,lang='zh'){
       state.expanded=true;clearSearch();
     }
     else if(key==='optimize'){optimize();}
-    else if(key==='stop'){cancel();state.message=t('已停止搜索。','Search stopped.');}
+    else if(key==='stop'){cancel();state.message=['已停止搜索。','Search stopped.'];}
     else return;
     render();
   }
@@ -358,7 +358,7 @@ export function mountBrowserDesign(root,lang='zh'){
       if(file.size>8*1024*1024)throw Error('SIZE');
       state.busy=true;
       let raw;
-      try{raw=JSON.parse(await file.text());}catch{throw Error(t('文件不是有效的 JSON。','This file is not valid JSON.'));}
+      try{raw=JSON.parse(await file.text());}catch{throw Error('INVALID_JSON');}
       const doc=await importedDocument(raw);if(closed)return;
       state.busy=false;
       if(stageOnly){
@@ -366,6 +366,7 @@ export function mountBrowserDesign(root,lang='zh'){
         render();root.querySelector('#fd-case-preview-title')?.focus();return;
       }
       useDocument(doc,'overview','imported');
+      state.message=['已从本机 JSON 导入。','Imported from your local JSON file.'];
     }
     else if(d.fdField||d.fdEncoded){
       const row=state.document.tables[state.table][state.row], key=d.fdField||d.fdEncoded;
@@ -453,10 +454,10 @@ export function mountBrowserDesign(root,lang='zh'){
   async function startup(){
     if(!state.catalog){
       const response=await fetch('./data/farmdesign/author-cases-2019.json',{signal});
-      if(!response.ok)throw Error(t('未读取到公开案例。','Published inputs unavailable.'));
+      if(!response.ok)throw Error('CASE_LOAD');
       const catalog=await response.json();if(closed)return;
       const allowed=publishedCases(catalog);
-      if(!allowed.length)throw Error(t('没有通过来源校验的内置案例。','No bundled case passed the source check.'));
+      if(!allowed.length)throw Error('CASE_SOURCE');
       allowed.forEach(ensureDocument);
       state.catalog=catalog;
       let saved=null;
@@ -467,7 +468,7 @@ export function mountBrowserDesign(root,lang='zh'){
         catch{
           clearStudy();state.document=clone(allowed[0]);state.documentOrigin='bundled';state.result=recalculate(state.document);
           state.settings=planSettings(state.document,state.result);
-          state.error=t('未能读取上次的输入。当前显示公开案例。','Saved inputs could not be reopened. Showing a published case.');
+          state.error=Error('RESTORE_INPUTS');
         }
       }else useDocument(allowed[0],'overview','bundled');
     }
