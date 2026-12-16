@@ -1,0 +1,85 @@
+name: FarmDESIGN v0.4.32 canonical browser smoke
+on:
+  push:
+    branches: ['qa/farmdesign-v0432-public-smoke']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0432-actual-public-smoke-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm sole production parent and whitelist the smoke workflow
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0432-public-smoke"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "0ab7402e89d5dcb1dbd7651da496b17f1ed8ec72"
+          temp_index="$(mktemp -d)/index"
+          trap 'rm -f "$temp_index"; rmdir "$(dirname "$temp_index")"' EXIT
+          export GIT_INDEX_FILE="$temp_index"
+          git read-tree HEAD
+          git update-index --force-remove .github/workflows/farmdesign-v0432-public-smoke.yml
+          test "$(git write-tree)" = "8c4266900f0877b39efba69c83062380fd5b1821"
+      - name: Install the browser runtime
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify live candidate, carbon ratios and retained food-source operation
+        env:
+          PYTHONPATH: tests
+        run: |
+          python - <<'PY'
+          import hashlib,json,subprocess
+          from urllib.request import Request,urlopen
+          from playwright.sync_api import sync_playwright
+          from farmdesign_carbon_cycling_browser import SCENARIOS,verify
+          from farmdesign_annual_household_food_browser import verify_annual_food
+          expected=json.loads('{"baseUrl":"https://1337816143.github.io/FarmSystemDesign/","releaseCommit":"0ab7402e89d5dcb1dbd7651da496b17f1ed8ec72","version":"0.4.32","applicationManifestID":"300f8a515f29a16e1a6de26b6b2087b11c727e56b16928f3c2398198ea37f953","entryCount":2717,"sha":{"index.html":"cace99b5e57182a64b80dcf8b5cc3960788704d963dd448e25dc1ae6112b71a2","sw.js":"51ca118afa012020fb04ab0caad5522df90175abace06ef715ea58da9a2b0a1c","version.json":"43249e2e942c67ce1df7272c5cb7f550e8c5e5d55c71213417b3a624fda016e4","src/version.js":"e373a4332d73aaa8e14ab29b3b718ce578f80bb416cb92ee3672c4e2b14049c0","src/engine-identity.generated.js":"293afe9cdca5a3c2d95f1f984ef3dd1dcc6777592d224dc28dbf2b2fdf4dd3bc","CHANGELOG.md":"d6ab3f3bc2bc046c9d70fb39f443bc82ab271b381009d10ff00b368ef14229d5","farmdesign.css":"fb276ee065e8b25bd673db79aa44b795a46ad29d43e5a3bf3560af868daa0b9a","farmdesign-nutrients/bridge.js":"623e0074d676c9fc489e5bec9e9bc90d1a399376962b9f0dca737f7d429c0d64","farmdesign-nutrients/demo.mjs":"255c4b03dad63174e889fad7fe0d18637233e972e2992c0d3e40b8360742fc60","farmdesign-nutrients/preview.js":"5938ad548d6eb25eda3b769d59d03ecca65e683d3488cb4d0ef49d8568c3968b","farmdesign-nutrients/preview.css":"4a82a8dca512e2b9ef553621e45d164fd6233ab2b64ec433f70e6fd44a04f000","farmdesign-nutrients/engines/annual-carbon-soil-transfers.js":"35eb47f67504feab5cc25ca0efaf89199e15a531cfde6d4fad40cf7bc39dd32c","docs/FARMDESIGN_CARBON_SOIL_TRANSFERS.md":"d377e8472d394e3003a9c7ee13b9706f851503ab2de68fcefc33b1e439bcdd06","docs/FARMDESIGN_NUTRIENT_PILOT.md":"2d6f0f56ed0739f6c8dbeee1d9a629a98e7537435072057e98c1657d350decc3","docs/MODEL_VERSION_REGISTER.md":"65da04b7c8bc7864e6348fdbc48f87d0d06c3deb241f9d35e4d2d3779cb9c853","src/farmdesign/annual-household-food.js":"27602d30e1215204b2e4fb7a2b581f7b18e2d7ca9614b3dcfafbe33981be8026","src/farmdesign/annual-household-food-panel.js":"2790aaf29bbbbd61209f81a07762f309f1f74c06ab427949d74f3d3665c017cf","offline-manifest.json":"3d12e13e11c38bb4bb45a94530c5e4bff22492c579ff551364841651a4f1cc22"}}')
+          origin=expected['baseUrl']
+          def read(path):
+              url=origin+path
+              with urlopen(Request(url,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'}),timeout=22) as r:
+                  assert r.status==200 and r.geturl()==url
+                  return r.read()
+          def release():
+              x=json.loads(read('version.json'))
+              assert x['version']==expected['version'] and x['commit']==expected['releaseCommit']
+          release()
+          assets={}
+          for path,digest in expected['sha'].items():
+              assets[path]=read(path);assert hashlib.sha256(assets[path]).hexdigest()==digest,path
+          assert hashlib.sha256(read('')).hexdigest()==expected['sha']['index.html']
+          manifest=json.loads(assets['offline-manifest.json'])
+          assert manifest['id']==expected['applicationManifestID'] and len(manifest['entries'])==expected['entryCount']==2717
+          fixtures=json.loads(subprocess.check_output(['node','--input-type=module','-e',SCENARIOS]))
+          assert len(fixtures)==7
+          food=[]
+          def check(label,okay):
+              assert okay,label
+              food.append(label)
+          with sync_playwright() as runner:
+              browser=runner.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 1337816143.github.io'])
+              cases=[verify(browser,origin,fixtures,*v) for v in [('en',1380,False),('zh',390,True),('both',320,False)]]
+              verify_annual_food(browser,origin,check,strict=True)
+              browser.close()
+          release()
+          assert [len(x['checks']) for x in cases]==[16,17,16] and len(food)>0
+          assert all(x['pageErrors']==x['externalRequests']==0 for x in cases)
+          assert 'warmed assets work in a new offline tab' in cases[1]['checks']
+          print(json.dumps({'commit':expected['releaseCommit'],'canonicalHashes':len(assets)+1,
+              'offlineManifestFiles':len(manifest['entries']),'syntheticInputs':len(fixtures),
+              'actualCarbonBrowserChecks':sum(len(x['checks']) for x in cases),'retainedHouseholdBrowserChecks':len(food),
+              'carbonContexts':[{'language':x['language'],'width':x['width'],'offline':x['offline'],
+                                  'passed':len(x['checks']),'pageErrors':x['pageErrors'],'externalRequests':x['externalRequests']} for x in cases]}))
+          PY
