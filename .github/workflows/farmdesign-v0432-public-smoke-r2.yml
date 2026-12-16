@@ -1,0 +1,226 @@
+name: FarmDESIGN v0.4.32 canonical browser smoke R2
+on:
+  push:
+    branches: ['qa/farmdesign-v0432-public-smoke-r2']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0432-actual-public-smoke-r2-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm sole production parent and whitelist the smoke workflow
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0432-public-smoke-r2"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "0ab7402e89d5dcb1dbd7651da496b17f1ed8ec72"
+          temp_index="$(mktemp -d)/index"
+          trap 'rm -f "$temp_index"; rmdir "$(dirname "$temp_index")"' EXIT
+          export GIT_INDEX_FILE="$temp_index"
+          git read-tree HEAD
+          git update-index --force-remove .github/workflows/farmdesign-v0432-public-smoke-r2.yml
+          test "$(git write-tree)" = "8c4266900f0877b39efba69c83062380fd5b1821"
+      - name: Install the browser runtime
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify live candidate, carbon ratios and retained food-source operation
+        env:
+          PYTHONPATH: tests
+        run: |
+          python - <<'PY'
+          import hashlib,json,subprocess,time
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from urllib.request import Request,urlopen
+          from playwright.sync_api import sync_playwright
+
+          expected=json.loads('{"baseUrl":"https://1337816143.github.io/FarmSystemDesign/","releaseCommit":"0ab7402e89d5dcb1dbd7651da496b17f1ed8ec72","version":"0.4.32","applicationManifestID":"300f8a515f29a16e1a6de26b6b2087b11c727e56b16928f3c2398198ea37f953","entryCount":2717,"sha":{"index.html":"cace99b5e57182a64b80dcf8b5cc3960788704d963dd448e25dc1ae6112b71a2","sw.js":"51ca118afa012020fb04ab0caad5522df90175abace06ef715ea58da9a2b0a1c","version.json":"43249e2e942c67ce1df7272c5cb7f550e8c5e5d55c71213417b3a624fda016e4","src/version.js":"e373a4332d73aaa8e14ab29b3b718ce578f80bb416cb92ee3672c4e2b14049c0","src/engine-identity.generated.js":"293afe9cdca5a3c2d95f1f984ef3dd1dcc6777592d224dc28dbf2b2fdf4dd3bc","CHANGELOG.md":"d6ab3f3bc2bc046c9d70fb39f443bc82ab271b381009d10ff00b368ef14229d5","farmdesign.css":"fb276ee065e8b25bd673db79aa44b795a46ad29d43e5a3bf3560af868daa0b9a","farmdesign-nutrients/bridge.js":"623e0074d676c9fc489e5bec9e9bc90d1a399376962b9f0dca737f7d429c0d64","farmdesign-nutrients/demo.mjs":"255c4b03dad63174e889fad7fe0d18637233e972e2992c0d3e40b8360742fc60","farmdesign-nutrients/preview.js":"5938ad548d6eb25eda3b769d59d03ecca65e683d3488cb4d0ef49d8568c3968b","farmdesign-nutrients/preview.css":"4a82a8dca512e2b9ef553621e45d164fd6233ab2b64ec433f70e6fd44a04f000","farmdesign-nutrients/engines/annual-carbon-soil-transfers.js":"35eb47f67504feab5cc25ca0efaf89199e15a531cfde6d4fad40cf7bc39dd32c","docs/FARMDESIGN_CARBON_SOIL_TRANSFERS.md":"d377e8472d394e3003a9c7ee13b9706f851503ab2de68fcefc33b1e439bcdd06","docs/FARMDESIGN_NUTRIENT_PILOT.md":"2d6f0f56ed0739f6c8dbeee1d9a629a98e7537435072057e98c1657d350decc3","docs/MODEL_VERSION_REGISTER.md":"65da04b7c8bc7864e6348fdbc48f87d0d06c3deb241f9d35e4d2d3779cb9c853","src/farmdesign/annual-household-food.js":"27602d30e1215204b2e4fb7a2b581f7b18e2d7ca9614b3dcfafbe33981be8026","src/farmdesign/annual-household-food-panel.js":"2790aaf29bbbbd61209f81a07762f309f1f74c06ab427949d74f3d3665c017cf","offline-manifest.json":"3d12e13e11c38bb4bb45a94530c5e4bff22492c579ff551364841651a4f1cc22"}}')
+          origin=expected['baseUrl']
+          scope=urlsplit(origin).path
+          def read(path):
+              url=origin+path
+              with urlopen(Request(url,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'}),timeout=24) as r:
+                  assert r.status==200 and r.geturl()==url
+                  return r.read()
+          def release():
+              r=json.loads(read('version.json'))
+              assert r['version']==expected['version'] and r['commit']==expected['releaseCommit']
+          release()
+          files={p:read(p) for p in expected['sha']}
+          for p,b in files.items(): assert hashlib.sha256(b).hexdigest()==expected['sha'][p],p
+          assert hashlib.sha256(read('')).hexdigest()==expected['sha']['index.html']
+          m=json.loads(files['offline-manifest.json'])
+          assert m['id']==expected['applicationManifestID'] and len(m['entries'])==expected['entryCount']==2717
+
+          warm_logs=[]
+          offline_receipts=[]
+          WATCH={'carbon':['version.json','farmdesign-nutrients/bridge.js','farmdesign-nutrients/preview.js',
+                           'farmdesign-nutrients/engines/annual-carbon-soil-transfers.js','docs/FARMDESIGN_CARBON_SOIL_TRANSFERS.md'],
+                 'household':['version.json','src/farmdesign/annual-household-food.js','src/farmdesign/annual-household-food-panel.js']}
+
+          class WarmProbe:
+              def __init__(self,ctx,suite,lang,width,offline):
+                  self.id=(suite,lang,width)
+                  self.started=time.monotonic()
+                  self.attempt=offline
+                  self.active=False
+                  self.seen=set()
+                  self.bad=[]
+                  self.errors=[]
+                  self.states=[]
+                  self.resources={'requests':0,'transferBytes':0}
+                  self.worker=[]
+                  if offline:
+                      ctx.on('request',self.request)
+                      ctx.on('response',self.response)
+                      ctx.on('requestfailed',self.failed)
+              def captures(self,url):
+                  u=urlsplit(url)
+                  return self.attempt and not self.active and u.netloc==urlsplit(origin).netloc and u.path.startswith(scope)
+              def request(self,r):
+                  if self.captures(r.url): self.seen.add(urlsplit(r.url).path)
+              def response(self,r):
+                  if self.captures(r.url) and r.status>=400:
+                      self.bad.append({'path':urlsplit(r.url).path,'status':r.status})
+              def failed(self,r):
+                  if self.captures(r.url):
+                      self.bad.append({'path':urlsplit(r.url).path,'failure':(r.failure or 'unknown')[:140]})
+              def attach(self,page):
+                  if not self.attempt:return
+                  # Detailed Chromium instrumentation is best-effort; the actual
+                  # activated controller, same-origin scope and byte checks are mandatory.
+                  try:
+                      self.cdp=page.context.new_cdp_session(page)
+                      self.cdp.on('ServiceWorker.workerErrorReported',lambda v:self.errors.append(str(v.get('error',{}).get('errorMessage',''))[:250]))
+                      def updates(v):
+                          for item in v.get('versions',[]):
+                              u=urlsplit(item.get('scriptURL',''))
+                              if u.path.startswith(scope):
+                                  self.worker.append({'path':u.path,'status':item.get('status'),'running':item.get('runningStatus')})
+                      self.cdp.on('ServiceWorker.workerVersionUpdated',updates)
+                      self.cdp.send('ServiceWorker.enable')
+                  except Exception as e:
+                      self.errors.append('CDP diagnostics unavailable: '+type(e).__name__)
+                  page.on('console',lambda m:self.errors.append(m.text[:250]) if not self.active and m.type=='error' else None)
+              def finish(self,status):
+                  p={'suite':self.id[0],'language':self.id[1],'width':self.id[2],'scope':scope,'status':status,
+                     'seconds':round(time.monotonic()-self.started,2),'sameOriginPathsSeen':len(self.seen),
+                     'registrations':self.states,'workerSignals':self.worker[-18:],
+                     'navigationResourceTiming':self.resources,
+                     'httpOrNetworkFailures':self.bad[-25:],'workerOrConsoleErrors':self.errors[-18:]}
+                  warm_logs.append(p);print('WARM_RECEIPT '+json.dumps(p),flush=True)
+              def await_original_controller(self,page):
+                  if urlsplit(page.url).netloc!=urlsplit(origin).netloc or urlsplit(page.url).path!=scope:
+                      self.finish('bad-project-prefix');raise AssertionError('Warm navigation left the exact Pages project prefix')
+                  end=time.monotonic()+120
+                  while time.monotonic()<end:
+                      try:
+                          s=page.evaluate("""async()=>{const r=await navigator.serviceWorker.getRegistration();
+                            const status=w=>w?{state:w.state,script:w.scriptURL}:null;
+                            return {url:new URL(location.href).pathname,scope:r?.scope??null,installing:status(r?.installing),
+                              waiting:status(r?.waiting),active:status(r?.active),controller:status(navigator.serviceWorker.controller),
+                              resources:performance.getEntriesByType('resource').length,
+                              transferBytes:performance.getEntriesByType('resource').reduce((n,x)=>n+(x.transferSize||0),0)};}""")
+                      except Exception as e:
+                          self.errors.append(type(e).__name__+': '+str(e).splitlines()[0][:150])
+                      else:
+                          # Retain every distinct worker state, not every minute with an unchanged count.
+                          self.resources={'requests':s['resources'],'transferBytes':s['transferBytes']}
+                          state={k:s[k] for k in ('url','scope','installing','waiting','active','controller')}
+                          if not self.states or self.states[-1]['state']!=state:
+                              self.states.append({'seconds':round(time.monotonic()-self.started,2),'state':state})
+                          c=s['controller']
+                          if c and c['state']=='activated' and c['script']==origin+'sw.js' and s['scope']==origin and s['url']==scope:
+                              self.active=True
+                              self.finish('controlled')
+                              return
+                      page.wait_for_timeout(700)
+                  self.finish('no-verified-controller')
+                  raise AssertionError('Cold public cache did not activate the expected scoped service worker')
+              def assert_fresh_offline_hashes(self,page):
+                  assert self.attempt and self.active
+                  answer=page.evaluate("""async({origin,files})=>{
+                    const observed={};
+                    if(navigator.onLine!==false || navigator.serviceWorker.controller?.scriptURL!==origin+'sw.js')
+                      throw Error('not an offline project page with its own controlling worker');
+                    for(const [path,want] of files){
+                      const u=new URL(path,origin).href;
+                      const r=await fetch(u,{method:'GET',cache:'no-store'});
+                      const d=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());
+                      const hash=Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,'0')).join('');
+                      if(!r.ok || r.url!==u || hash!==want)throw Error('offline '+path+' returns '+r.status+' or wrong hash');
+                      observed[path]=hash;
+                    }
+                    return observed;
+                  }""",{'origin':origin,'files':[(p,expected['sha'][p]) for p in WATCH[self.id[0]]]})
+                  assert answer=={p:expected['sha'][p] for p in WATCH[self.id[0]]}
+                  offline_receipts.append({'suite':self.id[0],'language':self.id[1],'width':self.id[2],'matched':len(answer)})
+
+          def load_preserved_test(path,sha,edits):
+              f=Path(path).resolve()
+              data=f.read_bytes()
+              assert hashlib.sha256(data).hexdigest()==sha
+              original=data.decode('utf-8')
+              source=original
+              for a,b in edits:
+                  assert source.count(a)==1,(path,a)
+                  source=source.replace(a,b)
+              env={'__file__':str(f),'__name__':'canonical_smoke_only','WarmProbe':WarmProbe}
+              exec(compile(source,str(f),'exec'),env,env)
+              return env
+
+          C=load_preserved_test('tests/farmdesign_carbon_cycling_browser.py',
+              'a625313a113725ad9b1c68701d3096605d06c0a670bbfc67e02dbe9ea80d7e4d',[
+              ("    context=browser.new_context(viewport={'width':width,'height':925})",
+               "    context=browser.new_context(viewport={'width':width,'height':925})\n    probe=WarmProbe(context,'carbon',language,width,offline)"),
+              ("            warm=page();warm.goto(base+'?fd=browser#farmdesign')\n            warm.wait_for_function('!!navigator.serviceWorker.controller',timeout=35000)",
+               "            warm=page();probe.attach(warm);warm.goto(base+'?fd=browser#farmdesign')\n            probe.await_original_controller(warm)"),
+              ("            assert view.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')",
+               "            assert view.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')\n            probe.assert_fresh_offline_hashes(view)")])
+          H=load_preserved_test('tests/farmdesign_annual_household_food_browser.py',
+              'd35a332ace9dc52bc838d339902477789df79184246ee784e7c4e72d87bf2a39',[
+              ("        context=browser.new_context(viewport={'width':width,'height':900},accept_downloads=True)",
+               "        context=browser.new_context(viewport={'width':width,'height':900},accept_downloads=True)\n        probe=WarmProbe(context,'household',lang,width,offline)"),
+              ("        page=new_page()\n        page.goto(base+'?fd=browser#farmdesign',wait_until='domcontentloaded')",
+               "        page=new_page();probe.attach(page)\n        page.goto(base+'?fd=browser#farmdesign',wait_until='domcontentloaded')"),
+              ("            page.wait_for_function('navigator.serviceWorker.controller!==null',timeout=35000)",
+               "            probe.await_original_controller(page)"),
+              ("            page.wait_for_function('!navigator.onLine && !!navigator.serviceWorker.controller')",
+               "            page.wait_for_function('!navigator.onLine && !!navigator.serviceWorker.controller')\n            probe.assert_fresh_offline_hashes(page)")])
+          docs=json.loads(subprocess.check_output(['node','--input-type=module','-e',C['SCENARIOS']]))
+          assert len(docs)==7
+          food=[]
+          def check(label,okay):
+              assert okay,label
+              food.append(label)
+          with sync_playwright() as runner:
+              browser=runner.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 1337816143.github.io'])
+              try:
+                  rows=[C['verify'](browser,origin,docs,*v) for v in [('en',1380,False),('zh',390,True),('both',320,False)]]
+                  H['verify_annual_food'](browser,origin,check,strict=True)
+              finally:
+                  browser.close()
+          release()
+          assert [len(x['checks']) for x in rows]==[16,17,16] and len(food)==81
+          assert all(x['pageErrors']==x['externalRequests']==0 for x in rows)
+          assert 'warmed assets work in a new offline tab' in rows[1]['checks']
+          assert len(warm_logs)==3 and all(i['status']=='controlled' for i in warm_logs)
+          assert sorted(x['matched'] for x in offline_receipts)==[3,3,5]
+          print(json.dumps({'commit':expected['releaseCommit'],'canonicalHashes':len(files)+1,'offlineManifestFiles':len(m['entries']),
+           'syntheticInputs':len(docs),'actualCarbonBrowserChecks':sum(len(x['checks']) for x in rows),'retainedHouseholdBrowserChecks':len(food),
+           'freshOfflineHashReceipts':offline_receipts,
+           'carbonContexts':[{'language':x['language'],'width':x['width'],'offline':x['offline'],'passed':len(x['checks']),
+                              'pageErrors':x['pageErrors'],'externalRequests':x['externalRequests']} for x in rows]}))
+          PY
