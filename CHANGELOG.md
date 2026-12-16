@@ -1,3 +1,10 @@
+## v0.4.35 · 2026-12-17
+
+- 海南图谱和案例农场分开显示「我的位置」和「全图」。允许定位后显示位置和估计误差；拒绝或超时不会移动地图。
+- 在线图层收到附近的瓦片请求前先询问用户。定位只在当前地图临时使用，不进入项目、导出文件或浏览器存储。
+- My location uses the browser's location; Reset view returns to the usual map extent. Neither permission denial nor timeout moves the map.
+- Existing online layers stay in place and ask before moving near the location. Imagery providers, map datasets and FarmDESIGN calculations are unchanged.
+
 ## v0.4.34 · 2026-12-16
 
 - 项目决策与约束可核对启用的临时用工余缺和家庭闲暇限值；家庭闲暇可按原设定作为最大化目标。

@@ -40,13 +40,17 @@ def main():
         errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
         for part,root in [('#atlas','#hainan-atlas-map'),('#overview','#farm-map')]:
             el=open_page(pg,args.url,part,root)
-            assert el.locator('.shared-map-tools button').count()==11
+            assert el.locator('.shared-map-tools button:visible').count()==11
             assert button(el,'wheel').get_attribute('aria-pressed')=='true'
             button(el,'wheel').click();assert button(el,'wheel').get_attribute('aria-pressed')=='false'
             button(el,'wheel').click()
             button(el,'locate').click()
-            if '15 秒' in el.locator('[data-map-status]').inner_text(): button(el,'locate').click()
-            pg.wait_for_function("document.querySelector('[data-map-status]').textContent.includes('已定位')")
+            location=el.locator('[data-map-location-status]')
+            location.locator('xpath=..').wait_for()
+            pg.wait_for_function("e=>['located','confirm'].includes(e.dataset.state)",arg=location.element_handle())
+            if location.get_attribute('data-state')=='confirm': button(el,'locate-confirm').click()
+            pg.wait_for_function("e=>e.dataset.state==='located'",arg=location.element_handle())
+            assert '已显示我的位置' in location.inner_text()
             bnd=el.bounding_box()
             points=[(bnd['width']*.39,bnd['height']*.38),(bnd['width']*.53,bnd['height']*.48),
                     (bnd['width']*.43,bnd['height']*.57)]
@@ -72,9 +76,19 @@ def main():
             form=el.locator('.map-online-form')
             form.locator('[name=endpoint]').fill('https://public-imagery.example/test/{z}/{x}/{y}.png')
             form.locator('[name=attribution]').fill('Synthetic test source')
+            before=len(online)
             button(el,'apply').click()
+            assert el.locator('[data-map-location-status]').get_attribute('data-state')=='layer-locked'
+            assert 'Synthetic test source' not in el.locator('.leaflet-control-attribution').inner_text()
+            assert not any(url.startswith('https://public-imagery.example/') for url in online[before:])
+            # Verify the same provider is usable only after returning to ordinary map bounds.
+            button(el,'fit').click()
+            assert el.locator('[data-map-location-status]').get_attribute('data-state')=='idle'
+            assert el.locator('.map-my-location-marker').count()==0
+            with pg.expect_response(lambda r:r.ok and r.url.startswith('https://public-imagery.example/'),timeout=15000):
+                button(el,'apply').click()
             pg.wait_for_function("document.querySelector('.leaflet-control-attribution')?.textContent.includes('Synthetic test source')")
-            assert online
+            assert any(url.startswith('https://public-imagery.example/') for url in online[before:])
             button(el,'imagery').click();button(el,'reset').click()
             assert 'Synthetic test source' not in el.locator('.leaflet-control-attribution').inner_text()
             button(el,'imagery').click()
