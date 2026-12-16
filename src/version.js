@@ -1,6 +1,6 @@
 /** Release identity; checked against version.json and package.json in CI. */
-export const VERSION = '0.4.26';
+export const VERSION = '0.4.27';
 export const MODEL_VERSION = 'screening-0.2.3';
 export const DATA_VERSION = 'evidence-2025-r1+assumptions-r2';
 export const RELEASE_DATE = '2026-12-16';
-export const RELEASE_NAME = 'FarmDESIGN annual costs and return to family labour';
+export const RELEASE_NAME = 'FarmDESIGN crop-area diversity and feed self-supply export';

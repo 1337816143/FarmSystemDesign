@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.26';
+const VERSION='0.4.27';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -9,6 +9,7 @@ SHELL.push('./src/farmdesign/annual-regular-constraint.js','./src/farmdesign/ann
 SHELL.push('./src/farmdesign/annual-product-ledgers.js','./src/farmdesign/annual-product-ledgers-panel.js','./docs/FARMDESIGN_PRODUCT_LEDGERS.md');
 SHELL.push('./src/farmdesign/annual-enterprise-costs.js','./src/farmdesign/annual-enterprise-costs-panel.js','./docs/FARMDESIGN_ENTERPRISE_COSTS.md');
 SHELL.push('./src/farmdesign/annual-profit-constraint.js','./src/farmdesign/annual-profit-panel.js','./docs/FARMDESIGN_OPERATING_PROFIT_LIMIT.md');
+SHELL.push('./src/farmdesign/crop-diversity.js');
 SHELL.push('./docs/FARMDESIGN_NATIVE_DECISION_REPLAY.md','./src/farmdesign/land-interval-panel.js','./src/farmdesign/land-interval-probe.js','./src/farmdesign/native-decision-contract.js','./src/farmdesign/native-reference-replay.js');
 SHELL.push('./src/farmdesign/native-candidate-panel.js','./src/farmdesign/native-candidate-review.js','./docs/FARMDESIGN_SAVED_DECISIONS.md');
 SHELL.push('./src/farmdesign/native-objective-review.js','./src/farmdesign/native-objective-forms.js','./src/farmdesign/annual-crop-energy-objective.js');

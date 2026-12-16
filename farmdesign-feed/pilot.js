@@ -3,7 +3,8 @@ import {describeAnnualFeedEnergy,evaluateAnnualFeedEnergy,evaluateAnnualFeedInta
 import {energyDeclaration,energyReady,energyRequired,renderEnergyPanel} from './energy-panel.js';
 import {FEED_INTAKE_SCHEMA,FEED_INTAKE_UNITS} from '../src/farmdesign/annual-feed-intake.js';
 import {feedDemo,mixedFeedDemo,manureSitesDemo} from './demo.mjs';
-import {calculateSelfSupply,renderSelfPanel} from './self-supply-panel.js';
+import {download} from '../src/utils.js';
+import {calculateSelfSupply,renderSelfPanel,selfSupplyCsv} from './self-supply-panel.js';
 import {siteConfirmationKeys,siteReady,calculateSites,renderSitesPanel} from './manure-sites-panel.js';
 
 import {manureDryMatterDemo} from './manure-dry-matter-demo.mjs';
@@ -154,6 +155,12 @@ function notifyError(code){error=Object.hasOwn(err,code)?code:'invalid';render()
 root.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button)return;
  if(languages.includes(button.dataset.lang)){lang=button.dataset.lang;render();return;}
+ if(button.hasAttribute('data-self-export')){
+  const currentReport=selfSupply.report;
+  if(currentReport&&currentReport.farmId===current?.farmId&&selfSupply.checked&&energy.report&&!selfSupply.busy)
+   download('farmdesign-feed-self-supply.csv',selfSupplyCsv(currentReport),'text/csv;charset=utf-8');
+  return;
+ }
  if(button.hasAttribute('data-digestate-demo')){
   reset();try{
    begin(cropDigestateDemo(),lang==='en'?'Fabricated crop digester example (2.25 ha)':'虚构作物发酵示例（2.25 公顷） / Fabricated crop digester example (2.25 ha)');

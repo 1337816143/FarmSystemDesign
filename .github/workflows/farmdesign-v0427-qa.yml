@@ -1,0 +1,51 @@
+name: FarmDESIGN v0.4.27 isolated browser QA
+on:
+  push:
+    branches: ['qa/farmdesign-v0427-check-r2']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0427-check-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Version, object provenance and build match
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0427-check-r2"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "27587e79e75ef66e436f5c0896c02dc9950ed5b6"
+          git update-index --force-remove .github/workflows/farmdesign-v0427-qa.yml
+          test "$(git write-tree)" = "fb17853ea6de69585820594309ccb68a07e84635"
+          git reset -- .github/workflows/farmdesign-v0427-qa.yml
+          npm run check
+          npm test
+          npm run test:route-b
+      - name: Browser setup
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Desktop, mobile, offline and maps
+        run: |
+          node tools/build.mjs
+          python -m http.server 4173 --directory _site &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          python tests/browser.py --url http://127.0.0.1:4173 --output test-results
+          python tests/shared_map_tools_browser.py --url http://127.0.0.1:4173/
+          python tests/farmdesign_native_candidate_browser.py --built --pages-mount --output test-results/farmdesign-workbench
+          python tests/farmdesign_crop_diversity_browser.py
+          python tests/farmdesign_economics_ci.py --output test-results/farmdesign-economics.json
+      - name: Hash only public candidate artifacts
+        run: |
+          sha256sum _site/version.json _site/sw.js _site/offline-manifest.json _site/src/farmdesign/crop-diversity.js _site/farmdesign-feed/self-supply-panel.js

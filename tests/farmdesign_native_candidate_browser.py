@@ -14,6 +14,7 @@ root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--built', action='store_true')
+parser.add_argument('--pages-mount', action='store_true')
 args = parser.parse_args()
 out = args.output.resolve()
 out.mkdir(exist_ok=True, parents=True)
@@ -81,7 +82,16 @@ console.log(JSON.stringify({herd,budget,feed,land,nutrient,uncertain,mixed,objec
 examples = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=root))
 
 
+prefix='/FarmSystemDesign' if args.pages_mount else ''
 class Handler(SimpleHTTPRequestHandler):
+    def translate_path(self,path):
+        return super().translate_path(path[len(prefix):])
+    def do_GET(self):
+        if prefix and not self.path.startswith(prefix+'/'):return self.send_error(404)
+        return super().do_GET()
+    def do_HEAD(self):
+        if prefix and not self.path.startswith(prefix+'/'):return self.send_error(404)
+        return super().do_HEAD()
     def log_message(self, *a):
         pass
 
@@ -89,6 +99,7 @@ class Handler(SimpleHTTPRequestHandler):
 server = ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(site)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base = 'http://127.0.0.1:' + str(server.server_address[1])
+base += prefix
 url = base + '/?fd=browser#farmdesign'
 
 
@@ -158,6 +169,7 @@ def verify(browser, width, lang, offline):
 
     if offline:
         page.wait_for_function('!!navigator.serviceWorker.controller')
+        ok(page.evaluate('async()=> (await navigator.serviceWorker.ready).scope')==base+'/', 'worker scope matches mount')
         context.set_offline(True)
         page.reload()
         fd.wait_for()

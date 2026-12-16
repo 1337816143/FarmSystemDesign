@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.26 研究预览
+# FarmSystem Design · v0.4.27 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.27：在 FarmDESIGN 土地工作台查看按作物活动面积计算的多样性指数；年度饲料自给率可以导出 CSV。
 
 v0.4.26：打开 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 年度核算 → 年度劳动与家庭收支 → 作物毛利、作物产品与畜产品产值。核对年度数据和计量单位后，展开[全场成本与家庭劳动回报](docs/FARMDESIGN_ENTERPRISE_COSTS.md)。
 

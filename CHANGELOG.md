@@ -1,3 +1,13 @@
+## v0.4.27 · 2026-12-16
+
+- 新增种植作物面积多样性：同一作物跨轮作合并，显示 Shannon 和 Margalef 指数。六个 4.21.7.0 课程案例的 12 个非零结果与原版一致。只覆盖明确的单物种活动；混播或缺少物种信息不输出数字。
+- 年度及分期饲料自给率可下载 CSV。缺分母时保留空格，不归零，不附农场名称或详细投入。
+- 构建后的网页必须通过种植多样性、经营成本、产品台账和已保存决策的合成案例检查后才能部署。
+
+- Crop-area diversity: Shannon and Margalef indices follow area grouped by crop activity across rotations. All 12 nonzero outputs in six 4.21.7.0 course projects match within numerical tolerance; unknown or mixed composition is withheld.
+- Annual and period feed self-supply percentages are downloadable as CSV, with undefined ratios left empty and no farm identifiers.
+- The built site must pass crop-area, economics, product-ledger and saved-decision browser checks before deployment.
+
 ## v0.4.26 · 2026-12-16
 
 ### 全场成本与家庭劳动回报

@@ -2,6 +2,46 @@ import {
  FEED_SELF_SCHEMA,FEED_SELF_UNITS,evaluateAnnualFeedSelfSupply
 } from '../src/farmdesign/annual-feed-self-supply.js';
 import {digest} from '../src/farmdesign/document.js';
+import {csv} from '../src/utils.js';
+
+// Keep the CSV schema independent of the page language. Only allowlisted
+// labels, profile units, finite numbers and statuses can enter the export.
+const exportPeriods=[
+ ['Total','全年 / Year'],['GrazingPeriod','放牧期 / Grazing'],
+ ['NonGrazingPeriod','非放牧期 / Non-grazing']
+];
+const exportIndicators=[
+ ['EDM','采食量指标 / Intake',['kg EDM/year']],
+ ['STR','饲料结构 / Structure',['kg STR/year']],
+ ['TDN','能量 / Energy',['kVEM/year','1,000 Mcal/year','GJ/year','kg TDN/year']],
+ ['CP','蛋白 / Protein',['kg DVE/year','kg CP/year']]
+];
+const exportStatuses={
+ calculated:'已计算 / Calculated',
+ 'no-supply':'无供给 / No supply',
+ 'signed-or-cancelled':'有符号供给或相抵 / Signed or cancelled supply'
+};
+export function selfSupplyCsv(report){
+ const periods=report?.periods;
+ const byPeriod=Array.isArray(periods)?[report.annual,...periods]:[];
+ if(byPeriod.length!==3||new Set(byPeriod.map(x=>x?.period)).size!==3)
+  throw new TypeError('Invalid feed self-supply report');
+ const rows=[['期段 / Period','指标代码 / Indicator code','指标 / Indicator','单位 / Unit',
+  '自产供给 / Farm-sourced supply','总供给 / Total supply','自给率（%） / Self-supply (%)','状态 / Status']];
+ for(const [key,label] of exportPeriods){
+  const row=byPeriod.find(x=>x?.period===key);
+  for(const [code,indicator,units] of exportIndicators){
+   const m=row?.indicators?.[code];
+   if(!m||!units.includes(m.unit)||!Object.hasOwn(exportStatuses,m.status)||
+      !Number.isFinite(m.own)||!Number.isFinite(m.available)||
+      (m.status==='calculated'?(!Number.isFinite(m.percent)||m.percent<0||m.percent>100):m.percent!==null))
+    throw new TypeError('Invalid feed self-supply result row');
+   rows.push([label,code,indicator,m.unit,m.own,m.available,m.percent,exportStatuses[m.status]]);
+  }
+ }
+ return csv(rows);
+}
+
 
 export async function calculateSelfSupply(doc,intake,energy,checked){
  const declaration={schema:FEED_SELF_SCHEMA,farmId:doc.farmId,units:FEED_SELF_UNITS,allUsesReviewed:checked};
@@ -45,7 +85,8 @@ function reportMarkup(value,doc,{t,esc,n,periodLabel}){
    number(r.production)+'</td><td>'+number(r.assigned)+'</td><td>'+number(r.uses.ToAnimalsGrazPer)+'</td><td>'+
    number(r.uses.ToAnimalsNonGraz)+'</td><td>'+pct(100*r.ownFraction)+'</td></tr>').join('')):'';
  return '<div data-self-results><h3 id="fd-self-results" tabindex="-1">'+t('自产饲料占总供给的比例','Share of feed supplied by the farm')+
-  '</h3><div class="feed-grid">'+cards+'</div><p class="feed-note">'+
+  '</h3><button type="button" data-self-export>'+t('下载自给率 CSV','Download self-supply CSV')+
+  '</button><div class="feed-grid">'+cards+'</div><p class="feed-note">'+
   t('全年自给率按全年自产供给量除以全年总供给量计算。总供给为零或结构指标抵消后比例无意义时显示“—”。',
     'Annual shares use annual farm-sourced supply divided by annual availability. A dash means no supply or a signed structure balance without an interpretable share.')+
   '</p>'+byPeriod+byProduct+'<p class="feed-note">'+

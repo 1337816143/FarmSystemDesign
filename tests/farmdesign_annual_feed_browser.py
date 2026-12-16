@@ -1,4 +1,5 @@
 """Synthetic browser acceptance of the standalone feed intake and structure pilot."""
+import csv
 import json
 import subprocess
 from pathlib import Path
@@ -85,11 +86,17 @@ def verify_annual_feed(browser, base, check):
         expect(page.locator('[data-self-balance]')).to_have_count(12)
         expect(page.locator('[data-self-card="TDN"]')).to_contain_text('GJ/year')
         expect(page.locator('[data-self-card="CP"]')).to_contain_text('kg CP/year')
+        with page.expect_download() as signed_download:
+            page.locator('[data-self-export]').click()
+        with signed_download.value.path().open(encoding='utf-8-sig', newline='') as stream:
+            signed_rows = list(csv.reader(stream))[1:]
+        assert len(signed_rows) == 12 and any(r[6] == '' and 'Signed or cancelled' in r[7] for r in signed_rows)
         self_digest = page.locator('.feed-self-digest code').inner_text()
         record('self-supply needs a separate declaration and withholds signed structure shares',
                len(self_digest) == 64 and self_digest not in [shown, energy_digest])
         page.locator('[name="self-uses"]').uncheck()
         expect(page.locator('[data-self-results]')).to_have_count(0)
+        expect(page.locator('[data-self-export]')).to_have_count(0)
         expect(page.locator('.feed-energy-digest code')).to_have_text(energy_digest)
         page.locator('[name="self-uses"]').check()
         calc_self.click()
@@ -157,6 +164,20 @@ def verify_annual_feed(browser, base, check):
         expect(page.locator('[data-self-percent="Total-TDN"]')).to_have_text('42.53%')
         expect(page.locator('[data-self-percent="Total-CP"]')).to_have_text('35.65%')
         expect(page.locator('[data-self-percent="Total-STR"]')).to_have_text('33.33%')
+        expect(page.locator('[data-self-export]')).to_have_text('下载自给率 CSV')
+        page.locator('[data-lang="both"]').click()
+        export = page.locator('[data-self-export]')
+        expect(export).to_have_text('下载自给率 CSV / Download self-supply CSV')
+        with page.expect_download() as offline_download:
+            export.click()
+        assert offline_download.value.suggested_filename == 'farmdesign-feed-self-supply.csv'
+        with offline_download.value.path().open(encoding='utf-8-sig', newline='') as stream:
+            exported = list(csv.reader(stream))
+        assert len(exported) == 13 and all(len(row) == 8 for row in exported)
+        assert exported[1][:6] == ['全年 / Year', 'EDM', '采食量指标 / Intake', 'kg EDM/year', '180', '440']
+        assert abs(float(exported[1][6]) - 100*180/440) < 1e-12
+        assert exported[1][7] == '已计算 / Calculated' and not page.evaluate('navigator.onLine')
+        record('offline bilingual CSV matches reported annual value and scoped fields', True)
         mixed_digest = page.locator('.feed-self-digest code').inner_text()
         record('mixed-source annual share is based on annual amounts, offline', mixed_digest != self_digest)
         page.locator('[data-lang="both"]').click()
@@ -170,8 +191,32 @@ def verify_annual_feed(browser, base, check):
         expect(page.locator('[data-self-balance="Total-EDM"]')).to_contain_text('440')
         record('bilingual self-supply details fit mobile width',
                page.evaluate('document.documentElement.scrollWidth===innerWidth'))
-        page.locator('[name="units"]').uncheck()
-        expect(page.locator('[data-self-results]')).to_have_count(0)
+        replacement=json.loads(subprocess.check_output([
+            'node','--input-type=module','-e',
+            "import {mixedFeedDemo} from './farmdesign-feed/demo.mjs'; console.log(JSON.stringify(mixedFeedDemo()))"
+        ],cwd=Path(__file__).resolve().parents[1]))
+        replacement['tables']['PRD'][0]['ToFireWood']=2
+        page.evaluate("""()=>{
+          const read=File.prototype.text;
+          File.prototype.text=function(){
+            if(this.name!=='same-case-held.json')return read.call(this);
+            window.__sameCaseReading=true;
+            return new Promise((resolve,reject)=>{window.__allowSameCase=()=>read.call(this).then(resolve,reject);});
+          };
+          window.__clearSameCase=()=>{File.prototype.text=read;delete window.__sameCaseReading;delete window.__allowSameCase;delete window.__clearSameCase;};
+        }""")
+        try:
+            page.locator('#fd-feed-import').set_input_files({
+                'name':'same-case-held.json','mimeType':'application/json','buffer':json.dumps(replacement).encode()})
+            page.wait_for_function('window.__sameCaseReading===true')
+            expect(page.locator('[data-self-results],[data-self-export]')).to_have_count(0)
+            page.evaluate('window.__allowSameCase()')
+            expect(page.locator('.feed-status')).to_contain_text('same-case-held.json')
+            expect(page.locator('[data-self-results],[data-self-export]')).to_have_count(0)
+            expect(page.locator('#fd-feed-calculate')).to_be_disabled()
+            record('same-case replacement immediately retires old CSV and waits for fresh confirmations',True)
+        finally:
+            page.evaluate('window.__clearSameCase()')
         page.locator('[data-lang="en"]').click()
         invalid = json.loads(demo)
         invalid['tables']['PRD'][0]['ToFireWood'] = 2

@@ -40,3 +40,9 @@ In this fabricated example the first product is 50% farm-sourced. With purchased
 - 这些分解项并非不同样本；课程案例间存在重复配置。核对限于保存的 4.21.7.0 同输入输出，不含私有项目、原版程序、整体优化或对修改后任意参数的等价性保证。
 
 All 60 defined shares (36 period and 24 annual) exactly matched the six stored original runs. The 12 other period denominators were zero, so no percentage is reported. Product-level comparisons used a tolerance of 1e−8 + 1e−12 × |reference|. The counts overlap by design and are not independent samples. The DM slot mixes dry and fresh mass; aggregate DMD had no nonzero denominator. Neither is supported. Only zero burning and firewood allocations were observed. Animal feed from animal products covers wholly farm-sourced milk without concurrent household use. A signed or cancelling structure balance without a meaningful percentage is withheld. These checks do not establish full parity.
+
+## 导出 / Export
+
+「下载自给率 CSV」保存全年、放牧期和非放牧期的 12 行结果（中英表头），包括指标单位、自产与总供给、百分比和状态。不能计算的百分比留空，原有供给量保留。导出不含姓名、文件名、项目编号、输入或产品明细。更改文件或取消核对后，需重新计算才能下载。
+
+**Download self-supply CSV** exports twelve annual and period indicator rows with bilingual headers, units, source/total supply, percentage and status. Undefined percentages remain blank. No input, names, identifiers or product records are included. The file is created offline from the current report.

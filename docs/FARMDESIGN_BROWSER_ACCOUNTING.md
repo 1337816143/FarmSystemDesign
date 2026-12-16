@@ -33,7 +33,7 @@
 
 |计算对象|网页 0.1.0|原版核对范围与单位|
 |---|---|---|
-|Areas|部分|全场、轮作、分组、活动面积 ha；物种组成、丰富度与均匀度的物种级对照待做，§6.1|
+|Areas|部分|全场、轮作、分组、活动面积 ha；4.21.7.0 年度单物种活动的 Shannon 与 Margalef 指数已按作物编号合并，混播及零/一个活动未纳入，§6.1|
 |ProductAmounts|部分|上述作物产品 kg DM/年；另需畜产品 kg 鲜重/年、产品自供比例，§6.2|
 |WaterUse|上表五项|m³/年、m³/ha/年和 %；4.21.7.0 的零需水与分母规则待验，§6.10|
 |Labour|部分|h/年；还需分时段、成员分组、替代畜群，§6.7|
@@ -69,3 +69,7 @@
 |案例 79、80，已列产品产值减直接费用|分别为 49,822,856.19155、51,137,650.038912 VND/年|网页按上述定义独立计算，不能当作两案例的原版利润|
 
 两个公开样例各返回 30 个数值指标，另显式标出经营利润、家庭自由预算、温室气体总排放和有机质收支四个未实现项。这四项只用于防止误读，不代表其余所有原版功能已经完成。验证新版本需同一原始输入、同一版本实际运行结果，逐项核对对象、单位、数值、缺失和边界行为；课程材料不随网页分发。
+
+### 种植作物多样性 / Crop-area diversity
+
+Farm DESIGN Manual 4.21.7, §6.1, pp.22–23. Aggregate positive RCR areas by crop ID across rotations. Shannon uses each area's share of the sum; Margalef divides the number of active crop activities minus one by the natural log of total farm area in square metres. Only explicit single-species activities with proportions set to `1` are evaluated; unknown or mixed composition is not reported as zero. Six course projects reproduce 12 nonzero native results (including projects with the same baseline plan); largest absolute difference 2.23 × 10⁻¹⁶. This is a description of planted-area allocations in the model, not independent ecological survey evidence.
