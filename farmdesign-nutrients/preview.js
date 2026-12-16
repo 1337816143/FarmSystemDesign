@@ -23,6 +23,7 @@ if(!live&&!local){
   'loss-count':['本项一次最多核对 250 条记录。','This section accepts up to 250 individual confirmations.'],
   'loss-profile':['请核对自动消化率和畜产品返饲方式。','Check the automatic digestibility basis and re-fed animal products.'],
   'loss-input':['请核对全年畜群、站点、肥料及限值的完整记录。','Check the annual herd, site, fertilizer and limit records.'],
+  'carbon-input':['请核对同一农场的年度产品、养分购入、畜群与家庭记录。','Check the annual product, purchase, livestock and household records for the same farm.'],
   'gate-input':['核对单一家庭的全年记录、粪肥去向及限值；暂不支持分田块指定自产粪肥。','Check the annual ledger for one household, manure destinations and limits. Field-specific own-manure allocations are not supported.'],
   'gate-animals':['畜群场外活动、粪肥外运或产地分配方式超出范围。','Check off-farm activity, manure exports and manure site allocations.'],
   'gate-paths':['有额外台账、秸秆焚烧或薪材用途，无法核对全部外部流向。','Extra ledgers, residue burning or fuelwood prevent a complete boundary check.'],
@@ -47,6 +48,7 @@ if(!live&&!local){
  };
  const notice=(key)=>'<p role="alert" class="fd-alert warning" data-issue="'+esc(key)+'">'+tx(messages[key]||messages.scope)+'</p>';
  const title=mode=>mode==='soilLosses'?t('仅限种养结合、粪肥全部还田且无分田块施肥的农场。按全年和每公顷核对收支，残差不是实测流失量。','Mixed farms only. All own manure returns to soil and there are no field-specific allocations. Annual and per-hectare residuals are not measured losses.'):
+  mode==='carbonGate'?t('按全年和每公顷列出碳元素的输入、输出和收支差额。适用于所有自产粪肥留场、无秸秆焚烧或薪材用途的种养结合农场。','Annual and per-hectare elemental carbon inputs, outputs and balance. Mixed farms with no manure exports, crop burning or fuelwood.'):
   mode==='farmGate'?t('按全场和每公顷核算年度收支。仅限有作物产品、畜群和畜产品记录的种养结合农场，不适用于纯种植农场。家庭消费的氮、磷、钾按全量离场计算，不核算碳。','Annual balances per farm and per hectare require crop, livestock and animal-product records. Crop-only farms are outside scope. All household food N, P and K leave after use. Carbon is not included.'):
   mode==='animalFlows'?t('按产品区分饲喂、家庭自用、外购与可外供量，核算畜群摄入及排出的氮、磷、钾。','Separate feed, home use, purchases and surpluses by product. Track N, P and K intake and excretion.'):
   mode==='directNpk'?t('分别核算沉降、固氮、侵蚀、作物吸收与直接还土。','Separate deposition, fixation, erosion, crop uptake and direct returns to soil.'):
@@ -76,6 +78,7 @@ if(!live&&!local){
     t('核算这一部分','Calculate this section')+'</button></form>')+
    (kind==='bedding'?'<a class="np-method-link" href="../docs/FARMDESIGN_BEDDING_USE.md">'+t('垫料供需公式与单位','Bedding calculation and units')+'</a>':'')+
    (kind==='soilLosses'?'<a class="np-method-link" href="../docs/FARMDESIGN_SOIL_LOSSES.md">'+t('土壤收支公式、边界与核对结果','Soil formulas, scope and checks')+'</a>':'')+
+   (kind==='carbonGate'?'<a class="np-method-link" href="../docs/FARMDESIGN_CARBON_GATE.md">'+t('年度碳收支公式与适用范围','Annual carbon formulas and scope')+'</a>':'')+
    (kind==='farmGate'?'<a class="np-method-link" href="../docs/FARMDESIGN_FARM_GATE_NPK.md">'+t('收支边界、公式与适用条件','Accounting boundary, formulas and scope')+'</a>':'')+
    (kind==='animalFlows'?'<a class="np-method-link" href="../docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md">'+t('查看畜产品分配与养分换算','Animal product allocations and nutrient conversion')+'</a>':'')+
    (kind==='directNpk'?'<a href="../docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md">'+t('查看分项公式、单位和对照结果','Formulas, units and reference checks')+'</a>':'')+
@@ -107,7 +110,7 @@ if(!live&&!local){
   if(focus)root.querySelector(focus)?.focus({preventScroll:true});
  }
  function gateView(r,kind){
-  const soil=kind==='soilLosses',prefix=soil?'loss':'gate';
+  const soil=kind==='soilLosses',carbon=kind==='carbonGate',prefix=soil?'loss':carbon?'carbon':'gate';
   const number=v=>esc(v.toLocaleString(lang==='zh'?'zh-CN':'en-US',{maximumSignificantDigits:10}));
   const metric=c=>c.state==='finite'?'<span class="np-numeric">'+number(c.value)+'</span><small>'+esc(c.unit)+'</small>':
    '<span class="np-missing">'+tx(c.reason)+'</span>';
@@ -126,7 +129,7 @@ if(!live&&!local){
       amounts+(available?'':'<p>'+tx(ratio.reason)+'</p>')+'</section>';
     }).join('')+'</details>';
   }
-  const groups=r.groups.map(({element:e,name,traces,ratio,bounds:b,efficiencies})=>{
+  const groups=r.groups.map(({element:e,name,traces,ratio,bounds:b,efficiencies,totalLosses})=>{
    const rows=r.rows.filter(x=>x.group===e);
    const item=(x,i)=>'<tr data-row="'+esc(x.id)+'"'+(i===0?' class="np-gate-total"':'')+'><th scope="row">'+tx(x.label)+'</th>'+
     x.cells.map(c=>'<td data-state="'+c.state+'">'+metric(c)+'</td>').join('')+'</tr>';
@@ -137,15 +140,17 @@ if(!live&&!local){
     traces.map(g=>'<h5>'+tx(g.label)+'</h5><dl>'+g.items.map(c=>'<div><dt>'+tx(c.label)+'</dt><dd>'+metric(c)+'</dd></div>').join('')+'</dl>').join('')+'</details>';
    return '<section class="np-gate-card np-transfer" data-'+prefix+'-element="'+esc(e)+'"><h4>'+tx(name)+'</h4>'+
     '<table><thead><tr><th scope="col">'+t('项目','Item')+'</th>'+rows[0].cells.map(c=>'<th scope="col">'+tx(c.label)+'</th>').join('')+
-    '</tr></thead><tbody>'+(soil?rows:[rows[3],rows[1],rows[2],rows[0]]).map(item).join('')+'</tbody></table>'+
-    (soil?'':'<div class="np-gate-ratio" data-row="gate-efficiency-'+esc(e)+'">'+tx(ratio.label)+'<span data-state="'+ratio.state+'">'+metric(ratio)+'</span></div>')+
+    '</tr></thead><tbody>'+((soil||carbon)?rows:[rows[3],rows[1],rows[2],rows[0]]).map(item).join('')+'</tbody></table>'+
+    (soil?'':'<div class="np-gate-ratio" data-row="'+prefix+'-efficiency-'+esc(e)+'">'+tx(ratio.label)+'<span data-state="'+ratio.state+'">'+metric(ratio)+'</span></div>')+
+    (!totalLosses?'':'<div class="np-gate-ratio np-loss-total" data-row="loss-total-'+esc(e)+'"><strong>'+t('残差与挥发净项合计','Residual plus net volatilization')+'</strong>'+
+     totalLosses.map(c=>'<div data-state="'+c.state+'">'+tx(c.label)+' '+metric(c)+'</div>').join('')+'</div>')+
     bound+(soil?componentView(efficiencies):'')+sources+'</section>';
   });
   return '<h3 tabindex="-1" id="nutrient-result-'+kind+'">'+tx(r.method)+'</h3><div class="np-gate-cards">'+groups.join('')+
    '</div><ul class="np-callout">'+r.notes.map(n=>'<li>'+tx(n)+'</li>').join('')+'</ul>';
  }
  function result(r,kind){
-  if(kind==='farmGate'||kind==='soilLosses')return gateView(r,kind);
+  if(kind==='farmGate'||kind==='soilLosses'||kind==='carbonGate')return gateView(r,kind);
   if(kind==='animalFlows'){
    const groups=[...new Set(r.rows.map(row=>row.group))];
    return '<h3 tabindex="-1" id="nutrient-result-animalFlows">'+tx(r.method)+'</h3><div class="np-transfer-grid">'+groups.map(group=>{

@@ -1,3 +1,13 @@
+## v0.4.29 · 2026-12-16
+
+- 养分与土壤新增全场元素碳收支。按全年和每公顷区分作物及肥料购入、畜产品、家庭外购和消费后外排；呼吸及侵蚀另列。单位为 kg C，不是 CO₂ 当量。
+- 原版氮、磷、钾合计显示土壤收支残差加挥发净项。侵蚀已在残差中扣除，不重复加总。
+- 正购入而肥料干物率为零时，不给出依赖该项的碳结果。原版约束和目标核对总数不变。
+
+- The nutrient workbench adds annual and per-hectare elemental carbon inputs, outputs and signed balances. Household purchases and post-consumption exports are distinguished; respiration and erosion appear separately.
+- The N/P/K aggregate adds the signed soil residual and net volatilization, without adding erosion again.
+- A positive fertilizer purchase with zero dry matter withholds dependent carbon results. Counts of verified constraints and objectives are unchanged.
+
 ## v0.4.28 · 2026-12-16
 
 - 土壤有机质收支读取作物产品和消化残余的腐殖化系数。两项按录入的 0 到 1 计算；有关系数缺失或超出范围时，不给出有机质收支。
