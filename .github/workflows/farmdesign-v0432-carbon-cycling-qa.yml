@@ -1,0 +1,84 @@
+name: FarmDESIGN v0.4.32 isolated carbon cycling QA
+on:
+  push:
+    branches: ['qa/farmdesign-v0432-carbon-cycling']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0432-carbon-cycling-qa-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact parent and untouched product tree
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0432-carbon-cycling"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "27bb50880cc84ba168a4b1dda402fe95e6fef86b"
+          (
+            previous_index="$(mktemp -d)/index"
+            trap 'rm -f "$previous_index"; rmdir "$(dirname "$previous_index")"' EXIT
+            export GIT_INDEX_FILE="$previous_index"
+            git read-tree HEAD
+            git update-index --force-remove .github/workflows/farmdesign-v0432-carbon-cycling-qa.yml
+            test "$(git write-tree)" = "8c4266900f0877b39efba69c83062380fd5b1821"
+          )
+          npm run check
+          npm test
+          npm run test:route-b
+          git restore --source=HEAD --worktree -- route-b/evidence/dated-controller-end-to-end.json route-b/evidence/dated-recovery-stress.json route-b/evidence/oversized-input-snapshot.json route-b/evidence/recovery-stress.json
+          git diff --exit-code
+      - name: Browser and spatial test dependencies on hosted worker
+        run: |
+          python -m pip install playwright shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 Pillow
+          python -m playwright install --with-deps chromium
+      - name: Prefixed carbon cards, household table and unchanged public pages
+        run: |
+          python tests/spatial.py
+          python tests/spatial_inputs.py
+          node tools/build.mjs
+          python tests/farmdesign_carbon_cycling_browser.py --repo . --built --output test-results/farmdesign-carbon-cycling.json
+          python tests/farmdesign_annual_household_food_browser.py --built --pages-mount --output test-results/farmdesign-household-food.json
+          python -m http.server 4173 --bind 127.0.0.1 --directory _site > /tmp/farmdesign-carbon-cycling-qa-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          python tests/browser.py --url http://127.0.0.1:4173 --output test-results
+          python tests/shared_map_tools_browser.py --url http://127.0.0.1:4173/
+          python tests/farmdesign_native_candidate_browser.py --built --pages-mount --output test-results/farmdesign-workbench
+          python tests/farmdesign_crop_diversity_browser.py
+          python tests/farmdesign_economics_ci.py --output test-results/farmdesign-economics.json
+          python tests/farmdesign_environmental_inputs_browser.py --repo . --built --output test-results/farmdesign-environmental-inputs.json
+          python tests/farmdesign_carbon_gate_browser.py --repo . --built --output test-results/farmdesign-carbon-gate.json
+          python tests/farmdesign_carbon_soil_browser.py --repo . --built --output test-results/farmdesign-carbon-soil.json
+      - name: Count actual independent browser checks
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          read=lambda name:json.loads((Path('test-results')/name).read_text())
+          data=read('farmdesign-carbon-cycling.json')
+          assert data['syntheticInputs']==7 and data['actualChecks']==49
+          rows=data['results']
+          assert len(rows)==3
+          for row,(lang,width,offline,count) in zip(rows,[('en',1380,False,16),('zh',390,True,17),('both',320,False,16)],strict=True):
+              assert (row['language'],row['width'],row['offline'],len(row['checks']),row['pageErrors'],row['externalRequests'])==(lang,width,offline,count,0,0)
+          household=read('farmdesign-household-food.json')
+          assert household['testedFixtures']=='fabricated only' and household['count']==len(household['checks'])>0
+          print(json.dumps({'carbonCyclingSyntheticInputs':7,'carbonCyclingBrowserChecks':49,
+              'carbonContexts':[{'language':r['language'],'width':r['width'],'offline':r['offline'],
+                                  'checks':len(r['checks']),'pageErrors':r['pageErrors'],'externalRequests':r['externalRequests']} for r in rows],
+              'householdFoodBrowserChecks':household['count']}))
+          PY
+      - name: Exact built version, scope and changed public asset hashes
+        run: |
+          sha256sum _site/version.json _site/sw.js _site/offline-manifest.json _site/CHANGELOG.md _site/farmdesign-nutrients/bridge.js _site/farmdesign-nutrients/demo.mjs _site/farmdesign-nutrients/preview.js _site/farmdesign-nutrients/preview.css _site/farmdesign-nutrients/engines/annual-carbon-soil-transfers.js _site/docs/FARMDESIGN_CARBON_SOIL_TRANSFERS.md _site/src/farmdesign/annual-household-food.js _site/src/farmdesign/annual-household-food-panel.js
