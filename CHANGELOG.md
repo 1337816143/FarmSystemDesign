@@ -1,3 +1,10 @@
+## v0.4.36 · 2026-12-17
+
+- 海南图谱、案例农场共用「OSM 底图」开关，无需填写参数。关闭或加载失败时恢复原图层。
+- OSM 是在线街道底图，不进离线地图包。设备定位、数据和模型计算不变。
+- Both maps share a direct OpenStreetMap switch. Turning it off or a tile failure returns to the previous layer.
+- OSM remains online-only. Device-location safeguards, datasets and model calculations are unchanged.
+
 ## v0.4.35 · 2026-12-17
 
 - 海南图谱和案例农场分开显示「我的位置」和「全图」。允许定位后显示位置和估计误差；拒绝或超时不会移动地图。
