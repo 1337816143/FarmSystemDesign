@@ -1,0 +1,79 @@
+name: FarmDESIGN v0.4.30 canonical browser smoke
+on:
+  push:
+    branches: ['qa/farmdesign-v0430-public-smoke']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0430-public-smoke-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify production parent and smoke-only branch
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0430-public-smoke"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "1021ae631d87bc70bb5ec6604ecb7c43c583d1ae"
+          temporary_index="$(mktemp -d)/index"
+          trap 'rm -f "$temporary_index"; rmdir "$(dirname "$temporary_index")"' EXIT
+          export GIT_INDEX_FILE="$temporary_index"
+          git read-tree HEAD
+          git update-index --force-remove .github/workflows/farmdesign-v0430-public-smoke.yml
+          test "$(git write-tree)" = "8e587be162f27407baff6bf503289745a3eb490e"
+      - name: Install Chromium only
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify canonical files and new offline mobile tab
+        env:
+          PYTHONPATH: tests
+        run: |
+          python - <<'PY'
+          import hashlib,json,subprocess
+          from urllib.request import Request,urlopen
+          from playwright.sync_api import sync_playwright
+          from farmdesign_carbon_soil_browser import FIXTURE,verify
+          expected=json.loads('{"baseUrl":"https://1337816143.github.io/FarmSystemDesign/","releaseCommit":"1021ae631d87bc70bb5ec6604ecb7c43c583d1ae","version":"0.4.30","applicationManifestID":"61e99be1e08f3be763e00c99952ce3249c4bcc29f8ce143b6e5b2371e58f2566","entryCount":2717,"sha":{"index.html":"9dbc875e05574b2980b24e58ddc9e5d97e8ca443457f665306a0366657417faf","sw.js":"209ae231915157b4318f5550dd6f14049e555ef6f8c929ef6596b7c08691a5bf","version.json":"d2f6432d09b5d89773e85f387807199b5f7490f6baec1917128464853f3f7092","src/version.js":"b7d83aa4ca58d6f65085f7e6be9973fca7a749cc317741ce6bf85156c387808a","src/engine-identity.generated.js":"4d000231b612913d5f84bfa292c2310145fa977876ea54d9ac778efe68620502","farmdesign-nutrients/bridge.js":"3fa2bf08f0375a775695d3cc6ce5711a142bc4562216bed669a65f206db538da","farmdesign-nutrients/preview.js":"64b9238c068902da436b96b019f02abb0969dbcc29c711726226ddf129bdf67a","farmdesign-nutrients/preview.css":"5fdf3256d7604519627216c18cb0e438120c8804906acfced1a169e5a3f0cdb6","farmdesign-nutrients/engines/annual-carbon-gate.js":"f6c641ba2abc808c17a0310db6c452f86eac9e3090225edcc6f8c614a062a114","farmdesign-nutrients/engines/annual-farm-gate.js":"6021607eaafce3ad6c705abb82b49e01c0dfab527fd0c79d3097424c5a0826e6","farmdesign-nutrients/engines/annual-soil-losses.js":"c2d0acfc17d26a96fe20733f0133332e1c4d80f4f244a62d3bc6e04a14b3bb17","docs/FARMDESIGN_CARBON_GATE.md":"499359861cc3ceee6c09ceab95ca79d24d8e30cd88f58787362903b6f3c9ff1a","farmdesign-nutrients/engines/annual-carbon-soil-transfers.js":"1c6b2a862d7218c38523876d2077cf1d4d7a3a6fdd53da705170e32b89ec8e09","docs/FARMDESIGN_CARBON_SOIL_TRANSFERS.md":"0bcc89dcfb3d3e2a21dafcc8a706e89d04be153b329ede70e91b9ecb5aa2bb48","offline-manifest.json":"c69a84a53c0271f7160c4c7e5e14d39c71661b9cc475a928c129a61ef574710d"}}')
+          origin=expected['baseUrl']
+          def get(path):
+              url=origin+path
+              with urlopen(Request(url,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'}),timeout=20) as response:
+                  assert response.status==200 and response.geturl()==url
+                  return response.read()
+          def check_release():
+              release=json.loads(get('version.json'))
+              assert release['version']==expected['version'] and release['commit']==expected['releaseCommit']
+          check_release()
+          files={}
+          for path,digest in expected['sha'].items():
+              files[path]=get(path)
+              assert hashlib.sha256(files[path]).hexdigest()==digest,path
+          assert hashlib.sha256(get('')).hexdigest()==expected['sha']['index.html']
+          manifest=json.loads(files['offline-manifest.json'])
+          assert manifest['id']==expected['applicationManifestID'] and len(manifest['entries'])==expected['entryCount']
+          fixtures=json.loads(subprocess.check_output(['node','--input-type=module','-e',FIXTURE]))
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 1337816143.github.io'])
+              rows=[verify(browser,origin,fixtures,*options) for options in [('en',1380,False),('zh',390,True)]]
+              browser.close()
+          check_release()
+          assert len(fixtures)==10 and len(rows[0]['assertions'])==24 and len(rows[1]['assertions'])==25
+          assert all(row['pageErrors']==row['externalRequests']==0 for row in rows)
+          assert any('new offline tab' in label for label in rows[1]['assertions'])
+          print(json.dumps({'commit':expected['releaseCommit'],'canonicalHashes':len(files)+1,
+            'offlineManifestFiles':len(manifest['entries']),'syntheticInputs':len(fixtures),
+            'actualBrowserChecks':sum(len(row['assertions']) for row in rows),
+            'contexts':[{'language':row['language'],'offline':row['offline'],'width':row['width'],
+            'passed':len(row['assertions']),'pageErrors':row['pageErrors'],'externalRequests':row['externalRequests']} for row in rows]}))
+          PY
