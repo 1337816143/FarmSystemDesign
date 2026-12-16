@@ -1,0 +1,83 @@
+name: FarmSystemDesign v0.4.36 official OSM smoke
+on:
+  push:
+    branches: ['qa/farmdesign-v0436-public-osm-smoke-r5']
+permissions:
+  contents: read
+jobs:
+  public:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0436-public-osm-smoke-r5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check exact official release and first-party source hashes
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "f3618b38cb9c72bfbf9d4561bf161930ae6f55c1"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0436-public-osm-smoke-r5.yml
+          test "$(git write-tree)" = "bec7a75d36ba8e859e571a3e39468a23f97c7089"
+          python - <<'PY'
+          import hashlib,json,urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          base='https://1337816143.github.io/FarmSystemDesign/'
+          files=('src/map-tools.js','src/app.js','src/hainan-atlas.js','src/map.js','src/map-geolocation.js','redesign.css','sw.js','src/model.js','src/farmdesign/browser-optimizer.js')
+          def fetch(path):
+            with urllib.request.urlopen(urllib.request.Request(base+path,headers={'Cache-Control':'no-cache'}),timeout=22) as r:
+              assert r.status==200 and r.url==base+path
+              return r.read()
+          v=json.loads(fetch('version.json'))
+          assert v['version']=='0.4.36' and v['commit']=='f3618b38cb9c72bfbf9d4561bf161930ae6f55c1'
+          m=json.loads(fetch('offline-manifest.json'))
+          assert m['version']=='0.4.36' and m['id']=='17475fe7c152a2d41a396a08bbefd7830f81363a92d34c5d915aaacb21333588' and len(m['entries'])==m['totalFiles']==2718
+          assert hashlib.sha256(json.dumps(m['entries'],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==m['id']
+          with ThreadPoolExecutor(max_workers=5) as pool:
+            for f,raw in zip(files,pool.map(fetch,files)):
+              assert raw==Path(f).read_bytes(),f
+          print('Official domain matches exact v0.4.36, 2718 asset manifest and 9 map or untouched model source files.')
+          PY
+      - name: Use hosted Chrome with official Chromium fallback
+        run: |
+          set -euo pipefail
+          python -m pip install playwright
+          browser=""
+          for name in google-chrome google-chrome-stable chromium chromium-browser; do
+            candidate="$(command -v "$name" || true)"
+            if [ -n "$candidate" ] && "$candidate" --version; then browser="$candidate"; break; fi
+          done
+          if [ -n "$browser" ]; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$browser" >> "$GITHUB_ENV"
+          else
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Actual official Pages browser, all external tile traffic intercepted
+        run: |
+          set -euo pipefail
+          BASE='https://1337816143.github.io/FarmSystemDesign/'
+          python tests/map_osm_browser.py --base "$BASE" --group toolbar --output "$RUNNER_TEMP/toolbar-public.json"
+          python tests/map_osm_browser.py --base "$BASE" --output "$RUNNER_TEMP/osm-public.json"
+          python tests/map_geolocation_browser.py --base "$BASE" --output "$RUNNER_TEMP/gps-public.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])
+          t=json.loads((p/'toolbar-public.json').read_bytes())
+          a=json.loads((p/'osm-public.json').read_bytes())
+          b=json.loads((p/'gps-public.json').read_bytes())
+          assert a['version']==b['version']==t['version']=='0.4.36' and a['routePrefix']==b['routePrefix']==t['routePrefix']=='/FarmSystemDesign/'
+          assert t['group']=='toolbar' and t['count']==48 and len(t['groups']['toolbar'])==48
+          assert t['externalTiles']=='fully mocked; zero actual OSM service requests'
+          assert a['group']==b['group']=='all' and a['browser'] and b['browser'] and b['publicSite'] is True
+          assert [(n,len(v)) for n,v in a['groups'].items()]==[('desktop',22),('mobile',4),('atlas-startup',1)]
+          assert a['count']==27 and a['externalTiles']=='fully mocked; zero actual OSM service requests'
+          assert b['total']==83 and b['fixture']=='one deliberately synthetic position and stub errors'
+          assert [(c['width'],c['language'],c['offline'],len(c['passed'])) for c in b['contexts']]==[
+              (1280,'both',False,48),(1100,'en',False,15),(360,'zh',True,20)]
+          print('Official Pages: 48 mobile map-control, 27 OSM and 83 GPS real-browser checks passed. Only simulated coordinates and intercepted tile providers.')
+          PY
