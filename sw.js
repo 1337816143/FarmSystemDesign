@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.28';
+const VERSION='0.4.29';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -32,6 +32,7 @@ SHELL.push('./farmdesign-nutrients/index.html','./farmdesign-nutrients/preview.c
 SHELL.push('./farmdesign-nutrients/engines/bedding-use.js','./docs/FARMDESIGN_BEDDING_USE.md');
 SHELL.push('./farmdesign-nutrients/engines/native-npk-direct.js','./docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md');
 SHELL.push('./farmdesign-nutrients/engines/annual-farm-gate.js','./docs/FARMDESIGN_FARM_GATE_NPK.md');
+SHELL.push('./farmdesign-nutrients/engines/annual-carbon-gate.js','./docs/FARMDESIGN_CARBON_GATE.md');
 SHELL.push('./farmdesign-nutrients/engines/annual-soil-losses.js','./docs/FARMDESIGN_SOIL_LOSSES.md');
 SHELL.push('./farmdesign-nutrients/engines/animal-product-flows.js','./docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md');
 SHELL.push('./farmdesign-feed/index.html','./farmdesign-feed/pilot.css','./farmdesign-feed/pilot.js','./farmdesign-feed/demo.mjs','./src/farmdesign/annual-feed-intake.js','./docs/FARMDESIGN_ANNUAL_FEED_INTAKE.md','./farmdesign-feed/energy-panel.js','./src/farmdesign/annual-feed-energy.js','./docs/FARMDESIGN_ANNUAL_FEED_ENERGY.md');

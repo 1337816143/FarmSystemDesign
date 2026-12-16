@@ -2,6 +2,8 @@ import {evaluateFarmGateNpk,FARM_GATE_SCHEMA,FARM_GATE_SCOPE,FARM_GATE_UNITS,
  FARM_GATE_ASSUMPTIONS,FARM_GATE_ROWS} from './engines/annual-farm-gate.js';
 import {evaluateAnnualSoilLosses,SOIL_LOSS_SCHEMA,SOIL_LOSS_SCOPE,SOIL_LOSS_UNITS,
  SOIL_LOSS_ASSUMPTIONS,SOIL_LOSS_ROWS} from './engines/annual-soil-losses.js';
+import {evaluateAnnualCarbonGate,CARBON_GATE_SCHEMA,CARBON_GATE_SCOPE,CARBON_GATE_UNITS,
+ CARBON_GATE_ASSUMPTIONS,CARBON_GATE_ROWS} from './engines/annual-carbon-gate.js';
 import {TABLES} from '../src/farmdesign/document.js';
 import {digestionProfile,evaluateAnimalProductFlows,ANIMAL_FLOW_NAMES,ANIMAL_FLOW_KEYS,ANIMAL_FLOW_SCHEMA,
  ANIMAL_FLOW_UNITS,ANIMAL_FLOW_SCOPE} from './engines/animal-product-flows.js';
@@ -27,7 +29,8 @@ export const componentLabels={
   directNpk:['氮、磷、钾分项','Nitrogen, phosphorus and potassium components'],
   animalFlows:['畜产品与饲料流向','Animal products and feed flows'],
   farmGate:['全场氮磷钾收支','Whole-farm N, P and K balances'],
-  soilLosses:['土壤氮磷钾收支残差','Soil N, P and K budget residuals']
+  soilLosses:['土壤氮磷钾收支残差','Soil N, P and K budget residuals'],
+  carbonGate:['全场元素碳收支','Whole-farm elemental carbon balance']
 };
 const definitions={
   ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
@@ -62,6 +65,15 @@ const soilNames={
   DepositionCO2eq:['氮沉降途径历史 CO₂ 当量','Historical CO₂e from deposition']
 };
 const reasons={
+  'carbon-fertilizer-zero-dm':['有购入量的肥料干物率为零。','Purchased fertilizer has zero dry matter.'],
+  'carbon-fertilizer-no-records':['未提供肥料购入记录。','No fertilizer purchase records supplied.'],
+  'carbon-fertilizer-composition':['缺少有效的肥料干物率或有机质含量。','A fertilizer dry matter or organic matter percentage is missing or invalid.'],
+  'carbon-erosion-unconfirmed':['未确认侵蚀单位。','Erosion units have not been confirmed.'],
+  'carbon-erosion-input':['缺少有效的侵蚀深度或土壤有机质含量。','Erosion depth or soil organic matter is missing or invalid.'],
+  'carbon-zero-denominator':['输入为零，不计算比例。','No ratio when inputs are zero.'],
+  'carbon-livestock':['未核定畜群的摄入、排泄或产品量。','Livestock intake, excreta or product amounts are incomplete.'],
+  'carbon-component':['分项资料不完整。','The component ledger is incomplete.'],
+  'carbon-arithmetic':['数值超出可核算范围。','The result is outside the accounting range.'],
  'bedding-rate':['请核对各畜群的每头每日垫料配给量，零配给填 0。','Check the daily bedding allowance for each animal group. Enter zero for none.'],
  'bedding-count':['请核对畜群头数、体重和后备畜数量。','Check head counts, live weights and replacement animals.'],
  'bedding-off-farm':['仅限全年在场的畜群。','Only on-farm herds are supported.'],
@@ -326,6 +338,71 @@ function gateReport(d,areaHa,claims){
  ]};
 }
 
+function carbonSpec(d){
+ const gate=gateSpec(d);
+ if(gate.blocked)return gate;
+ const scope=gate.fields.filter(f=>!['gate-limits','gate-nitrogen','gate-household'].includes(f.key))
+  .map(f=>({...f,key:f.key.replace(/^gate-/,'carbon-')}));
+ const additional=animalSpecification(d).fields.filter(f=>!f.required)
+  .map(f=>({...f,key:f.key.replace(/^animal-/,'carbon-')}));
+ return {fields:[
+  ...scope,
+  checkbox('carbon-household','家庭消费的碳按原版分为呼吸项和消费后外排，不留存、不还田。',
+   'Use the original split between household respiration and post-consumption exports, with no retention or recycling.',true),
+  checkbox('carbon-erosion','另核侵蚀碳：侵蚀深度按 mm/年，土壤有机质含量按质量百分数。',
+   'Also calculate erosion carbon: annual erosion depth in mm and soil organic matter as a mass percentage.'),
+  ...additional
+ ]};
+}
+const carbonTraceGroups=[
+ ['inputs',['输入来源','Inputs']],
+ ['outputs',['输出去向','Outputs']],
+ ['home',['家庭消费与外排','Household use and outflows']],
+ ['other',['另列的畜群和侵蚀碳项','Livestock and erosion terms shown separately']]
+];
+function carbonReport(d,areaHa,claims){
+ if(areaHa===null)throw fault('area');
+ const ledger=beddingLedger(d),p=digestionProfile(d.tables);
+ const digestion=p&&yes(claims,'carbon-dmd')?{basis:p.basis,confirmed:true,
+   blankIds:p.blanks.filter(id=>yes(claims,'carbon-system-'+id)),zeroIds:p.zeros.filter(id=>yes(claims,'carbon-zero-'+id))}:null;
+ let r;
+ try{
+  r=evaluateAnnualCarbonGate(d,{schema:CARBON_GATE_SCHEMA,coverage:CARBON_GATE_SCOPE,
+   units:{...CARBON_GATE_UNITS},assumptions:CARBON_GATE_ASSUMPTIONS,farmId:d.farmId,areaHa,digestion,
+   erosionReviewed:yes(claims,'carbon-erosion'),
+   tableCounts:Object.fromEntries(Object.entries(d.tables).map(([k,v])=>[k,v.length])),
+   dormantHerdIds:d.tables.ANM.filter(x=>yes(claims,'carbon-inactive-'+x.AnmID)).map(x=>x.AnmID),
+   nonProductActivityIds:ledger.nonProductActivityIds,unallocatedFullSelfSupplyProductIds:ledger.unallocatedFullSelfSupplyProductIds});
+ }catch(err){
+  const k=err.code||'';
+  if(['transfer-area','transfer-feed-shortage','transfer-DM','gate-crop-fuel','gate-external-ledger'].includes(k))
+   throw fault(k.startsWith('gate-')?'gate-paths':k);
+  if(k.startsWith('gate-manure')||k.startsWith('gate-animal-')||k==='gate-inactive-herd')throw fault('gate-animals');
+  throw fault('carbon-input');
+ }
+ if(r.scope!==CARBON_GATE_SCOPE||r.native!==false||r.nativeParity!==false||r.searchEligible!==false||
+    r.farmId!==d.farmId||r.metrics.length!==CARBON_GATE_ROWS.length*2-1)throw fault('scope');
+ const map=new Map(r.metrics.map(m=>[m.key,m]));
+ const fmt=(k,zh,en,ha=false,isRatio=false)=>{
+  const m=map.get(k+(ha?'PerHa':'')),unit=isRatio?'%':ha?'kg C/ha/year':'kg C/year';
+  if(m?.unit!==unit||(m.status==='finite'?!Number.isFinite(m.value):m.status!=='unavailable'||m.value!==null||!m.reason))
+   throw fault('scope');
+  return cell(zh&&en?[zh,en]:ha?intensity:annual,m.value,m.unit,m.reason);
+ };
+ const rows=CARBON_GATE_ROWS.filter(([,group])=>group==='balance').map(([key,group,zh,en])=>({
+  id:'carbon-'+key,group:'C',label:[zh,en],cells:[fmt(key),fmt(key,null,null,true)]
+ }));
+ const traces=carbonTraceGroups.map(([key,label])=>({key,label,items:CARBON_GATE_ROWS.filter(([,group])=>group===key)
+  .map(([item,group,zh,en])=>fmt(item,zh,en))}));
+ return {method:['年度元素碳收支','Annual elemental carbon balance'],rows,
+  groups:[{element:'C',name:['碳元素','Elemental carbon'],traces,bounds:null,
+   ratio:fmt('FarmEfficiency','输出占输入比例','Output as a share of input',false,true)}],notes:[
+    ['收支差额为已列输入减输出，可为负。此口径不将作物从空气吸收的碳计入输入。','The balance is the listed inputs minus outputs and can be negative. It does not credit carbon taken up from the air by crops.'],
+    ['家庭外购畜产品只记一次输入。原版把家庭使用的碳分为 80% 呼吸项及 20% 消费后外排；总输出只纳入后者。','Count purchased household animal products once as an input. The original calculation assigns 80% of household carbon to respiration and 20% to post-consumption exports. Only the latter enters total outputs.'],
+    ['畜群呼吸和侵蚀另列，不加进输出合计。这里用 kg C，未换算为 CO₂ 当量。','Livestock respiration and erosion are shown separately; neither is added to total outputs. Values are kg of C, not CO₂ equivalent.']
+   ]};
+}
+
 function lossSpec(d){
  const gate=gateSpec(d);
  if(gate.blocked)return gate;
@@ -449,7 +526,7 @@ function lossReport(d,areaHa,claims){
  });
  const digestate=beforeApplication(r,d.tables);
  const groups=gateNutrients.map(e=>{
-  const {inputs,outputs,manure,terms,efficiencies}=r.trace.find(t=>t.element===e);
+  const {inputs,outputs,manure,terms,efficiencies,totalLosses}=r.trace.find(t=>t.element===e);
   const sections=[['inputs',['土壤输入','Soil inputs'],inputs],['outputs',['土壤扣除项','Deductions'],outputs],
    ['manure',['粪肥净项的来源','Sources before volatilization'],manure]];
   if(e==='N')sections.push(['terms',['挥发净项的构成','Components of net volatilization'],terms],
@@ -459,7 +536,9 @@ function lossReport(d,areaHa,claims){
   const traces=sections.map(([key,label,values])=>({key,label,items:Object.entries(values).map(([k,v])=>
     cell(digestate&&k==='CropProductsToFermentation'?digestateLabel[e]:lossTraceLabels[k],
      v,'kg '+e+'/year',map.get('SoilLosses.'+e).reason))}));
-  return {element:e,name:beddingNames[e],traces,efficiencies:efficiencyCells(efficiencies,e),bounds:r.bounds.find(b=>b.key==='sNPK:NutrientFlow.SoilLosses:'+e)||null};
+  return {element:e,name:beddingNames[e],traces,efficiencies:efficiencyCells(efficiencies,e),
+   totalLosses:[annual,intensity].map((label,i)=>cell(label,totalLosses===null?null:i?totalLosses/areaHa:totalLosses,
+    'kg '+e+(i?'/ha/year':'/year'),map.get('SoilLosses.'+e).reason)),bounds:r.bounds.find(b=>b.key==='sNPK:NutrientFlow.SoilLosses:'+e)||null};
  });
  return {method:['土壤收支残差与分项','Soil budget residuals and components'],rows,groups,notes:[
   ['残差为沉降、非共生固氮、作物直接还土和粪肥净项之和，减去作物净吸收和侵蚀。负值表示账面缺口，不代表实测淋失。','Residual = deposition + non-symbiotic N fixation + direct crop returns + net manure − net crop uptake − erosion. A negative residual is a budget deficit, not measured leaching.'],
@@ -467,6 +546,7 @@ function lossReport(d,areaHa,claims){
   ...(digestate?[['仅用作物发酵时，本模型中施用前消化液的总氮、总磷、总钾分别等于发酵原料的氮、磷、钾投入量。有机氮核算项等于总氮减去带符号的矿质氮项。',
    'For this crop-only pathway, digestate N, P and K before application equal the corresponding crop inputs. Organic N is total N minus the signed mineral term.']]:[]),
   ['储存净释放和消化液修正项保留原版符号。负的消化液矿质氮核算项不表示氮存量为负。','Storage release and digestate adjustments retain the original signs. A negative digestate mineral N term is not a negative physical stock.'],
+  ['原版合计项为土壤收支残差加挥发净项。侵蚀已在残差中扣除，不重复加总。','The original aggregate adds the soil budget residual and net volatilization. Erosion is already deducted in the residual and is not added again.'],
   ['仅核对所选土壤残差限值，不判断整个方案是否可行。','Only selected soil residual limits are checked. Overall feasibility is not assessed.']
  ]};
 }
@@ -476,6 +556,7 @@ export function specification(section,d){
  if(section==='pesticides')return pesticideSpecification(d);
  if(section==='soilLosses')return lossSpec(d);
  if(section==='farmGate')return gateSpec(d);
+ if(section==='carbonGate')return carbonSpec(d);
  if(section==='animalFlows')return animalSpecification(d);
  if(section==='directNpk')return npkSpecification(d);
  if(section==='imports'){
@@ -702,6 +783,7 @@ export function calculateComponent(section,d,claims={}){
  const a=Number.isFinite(entered)&&entered>0?entered:null;
  if(section==='soilLosses')return lossReport(d,a,claims);
  if(section==='farmGate')return gateReport(d,a,claims);
+ if(section==='carbonGate')return carbonReport(d,a,claims);
  if(section==='animalFlows')return animalFlows(d,a,claims);
  if(section==='directNpk')return directNpk(d,a);
  return section==='pesticides'?pesticides(d,claims,a):section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a,claims):section==='products'?products(d,a):soil(d,claims,a);

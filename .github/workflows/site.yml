@@ -71,6 +71,7 @@ jobs:
           python tests/farmdesign_crop_diversity_browser.py
           python tests/farmdesign_economics_ci.py --output test-results/farmdesign-economics.json
           python tests/farmdesign_environmental_inputs_browser.py --repo . --built --output test-results/farmdesign-environmental-inputs.json
+          python tests/farmdesign_carbon_gate_browser.py --repo . --built --output test-results/farmdesign-carbon-gate.json
       - name: Archive synthetic workbench checks
         if: always()
         uses: actions/upload-artifact@v4
@@ -80,6 +81,7 @@ jobs:
             test-results/farmdesign-workbench/report.json
             test-results/farmdesign-economics.json
             test-results/farmdesign-environmental-inputs.json
+            test-results/farmdesign-carbon-gate.json
       - uses: actions/upload-artifact@v4
         with:
           name: farmsystem-deployed-site

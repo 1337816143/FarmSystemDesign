@@ -291,7 +291,10 @@ export function evaluateAnnualSoilLosses(document,claim){
   inputs.TotalManure=values.TotalManure;
   const efficiencies=componentEfficiencies(e,{animals,crops,gate,crop,values,area,vol,balance,
    excretion:animal[e],uptake:UptakeCrops,block});
-  trace.push({element:e,inputs,outputs,efficiencies,manure:{AnimalsToManure:animal[e],BeddingToManure:bed[e],
+  // Native TotalLosses is the signed soil residual plus the volatilization term.
+  // Erosion is already deducted in the residual. Do not add it back.
+  const totalLosses=SoilLosses===null||(n&&vol===null)?null:checked(SoilLosses+(n?vol:0));
+  trace.push({element:e,inputs,outputs,efficiencies,totalLosses,manure:{AnimalsToManure:animal[e],BeddingToManure:bed[e],
    CropProductsToFermentation:crop.validRoute?crop.energy[e]:null,ImportManure:purchase.gross[e]},
    reconciliation:{farmBalance:balance,viaGate,viaPools},...(n?{terms}:{})});
   for(const [key] of SOIL_LOSS_ROWS)add(key,e,values[key],

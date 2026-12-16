@@ -297,11 +297,22 @@ def verify_nutrient_pilot(browser,base,out,check):
         loss_fields(False,'loss-signed');submit('soilLosses',False)
         test('signed storage and digestate basis must be confirmed',not loss.locator('[data-row]').count())
         field('soilLosses','loss-signed').check();submit('soilLosses')
+        loss_tables=loss.locator('table')
+        total_cards=loss.locator('.np-loss-total')
+        def total(e):
+            return loss.locator(f'[data-row="loss-total-{e}"]')
         test('three signed soil residuals with two scales, no implicit decision or ratio',
-             loss.locator('[data-loss-element]').count()==3 and loss.locator('tr[data-row]').count()==16
-             and loss.locator('[data-state="finite"]').count()==32 and not loss.locator('[data-loss-bound],.np-gate-ratio').count()
+             loss.locator('[data-loss-element]').count()==3 and loss_tables.locator('tr[data-row]').count()==16
+             and loss_tables.locator('td[data-state="finite"]').count()==32
+             and not loss.locator('[data-loss-bound],.np-gate-ratio:not(.np-loss-total)').count()
              and all(expected in row('loss-SoilLosses.'+e).inner_text() and 'kg '+e+'/ha/year' in row('loss-SoilLosses.'+e).inner_text()
                      for e,expected in [('N','4.813713028'),('P','1.0922'),('K','-9.8372')]))
+        test('only three distinct signed annual and per-hectare elemental loss totals',
+             total_cards.count()==3 and total_cards.locator('[data-state="finite"]').count()==6
+             and all(total(e).count()==1 and total(e).locator('small').all_inner_texts()==[f'kg {e}/year',f'kg {e}/ha/year']
+                     and all(abs(float(raw)-want)<1e-8 for raw,want in zip(
+                         total(e).locator('.np-numeric').all_inner_texts(),values,strict=True))
+                     for e,values in [('N',(12.2286,4.89144)),('P',(2.7305,1.0922)),('K',(-24.593,-9.8372))]))
         field('soilLosses','loss-limits').check()
         test('changing soil limit selection invalidates its old result',not loss.locator('[data-row]').count())
         submit('soilLosses')
@@ -359,8 +370,9 @@ def verify_nutrient_pilot(browser,base,out,check):
                     }
                     return true;
                   };
-                  return root.querySelectorAll('.np-numeric').length===69 && cells.every(fits)
-                    && [...root.querySelectorAll('th')].every(wholeWord)
+                  return root.querySelectorAll('.np-numeric').length===75
+                    && root.querySelectorAll('.np-loss-total .np-numeric').length===6 && cells.every(fits)
+                    && [...root.querySelectorAll('th,.np-loss-total strong')].every(wholeWord)
                     && document.documentElement.scrollWidth<=innerWidth+1;
                  }'''))
         p.set_viewport_size({'width':width,'height':920})
@@ -373,7 +385,10 @@ def verify_nutrient_pilot(browser,base,out,check):
         d['tables']['FRT'][0]['DMContent']=0;load(d)
         loss_fields(True);submit('soilLosses')
         test('zero fertilizer DM blocks the residual but keeps independent green returns',
-             loss.locator('[data-state="unavailable"]').count()==16 and loss.locator('[data-state="finite"]').count()==16
+             loss_tables.locator('td[data-state="unavailable"]').count()==16
+             and loss_tables.locator('td[data-state="finite"]').count()==16
+             and total_cards.locator('[data-state="unavailable"]').count()==6
+             and not total_cards.locator('.np-numeric').count()
              and loss.locator('[data-loss-bound][data-status="unavailable"]').count()==3
              and row('loss-GreenManure.N').locator('[data-state="finite"]').count()==2)
         test('zero dry matter purchases withhold six dependent ratios, not the herd terms',
@@ -385,9 +400,11 @@ def verify_nutrient_pilot(browser,base,out,check):
         test('an unresolved pool conversion blocks N, without wiping independent P or K',
              loss.locator('[data-loss-bound="N"][data-status="unavailable"]').count()==1
              and loss.locator('[data-loss-bound="P"][data-status="below"]').count()==1
-             and loss.locator('[data-loss-bound="K"][data-status="within"]').count()==1)
+             and loss.locator('[data-loss-bound="K"][data-status="within"]').count()==1
+             and total('N').locator('[data-state="unavailable"]').count()==2
+             and all(total(e).locator('[data-state="finite"]').count()==2 for e in 'PK'))
         d=sample();d['provenance']['version']='4.21.5.0';load(d)
-        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows','farmGate','soilLosses')
+        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows','farmGate','soilLosses','carbonGate')
         for section_name in blocked_sections:
             section=p.locator('[data-section="'+section_name+'"]')
             warning=section.locator('[data-issue="version"]')
