@@ -1,0 +1,162 @@
+name: FarmDESIGN v0.4.33 canonical visual browser smoke
+on:
+  push:
+    branches: ['qa/farmdesign-v0433-public-visual-smoke']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0433-visual-public-smoke-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the exact served product is the sole parent
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0433-public-visual-smoke"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "3ea0bfddf6da4cf4a8cc5c863acb01297e61ca7c"
+          idx="$(mktemp -d)/index"
+          trap 'rm -f "$idx"; rmdir "$(dirname "$idx")"' EXIT
+          export GIT_INDEX_FILE="$idx"
+          git read-tree HEAD
+          git update-index --force-remove .github/workflows/farmdesign-v0433-public-visual-smoke.yml
+          test "$(git write-tree)" = "0e5a86a6b9bc726b1153bd482761d489ff6281a5"
+      - name: Install hosted Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Official bytes and real desktop and mobile browser smoke
+        run: |
+          python - <<'PY'
+          """Read-only visual checks for the exact live release; no test data uploaded."""
+          import json,re,hashlib
+          from urllib.request import Request,urlopen
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from playwright.sync_api import expect,sync_playwright
+          ROOT='https://1337816143.github.io/FarmSystemDesign/'
+          VALUES=['1.165','52,582,855.99','5,377.18','76.41691']
+          expected=json.loads("{\"baseUrl\":\"https://1337816143.github.io/FarmSystemDesign/\",\"version\":\"0.4.33\",\"commit\":\"3ea0bfddf6da4cf4a8cc5c863acb01297e61ca7c\",\"assets\":{\"CHANGELOG.md\":\"6cac3303dc02157c73707d43a9a85eacfdc1fc6a144cdaad4904e57c03e7bf6f\",\"farmdesign-feed/pilot.js\":\"bfc7e6b9539fe4b2a17d74a3e49f6f4219c149c795b7666b6174f64732bfd6b5\",\"farmdesign-nutrients/engines/annual-carbon-soil-transfers.js\":\"35eb47f67504feab5cc25ca0efaf89199e15a531cfde6d4fad40cf7bc39dd32c\",\"farmdesign-nutrients/preview.js\":\"9a20eff6a085546f0ab11fa87a777b8e8ea7735c3418ed2df9d8c601d6f6d98a\",\"farmdesign.css\":\"c4a8f8541514f92a9136728ef8eacae727d2f7bbe294b99d664725137d70ceb9\",\"index.html\":\"4ef19fc6c48a2d9e6bdc34cea8d5f607acd5e84f8e4610cf991a7e7b73875509\",\"offline-manifest.json\":\"67667f998f11642a9c7e86fb31588db0b56495305552045cf42e6ee0e97eea82\",\"src/coverage-panel.js\":\"79c5e7bcb19ddbcf3b73d3fb2d2229afc7583ae4d0e17457df3c42c17d195dd8\",\"src/display-language.js\":\"4b6d78c80f1101c0424b60e6b5df15500c45f0aabd3a7ff2380ac63342bc1229\",\"src/engine-identity.generated.js\":\"8ab6caeee7d689faa23fb1c6b61414070219dcb5dc1cd29f6104cbbf51155776\",\"src/farmdesign/annual-household-food-panel.js\":\"2790aaf29bbbbd61209f81a07762f309f1f74c06ab427949d74f3d3665c017cf\",\"src/farmdesign/annual-household-food.js\":\"27602d30e1215204b2e4fb7a2b581f7b18e2d7ca9614b3dcfafbe33981be8026\",\"src/farmdesign/browser-panels.js\":\"510f5e45fedd291f9772ecb037d0977f727beb3d472db03f6fb626e0c164e675\",\"src/farmdesign/browser-workbench.js\":\"bff4bc67f6a07836dca2519afb8123907010399f9fa98f2d8ffb7f4629802d25\",\"src/farmdesign/study-preview-panel.js\":\"3802ede94fbd99f0d48fb4e90171d68685ee161c2a6dea11b6ffaa3c4798fe16\",\"src/hainan-atlas.js\":\"ebfec2f21eb3bf0aa3977c0dc78c357386edb0599a0dee534465da98b19c0e6a\",\"src/i18n.js\":\"1bd1890fe41044835c9b01c09df0ef4a9c2c173c546ab814f87399bc183d9faf\",\"src/version.js\":\"1d0ca2d1e27858998a12adb9de03d3abd39e8e5862cb6ef95a1543b1fe49e592\",\"sw.js\":\"b83f268fd739c5939d26d563cab7fffba45ddceaad11531c42420ece8fab7b0e\",\"version.json\":\"2d305adec63df0b6c67f10ccbffb3554ce0743c78e068dc53cd97ca66fe792d4\"},\"manifestId\":\"f532a7a4673aeafcfbd5e1009be6f40f0780e4193ba7bcfbda5afebe960ef291\",\"entries\":2717,\"bytes\":286342691}")
+          commit=expected['commit']
+          expected_sources={k:expected['assets'][k] for k in ['farmdesign.css','src/hainan-atlas.js']}
+          def get_exact(path):
+              uri=ROOT+path
+              req=Request(uri,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'})
+              with urlopen(req,timeout=22) as rsp:
+                  assert rsp.status==200 and rsp.geturl()==uri
+                  b=rsp.read(8*1024*1024+1)
+                  assert len(b)<=8*1024*1024
+                  return b
+          scope=urlsplit(ROOT).path
+          v=json.loads(get_exact('version.json'))
+          assert (v['version'],v['commit'])==('0.4.33',commit)
+          keys=['',*expected['assets']]
+          with ThreadPoolExecutor(max_workers=4) as workers:
+              live=dict(zip(keys,workers.map(get_exact,keys),strict=True))
+          assert len(live)==21
+          assert all(hashlib.sha256(body).hexdigest()==expected['assets'][path or 'index.html'] for path,body in live.items())
+          m=json.loads(live['offline-manifest.json'])
+          assert (m['version'],m['id'],m['totalFiles'],m['totalBytes'])==('0.4.33',expected['manifestId'],2717,expected['bytes'])
+          assert len(m['entries'])==2717 and hashlib.sha256(json.dumps(m['entries'],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==m['id']
+          print(json.dumps({'exactCanonicalPaths':21,'manifestID':m['id'],'manifestAssets':m['totalFiles'],'commit':commit}),flush=True)
+          checks=[]
+          def ok(k,cond):
+              assert cond,k
+              checks.append(k)
+          def workbench(page,lang):
+              url=ROOT+'?fd=browser&lang='+lang+'#farmdesign'
+              response=page.goto(url,wait_until='domcontentloaded')
+              fd=page.locator('[data-browser-design]')
+              expect(fd).to_be_visible()
+              expect(page.locator('body')).to_have_attribute('data-language',lang)
+              return response,fd
+          def digits(page,fd):
+              m=fd.locator('.bd-metrics>div strong')
+              expect(m).to_have_count(4)
+              assert m.all_text_contents()==VALUES
+              proof=m.evaluate_all("""es=>es.map(e=>{
+                const s=getComputedStyle(e), r=document.createRange();r.selectNodeContents(e);
+                return {font:s.fontFamily,digits:s.fontVariantNumeric,px:parseFloat(s.fontSize),lines:r.getClientRects().length,
+                        ink:r.getBoundingClientRect().width,box:e.clientWidth};
+              })""")
+              assert all('system-ui' in x['font'] and 'Georgia' not in x['font'] and
+                         all(z in x['digits'] for z in ['lining-nums','tabular-nums']) and
+                         14<=x['px']<=23 and x['lines']==1 and x['ink']<=x['box']+1 for x in proof),proof
+              assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+              meta=fd.locator('.bd-metrics>div small').all_text_contents()
+              assert meta[0]=='ha' and ('越南盾/年' in meta[1] or 'VND/year' in meta[1])
+              assert all('h/' in t for t in meta[2:])
+              return proof
+          with sync_playwright() as playwright:
+              browser=playwright.chromium.launch(headless=True)
+              stats={}
+              for width,lang,is_offline in [(1280,'both',False),(360,'zh',True)]:
+                  ctx=browser.new_context(viewport={'width':width,'height':900})
+                  errors,violations=[],[]
+                  def observe(req):
+                      if req.method not in ('GET','HEAD'):violations.append(req.method)
+                  def guard(route):
+                      if urlsplit(route.request.url).netloc!=urlsplit(ROOT).netloc or route.request.method not in ('GET','HEAD'):
+                          route.abort()
+                      else:route.continue_()
+                  ctx.on('request',observe);ctx.route('**/*',guard)
+                  def new_page():
+                      pg=ctx.new_page();pg.set_default_timeout(35000);pg.on('pageerror',lambda error:errors.append(str(error)))
+                      return pg
+                  try:
+                      page=new_page()
+                      before=page.request.get(ROOT+'version.json',headers={'Cache-Control':'no-cache'}).json()
+                      ok(f'{width}: exact live version before checks',(before['version'],before['commit'])==('0.4.33',commit))
+                      _,fd=workbench(page,lang);stats[str(width)]=digits(page,fd)
+                      ok(f'{width}: actual values, units and width-safe figures',True)
+                      if is_offline:
+                          page.wait_for_function("navigator.serviceWorker.controller?.scriptURL==="+json.dumps(ROOT+'sw.js'),timeout=150000)
+                          evidence=page.evaluate("""async expected=>{
+                            const out={};for(const [file,digest] of Object.entries(expected)){
+                              const r=await caches.match(file);if(!r?.ok)return false;
+                              const b=await r.arrayBuffer();
+                              const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+                              out[file]=sha===digest;
+                            }
+                            return Object.values(out).every(Boolean);
+                          }""",expected_sources)
+                          ok(f'{width}: exact UI byte hashes in official scoped cache',evidence)
+                          page.close();ctx.set_offline(True);page=new_page()
+                          response,fd=workbench(page,lang);digits(page,fd)
+                          ok(f'{width}: latest UI shown on fresh true-offline navigation',
+                             response is not None and response.from_service_worker and response.status==200 and
+                             urlsplit(response.url).path==scope and
+                             hashlib.sha256(response.body()).hexdigest()==expected['assets']['index.html'] and
+                             page.evaluate('!navigator.onLine && navigator.serviceWorker.controller.scriptURL==='+json.dumps(ROOT+'sw.js')))
+                          ctx.set_offline(False)
+                      else:
+                          page.goto(ROOT+'?lang=both#atlas',wait_until='domcontentloaded')
+                          atlas=page.locator('.hainan-atlas')
+                          expect(atlas.locator('#hainan-atlas-map .leaflet-pane').first).to_be_attached()
+                          atlas.locator('[data-atlas="imagery"]').click()
+                          expect(atlas.locator('#atlas-native-view')).to_have_text('查看10m影像细节 / View10m imagery detail')
+                          atlas.locator('[data-atlas="landcover"]').click()
+                          expect(atlas.locator('#atlas-native-view')).to_have_text('放大2021预览（约300m） / Enlarge2021 preview (~300m)')
+                          expect(atlas.locator('#atlas-inspect')).to_have_text(
+                              '点击地图查看坐标；土壤图层可查询预测像元。 / Click for coordinates; soil layers also report a predicted pixel.')
+                          ok('1280: live atlas selected layers, details and localized loaded caption',True)
+                      after=page.request.get(ROOT+'version.json',headers={'Cache-Control':'no-cache'}).json()
+                      ok(f'{width}: version stable and no browser exceptions or outbound writes',
+                         (after['version'],after['commit'])==('0.4.33',commit) and not errors and not violations)
+                  finally:
+                      ctx.close()
+              ver=browser.version
+              browser.close()
+          result={'version':'0.4.33','commit':commit,'browser':ver,'checkCount':len(checks),'checks':checks,'stats':stats,
+                  'offlineScope':'Exact live project shell and the checked UI assets; whole-package Atlas was verified in hosted preflight.'}
+          assert result['checkCount']==9
+          print(json.dumps(result,ensure_ascii=False,indent=2))
+          PY
