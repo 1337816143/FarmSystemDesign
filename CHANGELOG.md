@@ -1,3 +1,11 @@
+## v0.4.31 · 2026-12-16
+
+- 家庭食物年供给：按食物组、蛋白质、脂肪、磷、钾分列自产量和估算外购补足量。补足量为年供给减自产量，不用于统计实际购买额。供给为零时自给率留空。
+- 同输入核对六个 4.21.7.0 案例的食物供给和自给率。新增来源分解仅适用于已核实的单人家庭，不改动原年供给、已分类食品产出或优化计算。
+
+- Annual household food supply shows farm-sourced quantities and estimated purchase complements by food group and for protein, fat, phosphorus and potassium. Supply minus farm-sourced quantity gives the complement, not actual spending. Zero supply leaves the percentage blank.
+- The same inputs from six 4.21.7.0 cases were compared using archived supply and farm shares. The split is limited to the checked single-member household scope; it does not change annual supply, classified production or optimization.
+
 ## v0.4.30 · 2026-12-16
 
 - 养分与土壤新增作物、粪肥与土壤碳流向。保留原版作物吸收、根茬和直接还田、粪肥与购肥、挥发碳、土壤残差及合计。结果按全场和每公顷每年列示元素碳。

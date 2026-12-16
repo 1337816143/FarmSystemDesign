@@ -21,6 +21,9 @@ The seven crop uses are soil return, feed, bedding, household use, burning, fire
 每千克鲜重折算：蛋白质和脂肪为鲜基百分数 × 10 g；磷为干基百分数 × 干物质比例 × 10,000 mg；钾为干基百分数 × 干物质比例 × 10 g。磷、钾是元素量。
 Per kg fresh: protein and fat = fresh-weight percentage × 10 g; elemental P = dry-weight percentage × dry matter fraction × 10,000 mg; elemental K = dry-weight percentage × dry matter fraction × 10 g.
 
+同一单人家庭另列食物组和四种营养素的自产量、估算外购补足量：自产量按各产品的家庭供给量乘其自产份额后加总；外购补足量为年供给量减自产量。食物组用鲜重千克/年，蛋白质、脂肪、钾用克/年，磷用毫克/年。外购补足不记录交易或购买费用。供给为零时两项量均为零，自给率留空；多成员家庭不显示这项分解。
+For a single-member household, the additional annual table shows farm-sourced quantity and estimated purchase complement for each food group and four nutrients. Farm-sourced quantity sums the supplied amounts times each product's farm share. The complement is annual supply minus farm-sourced quantity. Food groups use kg fresh/year, protein, fat and potassium use g/year, and phosphorus uses mg/year. The complement does not record purchases or costs. Zero supply gives two zero quantities and a blank percentage; the split is withheld for households with other member records.
+
 ## 适用输入 / Supported inputs
 
 - 需要作物和畜产品两份台账及一个家庭。19 个保留因子分组（含未分类）各一条，四项因子全部为 1。食品范围：谷物、其他水果、富含维生素 A 的水果、奶及奶制品、肉类及未分类项。其他 13 组不能据此推断产出或消费。 / Both crop and animal product ledgers and one household are required. The 19 unique retention rows, including unclassified, must each have a factor of 1 for all four nutrients. Scope: cereals, other fruits, vitamin A rich fruits, milk and milk products, flesh meats, and unclassified products. No inference is made about consumption or output of other groups.
@@ -33,5 +36,8 @@ Per kg fresh: protein and fat = fresh-weight percentage × 10 g; elemental P = d
 六份 4.21.7.0 基础案例逐项比较：食物组年供给 114 项和有分母的自给率 6 项；四种营养素的年供给 24 项、已分类产出 24 项和自给率 13 项，共 181 项，其中 42 项非零。只有一份含明确食物组的正产量。原版在这些案例中的需求值为缺省占位，不作为膳食需求。仅此范围有对照，不代表完整营养模块与桌面版等价。
 
 Six 4.21.7.0 base cases: 114 food-group supplies, 6 defined food-group shares, 24 nutrient supplies, 24 classified production amounts and 13 defined nutrient shares. Of the 181 comparisons, 42 have nonzero reference values. Only one case has positive production assigned to named food groups. The source cases have placeholder requirements, not real dietary needs. This is scoped coverage, not full Nutrition parity.
+
+六份案例中，有正供给的六条食物组和十三条营养素记录可用原版供给量和自给率独立折算自产与补足量。原版导出未直接列外购交易或逐产品自产、外购量。产品分配按记录编号处理，不把同名当作同一产品。
+The six positive food-group rows and thirteen positive nutrient rows can be reproduced independently from archived supply amounts and farm shares. The original export does not show purchase transactions or a separate source split per product. Product allocations are joined by record ID, not name.
 
 依据 / Sources: [FarmDESIGN 源资料与单位 / sources and units](FARMDESIGN_SOURCE_SPEC.md) §§3.4, 6; FarmDESIGN manual §6.11 pp. 46–51; [Ditzler et al. (2019)](https://doi.org/10.1016/j.agsy.2019.02.008) for the farm-household framework. Numerical checks use same-input archived model results; they are not independent on-farm observations.

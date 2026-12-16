@@ -1,6 +1,6 @@
 {
-  "version": "0.4.30",
-  "name": "FarmDESIGN annual crop, manure and soil carbon transfers",
+  "version": "0.4.31",
+  "name": "FarmDESIGN household food supply by source",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Reconstruct original crop uptake and retained roots and direct returns in elemental carbon.",
-    "Separate purchased fertilizer, own manure, volatilized carbon, soil residual and their original total.",
-    "Keep dependent soil totals empty for unresolved positive purchases, field-specific application or unverified inputs."
+    "Show farm-sourced amounts and estimated purchase complements for annual household food groups and protein, fat, phosphorus and potassium.",
+    "Compare the aggregate split to archived source-model supplies and self-supply shares. Keep zero-denominator shares blank.",
+    "Keep household food requirements, actual transactions, and optimization out of the source split."
   ],
-  "engineDigest": "e5bd483439c84a2c3dac2bcd7f2c05f6f9d88350288b2f230c493184856b5b43",
+  "engineDigest": "54d2745ae7b7b03274884e2aefd84bd1ff2b4ca2214e9b04b6cbeafd854e1715",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
