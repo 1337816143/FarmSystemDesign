@@ -117,7 +117,7 @@ export function mountBrowserDesign(root,lang='zh'){
     root.innerHTML=`<div class="fd-workbench bd-workbench" data-browser-design>
     <div class="fd-title"><div><span class="fd-kicker">${t('农场设计','FARM DESIGN')} / ${t('独立网页试算','INDEPENDENT BROWSER PREVIEW')} ${WEB_PREVIEW_RELEASE}</span>
     <h1>FarmDESIGN</h1><p>${t('直接在浏览器进行部分核算和面积搜索；不运行原版。整体验收目标为','Partial accounting and area search in your browser, without the original program. Original reference:')} <b>${ORIGINAL_REFERENCE_RELEASE}</b>${t('。未验证完整等价。','. Full parity has not been verified.')}</p>
-    <div class="fd-buttons"><a class="fd-file" href="./farmdesign-nutrients/index.html?lang=${encodeURIComponent(lang)}">${t('打开养分与土壤试算（4.21.7.0 结构）','Open nutrient and soil pilot (4.21.7.0 inputs)')} ↗</a><a class="fd-file" data-fd-feed-pilot href="./farmdesign-feed/index.html?lang=${encodeURIComponent(lang)}">${t('年度采食与饲料结构','Annual intake and feed structure')} ↗</a></div></div>
+    <div class="fd-buttons"><a class="fd-file" href="./farmdesign-nutrients/index.html?lang=${encodeURIComponent(lang)}">${t('打开养分与土壤试算（4.21.7.0 结构）','Open nutrient and soil pilot (4.21.7.0 inputs)')} ↗</a><a class="fd-file" data-fd-feed-pilot href="./farmdesign-feed/index.html?lang=${encodeURIComponent(lang)}">${t('年度饲料核算','Annual feed calculation')} ↗</a></div></div>
     <div class="fd-engine"><i></i>${result?t('独立核算','Independent engine')+' v'+esc(result.engineVersion):t('输入已变更，需重新核算','Recalculation required')}</div></div>
     <div class="fd-toolbar"><label>${t('内置作者案例','Bundled author case')}<select id="fd-case" ${blocked}>
       ${selected?'':`<option value="" selected disabled>${esc(info.name)} · ${t('当前项目','Current project')}</option>`}

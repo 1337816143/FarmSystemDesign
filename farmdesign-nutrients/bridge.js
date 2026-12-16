@@ -3,6 +3,7 @@ import {evaluateCropProductFlows} from './engines/crop-product-flows.js';
 import {evaluateBeddingToManure, BEDDING_DECLARATION} from './engines/bedding-to-manure.js';
 import {evaluateFertilizerImports} from './engines/fertilizer-imports.js';
 import {evaluateSoilOMComponents,evaluateNitrogenEmissions} from './engines/soil-components.js';
+import {evaluateDirectNpk,NPK_DIRECT_DECLARATION,NPK_DIRECT_ROWS,NPK_DIRECT_SCOPE,NPK_DIRECT_UNITS} from './engines/native-npk-direct.js';
 const yes=(claims,k)=>claims[k]==='confirmed';
 const fault=code=>Object.assign(new Error(code),{code});
 const keyOK=d=>d.schema==='FarmSystemDesign.FarmDESIGN.NativeTables'&&d.schemaVersion===1&&d.provenance?.version==='4.21.7.0'&&Number.isSafeInteger(d.farmId)&&d.farmId>0;
@@ -14,7 +15,8 @@ export const componentLabels={
   soil:['土壤与氮分项','Soil and nitrogen components'],
   bedding:['作物垫料与饲喂前损耗','Crop bedding and pre-intake feed loss'],
   products:['作物产品流向','Crop product flows'],
-  pesticides:['全场农药购入台账','Whole-farm pesticide ledger']
+  pesticides:['全场农药购入台账','Whole-farm pesticide ledger'],
+  directNpk:['氮、磷、钾分项','Nitrogen, phosphorus and potassium components']
 };
 const definitions={
   ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
@@ -49,6 +51,7 @@ const soilNames={
   DepositionCO2eq:['氮沉降途径历史 CO₂ 当量','Historical CO₂e from deposition']
 };
 const reasons={
+ 'incomplete-direct-component':['该分项所需的数量、含量或因子缺失或无效。','A required quantity, concentration or factor is missing or invalid.'],
  'product-amount-or-unit-unconfirmed':['数量或质量、体积单位尚未核准。','Quantity or its mass/volume unit is unconfirmed.'],
  'one-or-more-product-concentrations-unconfirmed':['至少一项有效成分浓度、数量或单位未核准。','A quantity, concentration or concentration unit is unconfirmed.'],
  'active-ingredient-total-unavailable':['有效成分总量未核定。','The total active-ingredient mass is unavailable.'],
@@ -110,9 +113,33 @@ function pesticideSpecification(d) {
   }
   return {fields};
 }
+function npkLedger(d){
+ const crops=beddingLedger(d),{FRM,ENV}=d.tables;
+ if(!crops||!Array.isArray(FRM)||FRM.length!==1||!Array.isArray(ENV)||ENV.length!==1)return null;
+ return {tableCounts:{FRM:FRM.length,ENV:ENV.length,...crops.tableCounts},
+  nonProductActivityIds:crops.nonProductActivityIds,unallocatedSelfSupplyIds:crops.unallocatedFullSelfSupplyProductIds};
+}
+function npkSpecification(d){
+ const ledger=npkLedger(d);
+ if(!ledger)return {blocked:'npk-input'};
+ const {tableCounts,nonProductActivityIds:non,unallocatedSelfSupplyIds:free}=ledger;
+ if(non.length+free.length>250)return {blocked:'bedding-row-limit'};
+ const counts=Object.entries(tableCounts).map(([k,n])=>k+' '+n).join(' · ');
+ return {fields:[
+  checkbox('npk-ledger','核对同一农场、同一年的完整记录：'+counts+'。','Confirm complete records for one farm and year: '+counts+'.',true),
+  checkbox('npk-soil','沉降、固氮用 kg 元素/ha/年；排放因子为 N₂O–N 占总氮的比例（0–1）。侵蚀厚度用 mm/年，按每公顷每毫米 13,000 kg 土折算，元素含量为土重百分数。',
+   'Deposition and fixation in kg of element/ha/year; N₂O–N factors as fractions of N (0–1). Erosion in mm/year at 13,000 kg soil/ha/mm, with elements as a percentage of soil mass.',true),
+  checkbox('npk-crop','面积用 ha，鲜产量用 kg/ha/年，干物率按鲜重百分数，氮、磷、钾按干重百分数。普通用途用 kg 干物质/年，完全自给用途按权重。',
+   'Area in ha, fresh yield in kg/ha/year, dry matter as a percentage of fresh mass and elemental N/P/K as percentages of dry matter. Ordinary uses in kg DM/year; full self-supply uses as weights.',true),
+  ...non.map(id=>checkbox('npk-crop-'+id,'确认作物 #'+id+' 占地但无产品。','Confirm crop #'+id+' occupies land but has no product.',true)),
+  ...free.map(id=>checkbox('npk-product-'+id,'确认完全自给产品 #'+id+' 未分配去向。','Confirm full self-supply product #'+id+' has no assigned use.',true)),
+  areaField(true)
+ ]};
+}
 export function specification(section,d){
  if(!keyOK(d))return {blocked:'version'};
  if(section==='pesticides')return pesticideSpecification(d);
+ if(section==='directNpk')return npkSpecification(d);
  if(section==='imports'){
   const frt=Array.isArray(d.tables.FRT)?d.tables.FRT:[];
   if(frt.length>250)return {blocked:'row-limit'};
@@ -278,11 +305,32 @@ function pesticides(d,claims,area){
     ['购入量和有效成分不是实际施药量。只核算全场 PST 台账，不用于逐作物施药或优化。','Purchases and active ingredients are not field-applied amounts. No crop-level dose or optimizer uses this ledger.']
   ]};
 }
+function directNpk(d,areaHa){
+ if(areaHa===null)throw fault('area');
+ let r;
+ try{
+  r=evaluateDirectNpk(d,{schema:NPK_DIRECT_DECLARATION,coverage:'complete-same-farm-year-npk-components',
+   areaHa,units:{...NPK_DIRECT_UNITS},...npkLedger(d)});
+ }catch(e){throw fault(e.code==='farm-area-confirmation'?'npk-area':'npk-input');}
+ if(r.scope!==NPK_DIRECT_SCOPE||r.native!==false||r.nativeParity!==false||r.searchEligible!==false||
+   r.farmId!==d.farmId||r.metrics.length!==2*NPK_DIRECT_ROWS.length)throw fault('scope');
+ const byKey=new Map(r.metrics.map(x=>[x.key,x]));
+ const rows=NPK_DIRECT_ROWS.map(([k,zh,en])=>({id:'npk-'+k,label:[zh,en],cells:[annual,intensity].map((label,i)=>{
+  const x=byKey.get(k+(i?'PerHa':'')),unit='kg '+k.split('.').at(-1)+(i?'/ha/year':'/year');
+  if(x?.unit!==unit||(x.status==='finite'?!Number.isFinite(x.value):x.status!=='unavailable'||x.value!==null||!x.reason))throw fault('scope');
+  return cell(label,x.value,unit,x.reason);
+ })}));
+ return {method:['氮、磷、钾的年度流量分项','Annual N, P and K flow components'],rows,notes:[
+  ['净沉降氮与净共生固氮也见土壤与氮分项，不重复加总。作物吸收氮扣除净共生固氮后可能为负。','Net N deposition and net symbiotic fixation also appear in the soil section. Do not sum them twice. Crop N uptake after subtracting net fixation can be negative.'],
+  ['直接还土只算磷、钾。未计算土壤净损失或全场养分平衡，不作约束判定。','Direct returns cover P and K only. No net soil loss, whole-farm nutrient balance or feasibility decision is calculated.']
+ ]};
+}
 export function calculateComponent(section,d,claims={}){
  const spec=specification(section,d);
  if(spec.blocked)throw fault(spec.blocked);
  if(spec.fields.some(f=>f.required&&(f.number?!claims[f.key]:!yes(claims,f.key))))throw fault('confirmation');
  const entered=typeof claims.area==='string'&&claims.area.trim()?Number(claims.area):NaN;
  const a=Number.isFinite(entered)&&entered>0?entered:null;
+ if(section==='directNpk')return directNpk(d,a);
  return section==='pesticides'?pesticides(d,claims,a):section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a):section==='products'?products(d,a):soil(d,claims,a);
 }

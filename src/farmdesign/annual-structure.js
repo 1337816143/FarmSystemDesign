@@ -4,6 +4,7 @@
  * A valid envelope permits a model calculation, not an equivalence claim.
  */
 import {validateDocument} from './document.js';
+import {calculatePeriodEnergyAndProtein,describePeriodEnergyProfile,inspectEnergyProteinBounds} from './annual-feed-energy.js';
 import {FEED_INTAKE_SCHEMA,calculatePeriodIntakeAndStructure,inspectIntakeStructureBounds} from './annual-feed-intake.js';
 import {APR_DECLARATION,APR_ENGINE_VERSION,APR_MASS_UNIT,APR_PROFILE,APR_SCOPE,APR_TOTAL_FIELDS,APR_UNITS} from './annual-animal-products-contract.js';
 import {HERD_DECLARATION,HERD_ENGINE_VERSION,HERD_INDICATORS,HERD_PROFILE,HERD_SCOPE,HERD_UNITS} from './annual-herd-contract.js';
@@ -432,11 +433,24 @@ export function evaluateAnnualAnimalProducts(document,declaration) {
 }
 
 /** Two-period intake/structure pilot; never enters search or other accounting. */
-export function evaluateAnnualFeedIntake(document,declaration) {
+function feedCase(document,declaration){
   const d=structuredClone(document),claim=structuredClone(declaration);
   guard(plain(claim)&&claim.schema===FEED_INTAKE_SCHEMA&&claim.sourceComplete===true,'feed-coverage-unconfirmed');
   shape(d,{schema:ANNUAL_DECLARATION,coverage:'complete-annual-document',tableCounts:claim.tableCounts});
   const t=d.tables,{heads}=resolveHerd(t,true);
+  return {d,t,heads,claim};
+}
+export function evaluateAnnualFeedIntake(document,declaration) {
+  const {d,t,heads,claim}=feedCase(document,declaration);
   const result={...calculatePeriodIntakeAndStructure(t,heads,claim),farmId:d.farmId};
   return {...result,bounds:inspectIntakeStructureBounds(d,result)};
+}
+export function describeAnnualFeedEnergy(document,intakeDeclaration){
+  const {t,heads,claim}=feedCase(document,intakeDeclaration);
+  return describePeriodEnergyProfile(t,heads,claim);
+}
+export function evaluateAnnualFeedEnergy(document,intakeDeclaration,energyDeclaration){
+  const {d,t,heads,claim}=feedCase(document,intakeDeclaration),energyClaim=structuredClone(energyDeclaration);
+  const result={...calculatePeriodEnergyAndProtein(t,heads,claim,energyClaim),farmId:d.farmId};
+  return {...result,bounds:inspectEnergyProteinBounds(d,result)};
 }

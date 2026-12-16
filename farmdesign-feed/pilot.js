@@ -1,5 +1,6 @@
 import {TABLES,parseDocument,digest} from '../src/farmdesign/document.js';
-import {evaluateAnnualFeedIntake} from '../src/farmdesign/annual-structure.js';
+import {describeAnnualFeedEnergy,evaluateAnnualFeedEnergy,evaluateAnnualFeedIntake} from '../src/farmdesign/annual-structure.js';
+import {energyDeclaration,energyReady,energyRequired,renderEnergyPanel} from './energy-panel.js';
 import {FEED_INTAKE_SCHEMA,FEED_INTAKE_UNITS} from '../src/farmdesign/annual-feed-intake.js';
 import {feedDemo} from './demo.mjs';
 
@@ -8,6 +9,8 @@ const languages=['zh','en','both'];
 let lang=new URLSearchParams(location.search).get('lang');
 if(!languages.includes(lang))lang='zh';
 let current=null,loadedLabel='',confirmed=new Set(),emptyCrops=[],report=null,error='',epoch=0,busy=false;
+let energyEpoch=0,energy=emptyEnergy();
+function emptyEnergy(){return {scope:null,confirmed:new Set(),report:null,error:'',busy:false};}
 const keys=Object.keys(TABLES),required=()=>['complete','units','periods',...emptyCrops.map(x=>'no-product-'+x.CrpID)];
 const MAX_FILE=8*1024*1024;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,8 +18,23 @@ const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
 const enabled=()=>!!current&&required().every(k=>confirmed.has(k));
 const n=x=>Number.isFinite(x)?esc(new Intl.NumberFormat('en-US',{maximumFractionDigits:6}).format(x)):'—';
 const tabs=()=>languages.map((mode,i)=>'<button class="feed-tab" type="button" data-lang="'+mode+'" aria-pressed="'+(mode===lang)+'">'+['中文','English','中英'][i]+'</button>').join('');
-function invalidate(){epoch++;busy=false;report=null;error='';}
+function invalidate(){epoch++;busy=false;report=null;error='';energyEpoch++;energy=emptyEnergy();}
 function reset(){invalidate();current=null;loadedLabel='';confirmed=new Set();emptyCrops=[];}
+function intakeDeclaration(snapshot){
+ return {schema:FEED_INTAKE_SCHEMA,sourceComplete:true,periodsReviewed:true,units:FEED_INTAKE_UNITS,
+  tableCounts:Object.fromEntries(keys.map(k=>[k,snapshot.tables[k].length])),
+  certifiedNoProductCropIds:emptyCrops.map(c=>c.CrpID)};
+}
+function refreshEnergyScope(){
+ if(!enabled())return;
+ try{
+  const scope=describeAnnualFeedEnergy(current,intakeDeclaration(current));
+  const blankCount=Object.values(scope.blankFeedSystems).reduce((sum,ids)=>sum+ids.length,0);
+  if(blankCount>250)throw Object.assign(new Error(),{code:'energy-row-limit'});
+  energy.scope=scope;
+ }catch(e){energy.error=e.code||'invalid';}
+}
+function energyMarkup(){return renderEnergyPanel(energy,current,enabled(),{t,esc,n,periodLabel});}
 function begin(doc,name) {
  if(doc.schema!=='FarmSystemDesign.FarmDESIGN.NativeTables'||doc.schemaVersion!==1||
    doc.provenance?.version!=='4.21.7.0'||doc.runtimeOptions?.networkMetrics!=='None'||
@@ -86,15 +104,15 @@ function render() {
  root.innerHTML='<nav aria-label="'+t('语言与返回','Language and return')+'">'+
   '<a href="../index.html#farmdesign">'+t('返回 FarmDESIGN','Back to FarmDESIGN')+'</a>'+tabs()+'</nav><header><small>'+
   t('4.21.7.0 输入结构 · 浏览器独立核算','4.21.7.0 INPUT STRUCTURE · INDEPENDENT BROWSER CALCULATION')+
-  '</small><h1>'+t('FarmDESIGN 年度采食与饲料结构试算','FarmDESIGN annual intake and feed structure')+'</h1><p>'+
-  t('只核算放牧期和非放牧期的 EDM、STR。暂不计算能量、蛋白，也不接入面积或整场优化。','This pilot covers EDM and STR in two periods. Energy, protein and optimization are outside scope.')+
+  '</small><h1>'+t('FarmDESIGN 年度饲料核算','FarmDESIGN annual feed calculation')+'</h1><p>'+
+  t('核对放牧期和非放牧期的采食量与结构。另行确认文件的饲料体系后，可核算两期能量与蛋白。','Check intake and structure in both periods. Energy and protein can be calculated separately after the source feed system is confirmed.')+
   '</p><a href="../docs/FARMDESIGN_ANNUAL_FEED_INTAKE.md">'+t('方法、单位与原版对照','Methods, units and original comparison')+'</a></header>'+
   '<section><h2 id="fd-feed-file-heading" tabindex="-1">'+t('选择输入','Choose input')+'</h2>'+
   '<p>'+t('所选文件只在此页内处理，不上传，也不读取其他已保存项目。','The selected file stays in this page; no upload or other saved projects are accessed.')+'</p><div class="feed-actions">'+
   '<button type="button" class="feed-tab" data-feed-demo>'+t('载入虚构示例','Load fabricated example')+'</button><label class="feed-file">'+
   t('选择 NativeTables v1 JSON','Choose NativeTables v1 JSON')+' <input id="fd-feed-import" type="file" accept=".json,application/json"></label></div>'+source+
   '<div id="fd-feed-errors" aria-live="polite">'+(error?'<p role="alert" data-feed-error>'+t(...(err[error]||err.invalid))+'</p>':'')+
-  '</div>'+count+form+'</section><div id="fd-feed-output">'+results(report)+'</div>';
+  '</div>'+count+form+'</section><div id="fd-feed-output">'+results(report)+'</div><div id="fd-feed-energy-section">'+energyMarkup()+'</div>';
 }
 function notifyError(code){error=Object.hasOwn(err,code)?code:'invalid';render();root.querySelector('#fd-feed-file-heading')?.focus();}
 root.addEventListener('click',event=>{
@@ -122,15 +140,35 @@ root.addEventListener('change',async event=>{
   invalidate();root.querySelector('#fd-feed-output').textContent='';
   root.querySelector('#fd-feed-errors').textContent='';
   root.querySelector('#fd-feed-calculate').disabled=!enabled();
+  refreshEnergyScope();
+  root.querySelector('#fd-feed-energy-section').innerHTML=energyMarkup();
+ }else if(input.type==='checkbox'&&input.form?.id==='fd-feed-energy-confirm'&&energyRequired(energy.scope).includes(input.name)){
+  if(input.checked)energy.confirmed.add(input.name);else energy.confirmed.delete(input.name);
+  energyEpoch++;energy.busy=false;energy.report=null;energy.error='';
+  root.querySelector('#fd-feed-energy-output').textContent='';
+  root.querySelector('#fd-feed-energy-error').textContent='';
+  root.querySelector('#fd-feed-energy-calculate').disabled=!energyReady(energy.scope,energy.confirmed);
  }
 });
 root.addEventListener('submit',async event=>{
+ if(event.target.id==='fd-feed-energy-confirm'){
+  event.preventDefault();if(!enabled()||energy.busy||!energyReady(energy.scope,energy.confirmed))return;
+  const token=++energyEpoch,snapshot=current,intake=intakeDeclaration(snapshot),contract=energyDeclaration(energy.scope,energy.confirmed);
+  energy.busy=true;energy.report=null;energy.error='';render();
+  try{
+   const out=evaluateAnnualFeedEnergy(snapshot,intake,contract);
+   const inputDigest=await digest({document:snapshot,intake,energy:contract});
+   if(energyEpoch!==token)return;
+   energy.busy=false;energy.report={...out,inputDigest};render();root.querySelector('#fd-feed-energy-results')?.focus();
+  }catch(e){
+   if(energyEpoch===token){energy.busy=false;energy.error=e.code||'invalid';render();root.querySelector('#fd-feed-energy-heading')?.focus();}
+  }
+  return;
+ }
  if(event.target.id!=='fd-feed-confirm')return;
  event.preventDefault();if(!enabled()||busy)return;
  const token=++epoch,snapshot=current;
- const contract={schema:FEED_INTAKE_SCHEMA,sourceComplete:true,periodsReviewed:true,units:FEED_INTAKE_UNITS,
-  tableCounts:Object.fromEntries(keys.map(k=>[k,current.tables[k].length])),
-  certifiedNoProductCropIds:emptyCrops.map(c=>c.CrpID)};
+ const contract=intakeDeclaration(snapshot);
  busy=true;report=null;error='';render();
  try{
   const out=evaluateAnnualFeedIntake(snapshot,contract);

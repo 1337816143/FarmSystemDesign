@@ -37,3 +37,9 @@ All 36 farm totals and 36 area rates were within the declared numerical toleranc
 在六个已归档 4.21.7.0 原版案例中，将 ImportCrops、ExportCropProducts、CropProductsToAnimals、CropProductsToHousehold 的 288 项次（其中 264 项非零）与原版输出对照，均在预设容差内。与基础核算、土地检查和垫料分项分开列示。
 
 Product-level shortages and surpluses form the inferred inflows and outflows; they are not netted across products. Feed reflects pre-intake loss and household allocation is not measured food intake. All 288 comparisons against the six archived original cases were within tolerance for these four flows only.
+
+## 氮、磷、钾分项 / Direct N, P and K components (v0.4.12)
+
+核对农场面积、环境、作物与产品台账后，分列沉降、固氮、侵蚀、作物吸收及作物产品直接还土的 13 个分项。净沉降氮和净共生固氮与上面的氮途径重合，不重复加总。作物产品直接还土只含磷和钾。详见[分项、单位和核对结果](FARMDESIGN_DIRECT_NPK_COMPONENTS.md)。
+
+After confirming area and ledgers, inspect 13 components of deposition, fixation, erosion, uptake and direct return. Net N deposition and fixation repeat the soil panel; do not add them twice. Direct returns cover P and K. The results do not establish a complete nutrient balance.

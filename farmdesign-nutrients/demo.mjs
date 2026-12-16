@@ -3,7 +3,8 @@ export function input(){
  const farmId=91877,F=x=>({FrmID:farmId,...x});
  return {schema:'FarmSystemDesign.FarmDESIGN.NativeTables',schemaVersion:1,farmId,provenance:{version:'4.21.7.0',kind:'synthetic'},runtimeOptions:{networkMetrics:'None'},tables:{
   FRM:[F({Name:'Fabricated nutrient farm',Fixation_N2O_EF:.035,Deposition_N2O_EF:.7/15})],ECN:[F({EcnID:1})],
-  ENV:[F({EnvID:1,TextureFactor:1,MoistPeriodPf35:365,MeanTemperature:9.5,ActiveOM:2,OmDegradationRate:2,SoilDepth:.2,BulkDensity:1000,NDeposition:6})],
+  ENV:[F({EnvID:1,TextureFactor:1,MoistPeriodPf35:365,MeanTemperature:9.5,ActiveOM:2,OmDegradationRate:2,SoilDepth:.2,BulkDensity:1000,NDeposition:6,
+    PDeposition:2,KDeposition:3,NonSymbFixation:1.25,ErosionAmount:.2,ErosionNContent:.15,ErosionPContent:.08,ErosionKContent:.5})],
   ROT:[F({RotID:1}),F({RotID:2})],
   PRD:[F({PrdID:1,CrpID:1,FreshYield:500,DMContent:25,FullSelfSupply:false,AshContent:8,FeedLoss:5,
     ToSoil:0,ToAnimals:40,ToBedding:20,ToHomeUse:0,ToBurning:0,ToFireWood:0,ToEnergyProduction:0,

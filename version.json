@@ -1,8 +1,8 @@
 {
-  "version": "0.4.11",
-  "name": "FarmDESIGN feed, labour limits and pesticide ledger",
+  "version": "0.4.12",
+  "name": "FarmDESIGN feed energy, protein and NPK components",
   "channel": "research-preview",
-  "releasedOn": "2026-12-15",
+  "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
   "dataVersion": "evidence-2025-r1+assumptions-r2",
   "regionalEvidenceVersion": "hainan-regional-2026-10-06-task6-r5",
@@ -10,11 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Added grazing and non-grazing feed intake and structure calculations, and current-input source limits for these supported terms.",
-    "Added source regular labour limits alongside explicitly confirmed annual results.",
-    "Added a scoped whole-farm pesticide purchase ledger with explicit mass or volume and price units.",
-    "All are current-input diagnostics or reports, not an original optimizer."
+    "Compare feed energy and protein supplied and required for grazing and non-grazing periods under an explicitly confirmed feed system.",
+    "Check enabled energy and protein bounds on the current input only.",
+    "Inspect 13 nitrogen, phosphorus and potassium flow components per farm and per hectare. No full balance or whole-farm optimizer is claimed."
   ],
-  "engineDigest": "2e65f76de2fd2caf788e286f03b5471323287fc767d05f703c2391654b5261fa",
+  "engineDigest": "97b7a1e6d86c4389a8721cce7de4ba7996908e836bf262955778198e1d5e697b",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.11 研究预览
+# FarmSystem Design · v0.4.12 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.12：[年度饲料核算](docs/FARMDESIGN_ANNUAL_FEED_ENERGY.md)新增能量与蛋白的分期供需；[养分与土壤](docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md)可核算氮、磷、钾 13 个分项。两项都在浏览器本地计算，不改变整场优化器。
 
 [模型版本、作者来源与验证范围](docs/MODEL_VERSION_REGISTER.md) · [影像时间、在线底图与地图操作](docs/ONLINE_IMAGERY.md)
 

@@ -39,7 +39,7 @@ def verify_nutrient_pilot(browser,base,out,check):
                 const key='farmsystem-shell-'+encodeURIComponent(new URL(scope).pathname)+'-v'+version;
                 if(!(await caches.keys()).includes(key))return false;
                 const active=await caches.open(key);
-                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js']
+                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js','engines/native-npk-direct.js']
                     .map(path=>active.match(new URL('./farmdesign-nutrients/'+path,scope).href)))).every(Boolean);
               }''',release))
             c.set_offline(True)
@@ -123,6 +123,23 @@ def verify_nutrient_pilot(browser,base,out,check):
              and '38 kg DM/year' in row('products-CropProductsToAnimals-DM').inner_text()
              and '0 kg DM/year' in row('products-CropProductsToHousehold-DM').inner_text()
              and p.locator('[data-results="products"] [data-row]').count()==24)
+        for key in ('npk-ledger','npk-soil','npk-crop'):
+            field('directNpk',key).check()
+        field('directNpk','area').fill('2.5');submit('directNpk',False)
+        test('direct NPK requires its own no-product confirmation',not row('npk-Deposition.N').count())
+        field('directNpk','npk-crop-2').check();submit('directNpk')
+        npk=p.locator('[data-results="directNpk"]')
+        test('13 direct flows, two scales, net of fixation and no balance reported',
+             npk.locator('[data-row]').count()==13 and npk.locator('[data-state="finite"]').count()==26
+             and '14.3 kg N/year' in row('npk-Deposition.N').inner_text()
+             and '-52.9 kg N/year' in row('npk-UptakeCrops.N').inner_text()
+             and '2.08 kg P/ha/year' in row('npk-Erosion.P').inner_text()
+             and not npk.locator('[data-row*=Balance],[data-row*=SoilLosses]').count())
+        field('directNpk','area').fill('3');submit('directNpk',False)
+        test('mismatched NPK area invalidates both scales but does not affect other sections',
+             npk.locator('[data-issue="npk-area"]').count()==1 and not npk.locator('[data-row]').count()
+             and row('FixationN').count()==1)
+        field('directNpk','area').fill('2.5');submit('directNpk')
         test('no page or value-list horizontal overflow',
              p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
              and p.locator('.np-values').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
@@ -131,13 +148,14 @@ def verify_nutrient_pilot(browser,base,out,check):
         load(d)
         test('new input clears results, area and old unit assumptions',
              not p.locator('[data-row]').count() and field('imports','area').input_value()==''
+             and field('directNpk','area').input_value()=='' and not field('directNpk','npk-ledger').is_checked()
              and not field('imports','row-1').is_checked())
         purchase_fields();submit('imports')
         test('positive raw mass and unavailable composition are separate; imported names are escaped',
              '120 kg product/year' in row('purchase-1').inner_text() and row('import-N').locator('[data-state="unavailable"]').count()==2
              and not p.locator('#invalid-farmdesign-name').count())
         d=sample();d['provenance']['version']='4.21.5.0';load(d)
-        blocked_sections=('imports','soil','bedding','products','pesticides')
+        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk')
         for section_name in blocked_sections:
             section=p.locator('[data-section="'+section_name+'"]')
             warning=section.locator('[data-issue="version"]')

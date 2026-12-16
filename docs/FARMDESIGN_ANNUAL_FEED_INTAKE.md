@@ -1,8 +1,8 @@
 # FarmDESIGN：年度采食量与饲料结构试算 / Annual feed intake and structure
 
-网页：在 FarmDESIGN 选择「年度采食与饲料结构」，或打开 `farmdesign-feed/`。这是按 **4.21.7.0** 输入结构独立计算的分项。页面不运行原程序、上传文件、读取工作台存档或改变优化器。
+网页：在 FarmDESIGN 选择「年度饲料核算」，或打开 `farmdesign-feed/`。这是按 **4.21.7.0** 输入结构独立计算的分项。页面不运行原程序、上传文件、读取工作台存档或改变优化器。
 
-Open **Annual intake and feed structure** from FarmDESIGN or use `farmdesign-feed/`. This independent component uses the 4.21.7.0 input contract. It does not run the original program, upload input files, read saved workbench projects or change the optimizer.
+Open **Annual feed calculation** from FarmDESIGN or use `farmdesign-feed/`. This independent component uses the 4.21.7.0 input contract. It does not run the original program, upload input files, read saved workbench projects or change the optimizer.
 
 ## 输入与公式 / Inputs and calculation
 
@@ -15,8 +15,10 @@ Open **Annual intake and feed structure** from FarmDESIGN or use `farmdesign-fee
 
 ## 同输入对照 / Same-input checks
 
-六份 4.21.7.0 案例的已存原版结果中，72 个供给、需求和偏差项均在预设容差内（56 个数值完全一致，16 个有浮点舍入差异）。另核对其中对应的 10 个已启用约束；这 10 个引用同一批偏差值，不另算独立样本。站点不包含课程输入、逐项原版输出或对应作者程序。内置教学案例是虚构输入。未核对能量、蛋白、物理饲料摄入或全场最优解。
+六份 4.21.7.0 案例的已存原版结果中，72 个供给、需求和偏差项均在预设容差内（56 个数值完全一致，16 个有浮点舍入差异）。另核对其中对应的 10 个已启用约束；这 10 个引用同一批偏差值，不另算独立样本。站点不包含课程输入、逐项原版输出或对应作者程序。内置教学案例是虚构输入。本表只列采食与结构，能量和蛋白另表核算；不推断实测摄入量或全场最优解。
 
-Across six stored reference cases, all 72 available, required and deviation values were within the tolerance of 1e−8 + 1e−12 × |reference| (56 exactly equal; 16 floating-point differences). The 10 enabled bounds refer to those same deviations and are not independent observations. No course inputs, per-case results or original binaries are distributed. The built-in teaching example is fabricated. Energy, protein, physical feed intake and whole-farm optima are outside scope.
+Across six stored reference cases, all 72 available, required and deviation values were within the tolerance of 1e−8 + 1e−12 × |reference| (56 exactly equal; 16 floating-point differences). The 10 enabled bounds refer to those same deviations and are not independent observations. No course inputs, per-case results or original binaries are distributed. The built-in teaching example is fabricated. This intake and structure calculation excludes energy and protein, which have their own panel. Neither measures physical intake nor establishes a whole-farm optimum.
 
 参考 / Reference: [Groot, Oomen & Rossing (2012), §2.2.2](https://doi.org/10.1016/j.agsy.2012.03.012)；Farm DESIGN Manual §§6.3、7.5b。此处不采用新版或不同饲料制式的未验证参数。
+
+[能量与蛋白的独立试算 / Optional energy and protein calculation](FARMDESIGN_ANNUAL_FEED_ENERGY.md) uses separate confirmations and retains a separate evidence count.

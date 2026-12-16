@@ -34,7 +34,7 @@ function modeAndCover(t,claim,heads){
   need(whereHours===8760||(whereHours===0&&(count===0||a.Weight===0)),'unverified-location-hours');
  }
 }
-export function calculatePeriodIntakeAndStructure(t,heads,claim) {
+export function preparePeriodIntakeStructure(t,heads,claim) {
  // Internal kernel only; caller must use the FarmDESIGN NativeTables v1
  // integrity/ownership/coverage guards and resolveHerd(t,true) before calling.
  modeAndCover(t,claim,heads);
@@ -80,6 +80,10 @@ export function calculatePeriodIntakeAndStructure(t,heads,claim) {
   need(Number.isInteger(days),'fractional-grazing-days-unverified');
   return [head,weight,days,read(a,'EDMFactor'),read(a,'STRFactor')];
  });
+ return {farmCrops,farmAnimalProducts,herd};
+}
+export function calculatePeriodIntakeAndStructure(t,heads,claim) {
+ const {farmCrops,farmAnimalProducts,herd}=preparePeriodIntakeStructure(t,heads,claim);
  return {profile:FEED_INTAKE_PROFILE,version:FEED_INTAKE_VERSION,native:false,nativeParity:false,searchEligible:false,
   periods:['GrazingPeriod','NonGrazingPeriod'].map((period,i)=>{
    const supplied={EDM:0,STR:0},required={EDM:0,STR:0},indicators={};
