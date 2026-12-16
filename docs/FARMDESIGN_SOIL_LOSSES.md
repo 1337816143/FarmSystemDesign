@@ -23,6 +23,20 @@ Missing purchases, unverified product or dry weights, a zero dry matter percenta
 5. **粪肥净项 / Net manure.** 挥发净项 V = 逐池的排泄、储存、施用氮损失之和 + 购肥施用氮损失 + 消化液施用修正项。场内粪肥净项 = 畜群排出 + 垫料和饲前损耗 + 作物发酵返回 − V。含购肥的净项 = 场内净项 + 购入肥料总量。V applies to N only. The original OwnManure term already subtracts purchased fertilizer volatilization; it is not an independent measurement of home-produced manure.
 6. **土壤残差 / Residual.** 净沉降 + 非共生固氮（仅 N）+ 直接还土净量 + 含购肥的粪肥净项 − 作物净吸收 − 侵蚀。作物净吸收已经扣除净共生固氮。侵蚀依据 mm/年 × 13,000 kg 土壤/ha/mm × 元素质量分数 × 全场面积。As independent checks, applied pools plus crop digestate and purchased fertilizer net of their adjustments must reproduce total manure, and farm balance minus erosion, V and the direct-return N deduction must reproduce the residual. Neither check substitutes for missing inputs.
 
+### 施用前消化液 / Digestate before field application
+
+在“土壤收支残差与分项 → 查看收支构成”中，现有的作物发酵投入行同时给出消化液总氮、总磷或总钾，按全场 kg 元素/年计。这里采用 4.21.7.0 所核对的纯作物原料路径：粪肥不发酵，作物发酵投入的各元素量等于施用前消化液的相应总量。不是田块实测施用量，不与粪肥净项重复相加。
+
+The soil budget’s **View components** detail reports digestate N, P and K before application, in kg of the element per farm per year. Only for this checked crop-only pathway, each amount equals the crop input to digestion. It occupies that same row. It is neither a measured field application nor an additional term in the budget.
+
+消化液有机氮 = 总氮 − 带符号的矿质氮核算项。矿质氮项为负时，有机氮核算项可高于总氮。施用修正项另列，不能从施用前总氮再扣一次。肥料购入环节资料缺失只影响依赖该环节的项，不据此填补场内粪肥净项或土壤收支残差。
+
+Digestate organic N is total N minus the signed mineral N term. A negative mineral term makes the organic term larger than total N under this convention. The application adjustment is separate. Missing fertilizer data still withhold downstream net manure or residuals that require them.
+
+同一输入核对：六份 4.21.7.0 原始报告的 `Energy.Digestate.Mass.N/P/K`、`MineralN` 和 `OrganicN` 共 30 项，20 项非零，含 1 项负矿质氮。土壤收支明细复用同一次计算中的 `CropProductsToFermentation`、`digestateMineralN`。除已核准的发酵参数外，仍按“作物进入发酵”列示输入，不据此推断消化液组成。
+
+Same-input checks covered 30 values from six original 4.21.7.0 reports, including 20 nonzero values and one negative mineral N term. No second digestion model is used. Unsupported process settings retain the crop-input label and do not imply a digestate composition.
+
 ## 核对 / Checks
 
 六份同版本年度输入，先计算再对照原始报告，不把原报告或保存的 Original 列作为输入。五份可完整计算，另一份购肥量为正而干物率为零，保留可独立核对的分项，不判定该案土壤残差。五份 × 三元素 × 两种尺度共 30 个残差均与原始值相符。15 个施用粪池的九项中间量共 135 项相符，包括五个负储存净释放项。六个消化液矿质氮项中有一个为负。比对容差为 10⁻⁸ + 10⁻¹² × |原始值|。

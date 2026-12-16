@@ -1,8 +1,12 @@
-# FarmSystem Design · v0.4.22 研究预览
+# FarmSystem Design · v0.4.23 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.23：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) 的「项目决策与约束」核对自给产品去向和作物发酵投料。未分配用途的产品按产值核算，不推定为现金销售。发酵投料明确为零时单独确认，空白项不当零处理。六个课程案例的 26 个目标中，24 个目标值与原版同号且在容差内，10 个同时设有限值。这里只核算单个方案。
+
+在「土壤收支残差与分项 → 查看收支构成」中查看施用前消化液总氮、总磷、总钾和矿质氮、有机氮分项。计算示例和核对方法见[试算目标值](docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md)和[土壤收支](docs/FARMDESIGN_SOIL_LOSSES.md)。
 
 v0.4.22：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 土地约束试算 →「项目决策与约束（可选）」中，试改允许调整的变量，核对相关条件，查看并导出本次[目标值](docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md)。每次只核算一个方案，不搜索或排名。
 

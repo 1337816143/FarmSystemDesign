@@ -1,3 +1,17 @@
+## v0.4.23 · 2026-12-16
+
+### 经营利润与作物发酵能量
+
+- 只设最大化目标、未设利润限值时，逐项确认没有指定用途的自给产品。按产量和单价计入作物毛利，不推定为现金销售。蛋类记录仅支持零生产、零分配等已核条件。
+- 作物发酵投料量或比例全部明确为零，且其他来源及转换条件符合要求时，可另行确认零值。改动投料后重新核算，缺项不按零处理。
+- 六个 FarmDESIGN 4.21.7.0 课程案例，经营利润 5/6、发酵能量 5/5，合计 24/26 个目标值与原版同号且在容差内。10 个目标兼作限值。缺少币种及购入肥料干物率为零的项目，经营利润和土壤有机质收支仍保留为空。未启用排序或整场搜索。
+- Confirm crop production value independently of sales and verify an all-zero crop digestion allocation separately. On the six unchanged inputs, 24 of 26 active objectives match the desktop within tolerance. Ten share limits. No changes to the optimizer.
+
+### 施用前消化液中的氮、磷、钾
+
+- 纯作物发酵时，作物投入对应施用前消化液中的氮、磷、钾。新增有机氮分项为总氮减带符号的矿质氮核算项。当前 30 项对照中，6 个有机氮数值为新增核算，其余 24 个沿用已有计算，不向土壤收支重复加总。
+- Organic N is total N minus signed mineral N. Only for the verified crop-only process, the pre-application nutrient totals use existing crop input flows. All 30 same-input values agreed, including one negative mineral N term.
+
 ## v0.4.22 · 2026-12-16
 
 ### 试算方案的目标值

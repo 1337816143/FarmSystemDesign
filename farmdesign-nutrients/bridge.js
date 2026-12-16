@@ -357,7 +357,25 @@ const lossTraceLabels={...gateTraceLabels,GreenManure:['作物直接还土净量
  CropProductsToFermentation:['作物进入发酵','Crop inputs to digestion'],excretion:['排泄','Excretion'],
  storage:['储存','Storage'],application:['粪肥施用','Manure application'],fertilizer:['购肥施用','Fertilizer application'],
  digestate:['消化液施用修正项','Digestate application adjustment'],release:['储存净释放','Net release in storage'],
+ digestateOrganicN:['消化液有机氮核算项','Digestate organic N term'],
  digestateMineralN:['消化液矿质氮核算项','Digestate mineral N term'],greenManureNDeduction:['直接还土氮扣减','Deduction from direct returns']};
+const digestateLabel={
+ N:['施用前消化液总氮','Total digestate N before application'],
+ P:['施用前消化液总磷','Total digestate P before application'],
+ K:['施用前消化液总钾','Total digestate K before application']
+};
+// Reuse the confirmed, crop-only annual soil calculation. No independent
+// fertilizer, loss or yield assumptions enter this presentation layer.
+function beforeApplication(r,t){
+ const f=t.FRM[0];
+ if(f.BioEnergyMicrobialEff!==.35||f.BioEnergyMicrobialCtoN!==12||
+    f.NLossDigestionEP!==.015||f.NLossDigestateAppl!==.05)return null;
+ const total=Object.fromEntries(r.trace.map(row=>[row.element,row.manure.CropProductsToFermentation]));
+ if(!gateNutrients.every(e=>Number.isFinite(total[e])&&total[e]>=0)||!Number.isFinite(r.digestateMineralN))return null;
+ const organic=total.N-r.digestateMineralN;
+ if(!Number.isFinite(organic)||organic<0||organic>Number.MAX_SAFE_INTEGER||(organic!==0&&organic<2**-1022))return null;
+ return {digestateOrganicN:organic};
+}
 function lossReport(d,areaHa,claims){
  if(areaHa===null)throw fault('area');
  const {ANM,MAN}=d.tables,profile=digestionProfile(d.tables),ledger=beddingLedger(d);
@@ -399,20 +417,25 @@ function lossReport(d,areaHa,claims){
    })};
   });
  });
+ const digestate=beforeApplication(r,d.tables);
  const groups=gateNutrients.map(e=>{
   const {inputs,outputs,manure,terms}=r.trace.find(t=>t.element===e);
   const sections=[['inputs',['土壤输入','Soil inputs'],inputs],['outputs',['土壤扣除项','Deductions'],outputs],
    ['manure',['粪肥净项的来源','Sources before volatilization'],manure]];
   if(e==='N')sections.push(['terms',['挥发净项的构成','Components of net volatilization'],terms],
    ['signed',['中间核算项（不另加总）','Intermediate terms, not added again'],
-    {release:r.stages.release,digestateMineralN:r.digestateMineralN,greenManureNDeduction:r.greenManureNDeduction}]);
+    {release:r.stages.release,digestateMineralN:r.digestateMineralN,...digestate,
+     greenManureNDeduction:r.greenManureNDeduction}]);
   const traces=sections.map(([key,label,values])=>({key,label,items:Object.entries(values).map(([k,v])=>
-    cell(lossTraceLabels[k],v,'kg '+e+'/year',map.get('SoilLosses.'+e).reason))}));
+    cell(digestate&&k==='CropProductsToFermentation'?digestateLabel[e]:lossTraceLabels[k],
+     v,'kg '+e+'/year',map.get('SoilLosses.'+e).reason))}));
   return {element:e,name:beddingNames[e],traces,bounds:r.bounds.find(b=>b.key==='sNPK:NutrientFlow.SoilLosses:'+e)||null};
  });
  return {method:['土壤收支残差与分项','Soil budget residuals and components'],rows,groups,notes:[
   ['残差为沉降、非共生固氮、作物直接还土和粪肥净项之和，减去作物净吸收和侵蚀。负值表示账面缺口，不代表实测淋失。','Residual = deposition + non-symbiotic N fixation + direct crop returns + net manure − net crop uptake − erosion. A negative residual is a budget deficit, not measured leaching.'],
   ['场内粪肥净项已扣除购肥施用时的氮挥发；含购肥的净项再加购入总量。各行不可直接相加。','The own-manure term already deducts N volatilization from purchased fertilizer. The total then adds gross purchases. The rows are not additive.'],
+  ...(digestate?[['仅用作物发酵时，本模型中施用前消化液的总氮、总磷、总钾分别等于发酵原料的氮、磷、钾投入量。有机氮核算项等于总氮减去带符号的矿质氮项。',
+   'For this crop-only pathway, digestate N, P and K before application equal the corresponding crop inputs. Organic N is total N minus the signed mineral term.']]:[]),
   ['储存净释放和消化液修正项保留原版符号。负的消化液矿质氮核算项不表示氮存量为负。','Storage release and digestate adjustments retain the original signs. A negative digestate mineral N term is not a negative physical stock.'],
   ['仅核对所选土壤残差限值，不判断整个方案是否可行。','Only selected soil residual limits are checked. Overall feasibility is not assessed.']
  ]};

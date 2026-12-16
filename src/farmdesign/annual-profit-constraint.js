@@ -23,11 +23,28 @@ const ratio=v=>Number.isFinite(v)&&v>=0&&v<=1;
 // A valid annual budget can have a wider scope than this native-limit check.
 // In particular a user-entered price per tonne is valid for the independent
 // budget, but does not match the direct amount × price convention checked here.
-function priceBasis(t,finance){
+// No new revenue category. These are already represented in the independent
+// annual ledger, and were checked only on an objective with no enabled limits.
+const cropUses=['ToSoil','ToAnimals','ToBedding','ToHomeUse','ToBurning','ToFireWood','ToEnergyProduction'];
+function confirmUnassignedProducts(t,finance,goalOnly){
+  const ids=finance.noAllocationProductIds;
+  if(!ids.length)return;
+  // The reconstructed annual run has checked the complete ID set against this
+  // document. A missing value is not zero; a price times yield is not a sale.
+  check(goalOnly&&finance.noSeparateCostOrRevenueLedgers===true,'unallocated-self-supply');
+  const crops=new Map(t.PRD.map(p=>[p.PrdID,p]));
+  for(const id of ids){
+    const p=crops.get(id);
+    check(p?.FullSelfSupply===true&&cropUses.every(k=>p[k]===0)&&
+      Number.isFinite(p.FreshPrice)&&p.FreshPrice>=0&&Number.isFinite(p.FreshYield)&&p.FreshYield>=0,
+      'unallocated-self-supply');
+  }
+}
+function priceBasis(t,finance,goalOnly){
   const {FRT,PST}=finance.costUnitDeclarations;
   check(FRT.length+PST.length<=ANNUAL_FORM_LIMIT&&
     [...FRT,...PST].every(row=>row.amountUnit===row.pricePer),'different-price-basis');
-  check(!finance.noAllocationProductIds.length,'unallocated-self-supply');
+  confirmUnassignedProducts(t,finance,goalOnly);
   for(const m of t.MAN){
     check(typeof m.FullSelfSupply==='boolean'&&Number.isFinite(m.Price)&&m.Price>=0&&
       (m.FullSelfSupply||m.Price===0)&&ratio(m.FractionToSoil)&&ratio(m.FractionBeddingMaterial)&&
@@ -39,7 +56,13 @@ function priceBasis(t,finance){
     'unsupported-profit-herd');
   for(const p of t.APR){
     const type=p.ProductType.toLowerCase();
-    check((type==='milk'||(type==='meat'&&p.MarketableProportion===animals.get(p.AnmID).Carcass/100))&&
+    // A declared but inactive egg product cannot create returns, feed costs
+    // or home use. A positive harvest, missing mass, nonzero use or sale
+    // requires its own validated path. Do not broaden the active limit.
+    const inactiveEgg=goalOnly&&type==='eggs'&&p.Production===0&&p.ToAnimals===0&&p.ToHomeUse===0&&
+      p.FullSelfSupply===false&&p.MarketableProportion===1&&p.FractionNonGrazPeriod===0&&
+      Number.isFinite(p.FreshPrice)&&p.FreshPrice>=0;
+    check((inactiveEgg||type==='milk'||(type==='meat'&&p.MarketableProportion===animals.get(p.AnmID).Carcass/100))&&
       ratio(p.FractionNonGrazPeriod),'unsupported-profit-product');
   }
 }
@@ -80,7 +103,7 @@ async function reviewProfit(document,annualRun,goalOnly){
   const currency=d.tables.ECN[0].Currenc,unit=currency+'/year';
   check(result.supported==='annual-labour-and-budget'&&result.financeReason===null&&currency&&
     finance?.currency?.sourceLabel===currency&&result.currencyIdentity===finance.currency.kind,'unavailable-profit');
-  priceBasis(d.tables,finance);
+  priceBasis(d.tables,finance,goalOnly);
   const metric=result.metrics.find(m=>m.key===metricKey);
   check(metric?.status==='finite'&&metric.source===ANNUAL_PROFILE&&metric.unit===unit&&
     Number.isFinite(metric.value),'invalid-annual-measurement');

@@ -299,6 +299,21 @@ def verify_nutrient_pilot(browser,base,out,check):
         loss.locator('.np-gate-cards').screenshot(path=str(out/f'farmdesign-soil-residual-{width}-{lang}.png'),animations='disabled')
         for detail in loss.locator('details.np-gate-sources').all():
             detail.locator('summary').click()
+        # Reuse the corresponding crop-input term in each element's details.
+        # Neither a second gross contribution nor a second aggregate may appear.
+        def one_detail(e,zh,en,value):
+            pairs=loss.locator(f'[data-loss-element="{e}"] dl div').evaluate_all('''rows=>rows.map(el=>[
+              el.querySelector('dt').textContent,el.querySelector('.np-numeric')?.textContent,
+              el.querySelector('small')?.textContent])''')
+            found=[(n,u) for text,n,u in pairs if (lang=='en' or zh in text) and (lang=='zh' or en in text)]
+            return len(found)==1 and found[0][1]=='kg '+e+'/year' and abs(float(found[0][0])-value)<1e-9
+        mineral=(.27-12*.92*.45*.35/12)/.65
+        test('digestate composition is visible once, before field application and signed adjustment',
+             all(one_detail(e,'施用前消化液总'+zh,'Total digestate '+e+' before application',v)
+                 for e,zh,v in [('N','氮',.27),('P','磷',.036),('K','钾',.06)])
+             and one_detail('N','消化液矿质氮核算项','Digestate mineral N term',mineral)
+             and one_detail('N','消化液有机氮核算项','Digestate organic N term',.27-mineral)
+             and 'Crop inputs to digestion' not in loss.inner_text() and '作物进入发酵' not in loss.inner_text())
         test('all three soil traces fit the viewport; only nitrogen has volatilization',
              loss.locator('dl').count()==11 and loss.locator('[data-loss-element="N"] dl').count()==5
              and loss.locator('th').evaluate_all("(els)=>els.every(e=>getComputedStyle(e).position==='static')")
@@ -322,7 +337,7 @@ def verify_nutrient_pilot(browser,base,out,check):
                     }
                     return true;
                   };
-                  return root.querySelectorAll('.np-numeric').length===68 && cells.every(fits)
+                  return root.querySelectorAll('.np-numeric').length===69 && cells.every(fits)
                     && [...root.querySelectorAll('th')].every(wholeWord)
                     && document.documentElement.scrollWidth<=innerWidth+1;
                  }'''))

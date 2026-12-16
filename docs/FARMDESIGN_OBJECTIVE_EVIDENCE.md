@@ -9,17 +9,21 @@ Open Land limits → Saved decisions and limits. Check the trial inputs, confirm
 | 经营利润 / Operating profit | 最大 / Max | 项目原币/年，核对 19 项台账；可以只作目标或兼作限值。Project currency/year, 19 ledger terms; objective alone or shared with an active limit. |
 | 固定劳力结余 / Regular labour balance | 最大 / Max | 小时/年；用已确认的畜群和家庭劳动年度核算。Hours/year; confirmed annual herd and household labour run; shared limit. |
 | 全场氮收支 / Farm nitrogen balance | 最小 / Min | kg N/ha/year；须单独核实限值口径、面积与全场年量。Independently check annual, area and per-hectare basis; shared limit. |
-| 作物底物甲烷产能 / Methane energy from crop products | 最大 / Max | MJ/year，仅有正值且无其他能源来源的年度核算；不是饲料能量。Positive crop digestion only; not feed energy. Objective only. |
+| 作物底物甲烷产能 / Methane energy from crop products | 最大 / Max | MJ/year。只计作物发酵；全部投料为零须单独确认。Crop digestion only; an all-zero allocation needs separate confirmation. No feed energy. Objective only. |
 | 土壤有机质收支 / Soil organic matter balance | 最大 / Max | kg OM/ha/year，按已核对的农场面积换算；保留负值。Divide annual balance by confirmed area. A deficit is negative. |
 | 温室气体排放 / Greenhouse gas emissions | 最小 / Min | t CO₂eq/ha/year，沿用 4.21.7.0 的折算系数，甲烷 21、氧化亚氮 310。Use the archived model's factors: CH₄ 21, N₂O 310. |
 
 ## 六个项目的原始输入 / Six baseline projects
 
-六份 4.21.7.0 存档启用 26 个目标。相同输入下，网页端与原版的 22 个目标数值同号且在容差内：经营利润 4/6，固定劳力结余 6/6，全场氮收支 1/1，作物底物甲烷产能 4/5，土壤有机质收支 5/6，温室气体排放 2/2。10 个目标也有启用的上下限，这些值与约束共用，不另计为新的约束。
+六份 4.21.7.0 存档启用 26 个目标。相同输入下，网页端与原版的 24 个目标数值同号且在容差内：经营利润 5/6，固定劳力结余 6/6，全场氮收支 1/1，作物底物甲烷产能 5/5，土壤有机质收支 5/6，温室气体排放 2/2。10 个目标也有启用的上下限，这些值与约束共用，不另计为新的约束。
 
-四个目标未给出试算值：一个项目缺少币种，另一个项目的自产饲料分配条件不完整，两者均未核算经营利润；一个项目没有符合条件的正值作物底物甲烷产能；一份存档填报了外购肥料，干物率为零，无法确认有机质投入。每公顷氮收支的原始单位栏为空，须另行核对年量、面积与每公顷口径。
+5 个作物发酵目标中，4 个为正，另 1 个确认各产品投料量或权重均为零，原版年值也为零。部分自给产品未分配用途，逐项核实后按产量与单价计算产值，不当作销售额。
 
-Of 26 enabled goals, 22 matched version 4.21.7.0 on the six baseline inputs: 4/6 operating profits, 6/6 regular labour balances, 1/1 farm N balance, 4/5 crop methane energy values, 5/6 soil OM balances and 2/2 GHG totals. Ten of those values are also used for active bounds. Two profits lacked a currency or a supported feed allocation. One case lacked positive eligible crop methane energy and one had fertilizer purchases with a zero dry matter fraction. These four values are withheld. The N balance's original unit field is blank; verify the per-hectare basis from the annual ledger and area.
+未核算的 2 个目标来自同一个项目：缺少币种，无法确认经营利润的单位；外购肥料的干物率填为零，无法确认土壤有机质投入。另有 1 个氮收支目标的原始单位栏为空，须单独核对年量、面积与每公顷口径。
+
+The six original projects have 26 active goals. The web trial matched 24 signed baseline values within tolerance: 5/6 operating profits, 6/6 regular labour balances, 1/1 farm N balance, 5/5 crop digestion energy totals, 5/6 soil OM balances and 2/2 GHG totals. Ten goals also have enabled limits. Four crop energy totals were positive. The other was exactly zero: each product had zero allocation to digestion, confirmed separately. For unallocated self-supplied products, verified production value is included in the crop margin, not assumed cash sales.
+
+One project lacks a currency label and records purchased fertilizer with a zero dry matter fraction. These prevent an operating profit and a soil OM balance from being reported. The original N balance carries no unit; verify the annual ledger, area and per-hectare basis separately.
 
 [作物底物甲烷产能 / Crop energy](FARMDESIGN_CROP_ENERGY_OBJECTIVE.md) · [有机质与温室气体 / Environment](FARMDESIGN_ENVIRONMENTAL_OBJECTIVES.md) · [试算与限值 / Saved limits](FARMDESIGN_SAVED_DECISIONS.md)
 
@@ -31,4 +35,4 @@ Of 26 enabled goals, 22 matched version 4.21.7.0 on the six baseline inputs: 4/6
 4. Dormant bounds stay dormant. No inference about weighting, rounding fractional headcounts, initialization, repair, feasibility, selection, convergence or equivalence to a native optimization run.
 
 合成测试 / Synthetic checks:
-`node --test tests/farmdesign-environmental-objectives.test.mjs tests/farmdesign-objective-evidence.test.mjs tests/farmdesign-annual-crop-energy-objective.test.mjs tests/farmdesign-annual-profit-constraint.test.mjs tests/farmdesign-native-candidate-review.test.mjs`
+`node --test tests/farmdesign-environmental-objectives.test.mjs tests/farmdesign-objective-evidence.test.mjs tests/farmdesign-annual-crop-energy-objective.test.mjs tests/farmdesign-annual-profit-constraint.test.mjs tests/farmdesign-native-candidate-review.test.mjs tests/farmdesign-zero-eggs-profit.test.mjs tests/farmdesign-zero-allocation-energy.test.mjs`

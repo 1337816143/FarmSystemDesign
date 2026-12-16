@@ -72,7 +72,11 @@ t.MAN=[{ManID:4,FrmID:methane.farmId,FractionToBiogas:0,FractionToFirewood:0}];
 Object.assign(t.PRD[0],{PrdID:31,AshContent:20,ToHomeUse:75,ToEnergyProduction:25,DegradationRateEP:.5,FullSelfSupply:true});
 methane.optimization.variables=methane.optimization.variables.slice(0,1);
 methane.optimization.indicators[0]={...role(methane,'EnergyFlow','EnergyProduction','TotalEnergyProduced',0,3),Constrain:false,Weight:0};
-console.log(JSON.stringify({herd,budget,feed,land,nutrient,uncertain,mixed,objectives,budgetGoal,methane}));
+const zeroGas=structuredClone(methane);
+zeroGas.tables.MAN[0].FractionToSoil=1;
+zeroGas.tables.PRD[0].ToEnergyProduction=0;
+zeroGas.optimization.variables=[edit(zeroGas,27,'CropProduct','ToEnergyProduction',31,40)];
+console.log(JSON.stringify({herd,budget,feed,land,nutrient,uncertain,mixed,objectives,budgetGoal,methane,zeroGas}));
 """
 examples = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=root))
 
@@ -124,8 +128,14 @@ def verify(browser, width, lang, offline):
     def load(name):
         src = examples[name]
         fd.locator('#fd-import').set_input_files({'name':name+'.json','mimeType':'application/json','buffer':json.dumps(src).encode()})
-        page.wait_for_function("id=>JSON.parse(localStorage.getItem('farmsystem-farmdesign-browser-v1')).document.farmId===id",arg=src['farmId'])
+        # Several successive fixtures share a farm ID, including methane and zeroGas.
+        # Wait for the imported document itself before freezing the no-write snapshot.
+        page.wait_for_function("""expected=>{
+            const doc=JSON.parse(localStorage.getItem('farmsystem-farmdesign-browser-v1'))?.document;
+            return doc?.farmId===expected.farmId&&JSON.stringify(doc)===JSON.stringify(expected);
+        }""",arg=src)
         saved = snapshot()
+        ok(json.loads(saved)['document']==src,'the saved snapshot matches the newly imported '+name+' project')
         open_review()
         return saved
 
@@ -495,7 +505,33 @@ def verify(browser, width, lang, offline):
     ok(abs(bio['rows'][0]['value']-180.432)<1e-8 and 'MJ/year' in data('output="25"').inner_text(),
        'crop methane gross energy, not feed energy')
     crop.locator('[name=methane-crops]').uncheck()
-    ok(download('goal-download')['counts']['measured']==0 and snapshot()==saved,'withdraw energy, no stored writes')
+    withdrawn=download('goal-download')
+    ok(withdrawn['counts']['measured']==0 and withdrawn['rows'][0]['value'] is None,'withdraw energy')
+    ok(snapshot()==saved,'withdrawing energy never changes the imported project')
+    saved=load('zeroGas')
+    zero=show_form('[data-fdr-goal="cropEnergy"]')
+    confirm=zero.locator('[name=methane-zero]')
+    ok(not confirm.is_checked() and confirm.is_visible() and zero.evaluate('e=>e.scrollWidth<=e.clientWidth+2')
+       and download('goal-download')['rows'][0]['value'] is None,'zero requires an explicit confirmation')
+    tick(zero)
+    zero.locator('button[type=submit]').click()
+    checked=download('goal-download')
+    ok(checked['counts']['measured']==1 and checked['rows'][0]['value']==0 and
+       'MJ/year' in data('output="25"').inner_text(),'a confirmed zero is measured')
+    confirm.uncheck()
+    ok(download('goal-download')['rows'][0]['value'] is None,'withdraw zero confirmation')
+    edit(27,25)
+    bio=show_form('[data-fdr-goal="cropEnergy"]')
+    ok(not bio.locator('[name=methane-zero]').count() and not bio.locator('input:checked').count() and
+       download('goal-download')['counts']['measured']==0,'positive trial uses its own new form')
+    tick(bio)
+    bio.locator('button[type=submit]').click()
+    ok(abs(download('goal-download')['rows'][0]['value']-180.432)<1e-8 and snapshot()==saved,
+       'positive methane after a trial weight increase, original unchanged')
+    edit(27,0)
+    zero=show_form('[data-fdr-goal="cropEnergy"]')
+    ok(not zero.locator('[name=methane-zero]').is_checked() and download('goal-download')['rows'][0]['value'] is None,
+       'restoring zero does not inherit approval')
     ok(not failures,'no unexpected request or page error')
     context.close()
     return {'width':width,'language':lang,'offline':offline,'passed':len(checks),'checks':checks}

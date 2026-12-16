@@ -5,7 +5,7 @@
 import {digest,TABLES} from './document.js';
 import {activeIndicators,requireDecision as check} from './native-decision-contract.js';
 import {objectiveBranch,OM_GOAL,GHG_GOAL} from './native-objective-review.js';
-import {ENERGY_UNITS,ENERGY_CONFIRMATION} from './annual-crop-energy-objective.js';
+import {ENERGY_UNITS,ENERGY_CONFIRMATION,ZERO_ENERGY_CONFIRMATION,hasZeroCropAllocation} from './annual-crop-energy-objective.js';
 import {specification} from '../../farmdesign-nutrients/bridge.js';
 import {digestionProfile} from '../../farmdesign-nutrients/engines/animal-product-flows.js';
 import {SOIL_LOSS_SCHEMA,SOIL_LOSS_SCOPE,SOIL_LOSS_UNITS,SOIL_LOSS_ASSUMPTIONS}
@@ -33,10 +33,13 @@ export function objectiveFields(doc,branch){
   if(branch==='cropEnergy'){
     if(t.MAN.some(m=>m.FractionToBiogas!==0||m.FractionToFirewood!==0))return {blocked:'manure-or-wood'};
     if(t.PRD.some(p=>p.ToBurning!==0||p.ToFireWood!==0))return {blocked:'crop-burning-or-wood'};
-    if(!t.PRD.some(p=>p.ToEnergyProduction>0))return {blocked:'no-positive-crop-energy'};
+    const zero=!t.PRD.some(p=>p.ToEnergyProduction>0);
+    if(zero&&!hasZeroCropAllocation(doc))return {blocked:'no-positive-crop-energy'};
     const missing=noProducts(t);
     if(missing.length>250)return {blocked:'scope-too-large'};
     return {fields:[
+      ...(zero?[box('methane-zero','所有作物产品本年用于发酵的数量或权重均为零，已逐项确认，未留空。',
+        'I confirm that each crop product’s annual amount or weight allocated to digestion is zero, not blank.')]:[]),
       box('methane-coverage','核对同一农场同一模拟年的全部台账。产能只来自作物底物发酵，不含粪肥、焚烧、薪柴或其他能源。',
         'All ledgers cover this farm and year. Energy comes only from crop digestion, with no manure, burning, fuelwood or other sources.'),
       box('methane-crops','面积为 ha，鲜产量为 kg/ha/年，干物质和灰分含量为百分比。作物去向按 kg 干物质/年或完全自给模式下的分配权重填写。',
@@ -74,7 +77,9 @@ export async function objectiveDeclaration(document,branch,form,expectedDigest){
     new Set(keys).size===keys.length&&fields.every(f=>Object.hasOwn(data,f.key)&&
       (f.number?f.key==='area':data[f.key]==='confirmed')),'incomplete-objective-form');
   const t=d.tables,tableCounts=Object.fromEntries(Object.entries(t).map(([k,v])=>[k,v.length]));
-  if(branch==='cropEnergy')return {schema:ENERGY_CONFIRMATION,sourceInputDigest:hash,units:{...ENERGY_UNITS},
+  if(branch==='cropEnergy')return {
+    ...(Object.hasOwn(data,'methane-zero')?{schema:ZERO_ENERGY_CONFIRMATION,confirmedZeroAllocation:true}:
+      {schema:ENERGY_CONFIRMATION}),sourceInputDigest:hash,units:{...ENERGY_UNITS},
     completeAnnualCoverage:true,noOtherEnergySources:true,tableCounts,certifiedNoProductCropIds:noProducts(t)};
   const area=data.area,actual=t.RCR.reduce((sum,r)=>sum+r.Area,0);
   check(typeof area==='string'&&area.length<=64&&/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(area)&&

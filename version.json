@@ -1,6 +1,6 @@
 {
-  "version": "0.4.22",
-  "name": "FarmDESIGN trial objectives and on-farm digestate",
+  "version": "0.4.23",
+  "name": "FarmDESIGN profit, crop methane and digestate nitrogen",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "FarmDESIGN → Land limits → Saved decisions and limits. Check one trial against its enabled objectives. Confirm the applicable labour, finance, nitrogen balance, crop methane, organic matter and greenhouse gas inputs.",
-    "Download objective values separately. A shared objective and limit use the same measurement. Unsupported values remain blank. No automatic ranking or search is performed.",
-    "Annual feed accounting: load the crop digester example to trace crop digestate and stored manure into annual and per-hectare dry matter, organic matter and carbon flows."
+    "Operating profit without enabled limits: confirm unassigned crop uses. Product value enters the crop margin without inferring cash sales. Only inactive egg rows in this extension are supported.",
+    "An explicit annual zero crop allocation to the digester can be verified separately. Changing the allocation requires a new confirmation.",
+    "Soil budget components show crop digestate N, P and K before field application, including signed mineral N and organic N. No extra return is added to the soil balance."
   ],
-  "engineDigest": "1660acccdde091bc4002ce553cbd8cf31a8e21186c42e03be6897b70e74c8856",
+  "engineDigest": "595cc4b6ac503c9b2a6484b8a071c03b3c93706be47b206032a7356227fecc90",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

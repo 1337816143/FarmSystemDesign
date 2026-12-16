@@ -168,8 +168,8 @@ export function annualPanel(doc,state,lang,t){
       'I confirm the blank household casual labour field means zero hours.'):'');
   const qualifiers=noProducts.map((r,i)=>checkbox(t,draft,'no-product-'+i,
     '作物 '+esc(r.Name||r.CrpID)+' 确认无可报告产品。','No reportable product for '+esc(r.Name||r.CrpID)+'.')).join('')+
-    noAllocations.map((r,i)=>checkbox(t,draft,'no-allocation-'+i,'自给产品 '+esc(r.Name||r.PrdID)+' 确认未分配用途。',
-      'No destination allocated for '+esc(r.Name||r.PrdID)+'.')).join('');
+    noAllocations.map((r,i)=>checkbox(t,draft,'no-allocation-'+i,'自给产品 '+esc(r.Name||r.PrdID)+' 未分配用途；其产值计入作物毛利，不作为销售收入。',
+      'No use assigned to '+esc(r.Name||r.PrdID)+'. Its production value enters the crop margin, not cash sales.')).join('');
   const rowOptions=[['','请选择','Choose'],['kg/kg','千克 · 每千克','kg · per kg'],
     ['kg/tonne','千克 · 每公吨','kg · per tonne'],['litre/litre','升 · 每升','L · per L']];
   const costs=Object.entries(COST_FIELDS).map(([table,key])=>doc.tables[table].map((r,i)=>{

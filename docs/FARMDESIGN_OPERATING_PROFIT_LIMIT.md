@@ -29,3 +29,11 @@ Three of six saved 4.21.7.0 baseline runs enabled the profit limit. The other th
 
 - Node: `node --test tests/farmdesign-annual-profit-constraint.test.mjs`
 - Browser: `python tests/farmdesign_annual_profit_limit_browser.py` (or `--built` after building the site)
+
+## 只作目标的经营利润 / Profit without an enabled bound
+
+此处只适用于「项目决策与约束」中列为最大化目标、未启用利润上下限的项目。逐项确认自给产品的七种用途均为零后，其产值仍按产量与单价计入作物毛利，不计为现金销售额。蛋类记录限产量、自用、饲用和非放牧期比例均为零，商品比例为 1，且未启用自给分配。蛋类实际产量非零时不套用这一条件。
+
+This extension is limited to a profit objective with no enabled bound. For a self-supplied product, confirm all seven uses are zero. The annual crop margin includes production value, not inferred cash sales. The egg record is supported only with no production, feeding or home use, a zero non-grazing fraction, a unit marketable fraction and self-supply disabled. It does not establish the calculation of a productive egg flock.
+
+币种、数量单位、单价分母、附加收支的核对要求不变；启用上下限的经营利润仍按上面的条件核对。A source currency label and direct price units remain mandatory. The existing checks on active profit limits are unchanged.
