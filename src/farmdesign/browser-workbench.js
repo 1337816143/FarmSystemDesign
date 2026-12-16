@@ -1,3 +1,4 @@
+import {showOperatingProfitLimit} from './annual-profit-panel.js';
 import {showRegularLabourLimit} from './annual-regular-panel.js';
 import {mountLandIntervals} from './land-interval-panel.js';
 import {esc,csv,download} from '../utils.js';
@@ -133,6 +134,7 @@ export function mountBrowserDesign(root,lang='zh'){
     ${error?`<p role="alert" class="fd-alert error">${esc(error)}</p>`:''}
     ${message?`<p role="status" class="fd-alert">${esc(message)}</p>`:''}
     ${panel}</div>`;
+    if(tab==='annual'&&state.annual.run)showOperatingProfitLimit(root,doc,state.annual.run,t);
     if(tab==='annual'&&state.annualHerd.run)showRegularLabourLimit(root,doc,state.annualHerd.run,t);
     if(tab==='land')disposeLand=mountLandIntervals(root.querySelector('[data-land-panel]'),doc,t);
     root.querySelectorAll('.bd-scroll,.fd-table-nav').forEach((el,i)=>{

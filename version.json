@@ -1,6 +1,6 @@
 {
-  "version": "0.4.12",
-  "name": "FarmDESIGN feed energy, protein and NPK components",
+  "version": "0.4.13",
+  "name": "FarmDESIGN feed self-supply and operating profit limits",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Compare feed energy and protein supplied and required for grazing and non-grazing periods under an explicitly confirmed feed system.",
-    "Check enabled energy and protein bounds on the current input only.",
-    "Inspect 13 nitrogen, phosphorus and potassium flow components per farm and per hectare. No full balance or whole-farm optimizer is claimed."
+    "Compare the farm-sourced share of intake, feed structure, energy and protein for grazing, non-grazing and the full year. No percentage is reported when supply is zero.",
+    "Review the operating profit limit in the original currency, with crop and animal margins and nine cost items. An objective alone does not trigger a limit check.",
+    "Both checks run locally on the current input. They do not change the whole-farm optimizer."
   ],
-  "engineDigest": "97b7a1e6d86c4389a8721cce7de4ba7996908e836bf262955778198e1d5e697b",
+  "engineDigest": "85929275a9d65436c9526dbe3f6bec2336948768b71b07728799be0345ee82b5",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

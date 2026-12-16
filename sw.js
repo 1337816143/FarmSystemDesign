@@ -1,11 +1,12 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.12';
+const VERSION='0.4.13';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
 const FARMSTEPS_SHELL=['./farmsteps.css','./src/farmsteps/ui.js','./src/farmsteps/model.js','./src/farmsteps/worker.js','./src/farmsteps/identity.generated.js','./src/farmsteps/fixtures.js','./docs/FARMSTEPS.md'];
 const SHELL=['./','./index.html','./styles.css','./studio.css','./research.css','./language.css','./redesign.css','./route-b-lab.css','./version.json','./vendor/leaflet.js','./vendor/leaflet.css','./src/version.js','./src/research.js','./src/hainan-atlas.js','./src/regional-data.js','./data/hainan/landcover-preview.png','./data/hainan/landcover-main-island-summary.json','./data/hainan/soil-ph-preview.png','./data/hainan/soil-ph-values.png','./data/hainan/soil-soc-preview.png','./data/hainan/soil-soc-values.png','./data/hainan/county-reference-2017.geojson','./src/i18n.js','./src/translations.generated.js','./src/evidence.generated.js','./icon.svg','./manifest.webmanifest','./src/app.js','./src/data.js','./src/model.js','./src/results.js','./src/frozen-run.js','./src/metric-contracts.js','./src/engine-identity.generated.js','./src/release-state.js','./src/provenance-ui.js','./src/map.js','./src/charts.js','./src/utils.js','./src/optimizer.worker.js'];
 SHELL.push('./src/farmdesign/annual-regular-constraint.js','./src/farmdesign/annual-regular-panel.js','./docs/FARMDESIGN_REGULAR_LABOUR_LIMIT.md');
+SHELL.push('./src/farmdesign/annual-profit-constraint.js','./src/farmdesign/annual-profit-panel.js','./docs/FARMDESIGN_OPERATING_PROFIT_LIMIT.md');
 SHELL.push('./docs/FARMDESIGN_NATIVE_DECISION_REPLAY.md','./src/farmdesign/land-interval-panel.js','./src/farmdesign/land-interval-probe.js','./src/farmdesign/native-decision-contract.js','./src/farmdesign/native-reference-replay.js');
 SHELL.push('./src/map-tools.js','./src/model-provenance.js','./docs/MODEL_VERSION_REGISTER.md',...FARMSTEPS_SHELL,'./src/twin/model.js','./src/twin/ui.js','./docs/research/CASE_VILLAGE_DIGITAL_TWIN.md');
 SHELL.push('./src/study-records.js','./src/study-ui.js','./src/working-context.js','./src/scenario-batch.js','./src/scenario-batch-ui.js','./src/study-worker.js');
@@ -22,6 +23,7 @@ SHELL.push('./src/farmdesign/annual-structure.js','./src/farmdesign/annual-struc
 SHELL.push('./farmdesign-nutrients/index.html','./farmdesign-nutrients/preview.css','./farmdesign-nutrients/preview.js','./farmdesign-nutrients/bridge.js','./farmdesign-nutrients/demo.mjs','./farmdesign-nutrients/engines/fertilizer-imports.js','./farmdesign-nutrients/engines/soil-components.js','./farmdesign-nutrients/engines/bedding-to-manure.js','./farmdesign-nutrients/engines/crop-product-flows.js','./docs/FARMDESIGN_NUTRIENT_PILOT.md');
 SHELL.push('./farmdesign-nutrients/engines/native-npk-direct.js','./docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md');
 SHELL.push('./farmdesign-feed/index.html','./farmdesign-feed/pilot.css','./farmdesign-feed/pilot.js','./farmdesign-feed/demo.mjs','./src/farmdesign/annual-feed-intake.js','./docs/FARMDESIGN_ANNUAL_FEED_INTAKE.md','./farmdesign-feed/energy-panel.js','./src/farmdesign/annual-feed-energy.js','./docs/FARMDESIGN_ANNUAL_FEED_ENERGY.md');
+SHELL.push('./src/farmdesign/annual-feed-self-supply.js','./farmdesign-feed/self-supply-panel.js','./docs/FARMDESIGN_ANNUAL_FEED_SELF_SUPPLY.md');
 SHELL.push('./src/farmdesign/native-pesticide-ledger.js','./docs/FARMDESIGN_PESTICIDE_LEDGER.md');
 SHELL.push('./src/farmdesign/release-evidence.js','./docs/FARMDESIGN_BROWSER_RELEASE.md');
 SHELL.push('./farmdesign.css','./src/farmdesign/ui.js','./src/farmdesign/api.js','./src/farmdesign/document.js','./src/farmdesign/input-controls.js','./src/farmdesign/original-ui.js','./src/farmdesign/original-language.js','./docs/FARMDESIGN_ORIGINAL_INTERFACE.md','./data/farmdesign/author-cases-2019.json','./data/farmdesign/native-field-map.json');

@@ -2,7 +2,8 @@ import {TABLES,parseDocument,digest} from '../src/farmdesign/document.js';
 import {describeAnnualFeedEnergy,evaluateAnnualFeedEnergy,evaluateAnnualFeedIntake} from '../src/farmdesign/annual-structure.js';
 import {energyDeclaration,energyReady,energyRequired,renderEnergyPanel} from './energy-panel.js';
 import {FEED_INTAKE_SCHEMA,FEED_INTAKE_UNITS} from '../src/farmdesign/annual-feed-intake.js';
-import {feedDemo} from './demo.mjs';
+import {feedDemo,mixedFeedDemo} from './demo.mjs';
+import {calculateSelfSupply,renderSelfPanel} from './self-supply-panel.js';
 
 const root=document.querySelector('#feed-pilot');
 const languages=['zh','en','both'];
@@ -10,6 +11,10 @@ let lang=new URLSearchParams(location.search).get('lang');
 if(!languages.includes(lang))lang='zh';
 let current=null,loadedLabel='',confirmed=new Set(),emptyCrops=[],report=null,error='',epoch=0,busy=false;
 let energyEpoch=0,energy=emptyEnergy();
+let selfEpoch=0,selfSupply=emptySelf();
+function emptySelf(){return {checked:false,report:null,error:'',busy:false};}
+function resetSelf(){selfEpoch++;selfSupply=emptySelf();}
+function selfMarkup(){return renderSelfPanel(selfSupply,current,energy.report,{t,esc,n,periodLabel});}
 function emptyEnergy(){return {scope:null,confirmed:new Set(),report:null,error:'',busy:false};}
 const keys=Object.keys(TABLES),required=()=>['complete','units','periods',...emptyCrops.map(x=>'no-product-'+x.CrpID)];
 const MAX_FILE=8*1024*1024;
@@ -18,7 +23,7 @@ const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
 const enabled=()=>!!current&&required().every(k=>confirmed.has(k));
 const n=x=>Number.isFinite(x)?esc(new Intl.NumberFormat('en-US',{maximumFractionDigits:6}).format(x)):'—';
 const tabs=()=>languages.map((mode,i)=>'<button class="feed-tab" type="button" data-lang="'+mode+'" aria-pressed="'+(mode===lang)+'">'+['中文','English','中英'][i]+'</button>').join('');
-function invalidate(){epoch++;busy=false;report=null;error='';energyEpoch++;energy=emptyEnergy();}
+function invalidate(){epoch++;busy=false;report=null;error='';energyEpoch++;energy=emptyEnergy();resetSelf();}
 function reset(){invalidate();current=null;loadedLabel='';confirmed=new Set();emptyCrops=[];}
 function intakeDeclaration(snapshot){
  return {schema:FEED_INTAKE_SCHEMA,sourceComplete:true,periodsReviewed:true,units:FEED_INTAKE_UNITS,
@@ -105,21 +110,27 @@ function render() {
   '<a href="../index.html#farmdesign">'+t('返回 FarmDESIGN','Back to FarmDESIGN')+'</a>'+tabs()+'</nav><header><small>'+
   t('4.21.7.0 输入结构 · 浏览器独立核算','4.21.7.0 INPUT STRUCTURE · INDEPENDENT BROWSER CALCULATION')+
   '</small><h1>'+t('FarmDESIGN 年度饲料核算','FarmDESIGN annual feed calculation')+'</h1><p>'+
-  t('核对放牧期和非放牧期的采食量与结构。另行确认文件的饲料体系后，可核算两期能量与蛋白。','Check intake and structure in both periods. Energy and protein can be calculated separately after the source feed system is confirmed.')+
+  t('核对放牧期和非放牧期的采食量与结构。确认饲料体系和各产品用途后，可核算能量、蛋白及饲料自给率。','Check intake and structure in both periods. Confirm the feed system and product uses to calculate energy, protein and feed self-supply.')+
   '</p><a href="../docs/FARMDESIGN_ANNUAL_FEED_INTAKE.md">'+t('方法、单位与原版对照','Methods, units and original comparison')+'</a></header>'+
   '<section><h2 id="fd-feed-file-heading" tabindex="-1">'+t('选择输入','Choose input')+'</h2>'+
   '<p>'+t('所选文件只在此页内处理，不上传，也不读取其他已保存项目。','The selected file stays in this page; no upload or other saved projects are accessed.')+'</p><div class="feed-actions">'+
-  '<button type="button" class="feed-tab" data-feed-demo>'+t('载入虚构示例','Load fabricated example')+'</button><label class="feed-file">'+
+  '<button type="button" class="feed-tab" data-feed-demo>'+t('载入虚构示例','Load fabricated example')+'</button>'+
+  '<button type="button" class="feed-tab" data-self-demo>'+t('载入自产与外购混合示例','Load mixed-source example')+'</button><label class="feed-file">'+
   t('选择 NativeTables v1 JSON','Choose NativeTables v1 JSON')+' <input id="fd-feed-import" type="file" accept=".json,application/json"></label></div>'+source+
   '<div id="fd-feed-errors" aria-live="polite">'+(error?'<p role="alert" data-feed-error>'+t(...(err[error]||err.invalid))+'</p>':'')+
-  '</div>'+count+form+'</section><div id="fd-feed-output">'+results(report)+'</div><div id="fd-feed-energy-section">'+energyMarkup()+'</div>';
+  '</div>'+count+form+'</section><div id="fd-feed-output">'+results(report)+'</div><div id="fd-feed-energy-section">'+energyMarkup()+'</div><div id="fd-self-section">'+selfMarkup()+'</div>';
 }
 function notifyError(code){error=Object.hasOwn(err,code)?code:'invalid';render();root.querySelector('#fd-feed-file-heading')?.focus();}
 root.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button)return;
  if(languages.includes(button.dataset.lang)){lang=button.dataset.lang;render();return;}
- if(button.hasAttribute('data-feed-demo')){
-  reset();try{begin(feedDemo(),lang==='en'?'Fabricated example':'虚构示例 / Fabricated example');render();root.querySelector('#fd-feed-file-heading')?.focus();}
+ if(button.hasAttribute('data-feed-demo')||button.hasAttribute('data-self-demo')){
+  const mixed=button.hasAttribute('data-self-demo');
+  reset();try{
+   begin(mixed?mixedFeedDemo():feedDemo(),mixed?'虚构混合示例 / Fabricated mixed-source example':
+    lang==='en'?'Fabricated example':'虚构示例 / Fabricated example');
+   render();root.querySelector('#fd-feed-file-heading')?.focus();
+  }
   catch(e){notifyError(e.code);}
  }
 });
@@ -142,19 +153,39 @@ root.addEventListener('change',async event=>{
   root.querySelector('#fd-feed-calculate').disabled=!enabled();
   refreshEnergyScope();
   root.querySelector('#fd-feed-energy-section').innerHTML=energyMarkup();
+  root.querySelector('#fd-self-section').innerHTML=selfMarkup();
  }else if(input.type==='checkbox'&&input.form?.id==='fd-feed-energy-confirm'&&energyRequired(energy.scope).includes(input.name)){
   if(input.checked)energy.confirmed.add(input.name);else energy.confirmed.delete(input.name);
-  energyEpoch++;energy.busy=false;energy.report=null;energy.error='';
+  energyEpoch++;energy.busy=false;energy.report=null;energy.error='';resetSelf();
+  root.querySelector('#fd-self-section').innerHTML=selfMarkup();
   root.querySelector('#fd-feed-energy-output').textContent='';
   root.querySelector('#fd-feed-energy-error').textContent='';
   root.querySelector('#fd-feed-energy-calculate').disabled=!energyReady(energy.scope,energy.confirmed);
+ }else if(input.type==='checkbox'&&input.form?.id==='fd-self-confirm'&&input.name==='self-uses'&&energy.report){
+  resetSelf();selfSupply.checked=input.checked;
+  root.querySelector('#fd-self-output').textContent='';
+  root.querySelector('#fd-self-calculate').disabled=!selfSupply.checked;
  }
 });
 root.addEventListener('submit',async event=>{
+ if(event.target.id==='fd-self-confirm'){
+  event.preventDefault();
+  if(!enabled()||selfSupply.busy||!selfSupply.checked||!energy.report||!energyReady(energy.scope,energy.confirmed))return;
+  const token=++selfEpoch,snapshot=current,intake=intakeDeclaration(snapshot),contract=energyDeclaration(energy.scope,energy.confirmed);
+  selfSupply.busy=true;selfSupply.report=null;selfSupply.error='';render();
+  try{
+   const result=await calculateSelfSupply(snapshot,intake,contract,selfSupply.checked);
+   if(selfEpoch!==token)return;
+   selfSupply.busy=false;selfSupply.report=result;render();root.querySelector('#fd-self-results')?.focus();
+  }catch(e){
+   if(selfEpoch===token){selfSupply.busy=false;selfSupply.error=e.code||'invalid';render();root.querySelector('#fd-self-heading')?.focus();}
+  }
+  return;
+ }
  if(event.target.id==='fd-feed-energy-confirm'){
   event.preventDefault();if(!enabled()||energy.busy||!energyReady(energy.scope,energy.confirmed))return;
   const token=++energyEpoch,snapshot=current,intake=intakeDeclaration(snapshot),contract=energyDeclaration(energy.scope,energy.confirmed);
-  energy.busy=true;energy.report=null;energy.error='';render();
+  energy.busy=true;energy.report=null;energy.error='';resetSelf();render();
   try{
    const out=evaluateAnnualFeedEnergy(snapshot,intake,contract);
    const inputDigest=await digest({document:snapshot,intake,energy:contract});

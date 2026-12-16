@@ -4,7 +4,7 @@ export function feedDemo(){
   const system='DMI; ME (MJ); CP; DMD auto';
   const tables=Object.fromEntries('FRM ENV ECN ROT RCR CRP PRD ANM APR ARR MAN FRT CFR CMR PST CPR GRP GCR MCH BLD HHD HMR DRI DRF'.split(' ').map(k=>[k,[]]));
   Object.assign(tables,{
-    FRM:[{FrmID:id,Name:'Fabricated feed example',IntakeSystem:'DMI',EnergySystem:'ME',EnergyUnit:'MJ',ProteinSystem:'CP'}],
+    FRM:[{FrmID:id,Name:'Fabricated feed example',CalculateDMD:true,IntakeSystem:'DMI',EnergySystem:'ME',EnergyUnit:'MJ',ProteinSystem:'CP'}],
     ENV:[{FrmID:id,EnvID:1}],ECN:[{FrmID:id,EcnID:1,Currenc:null,LabourHerdConstant:0}],
     ROT:[{FrmID:id,RotID:1,Name:'Fabricated rotation'}],
     RCR:[{RcrID:1,RotID:1,CrpID:1,Area:2},{RcrID:2,RotID:1,CrpID:2,Area:.25}],
@@ -22,4 +22,17 @@ export function feedDemo(){
     provenance:{version:'4.21.7.0',type:'fabricated-training'},runtimeOptions:{networkMetrics:'None'},
     optimization:{variables:[],indicators:[bound('GrazingPeriod.Deviation','EDM',-40,0),
       bound('NonGrazingPeriod.Deviation','STR',-25,0),bound('GrazingPeriod.Deviation','TDN',-5,5)]}};
+}
+
+/** Fabricated mixed-source case with unequal period totals and no course data. */
+export function mixedFeedDemo(){
+ const doc=feedDemo();
+ const {FRM,PRD,APR,ANM}=doc.tables;
+ FRM[0].Name='Mixed feed example';
+ Object.assign(PRD[0],{Name:'Mixed forage',FullSelfSupply:false,ToAnimals:500,ToSoil:1500,StructureValue:.5});
+ PRD.push({...PRD[0],PrdID:2,Name:'Supplement',FreshYield:0,ToAnimals:100,ToSoil:0,
+  FractionNonGrazPeriod:1,FeedLoss:0,SaturationValue:1,StructureValue:1,VEM:16,DVE:200,
+  FeedEvaluationSystem:ANM[0].FeedEvaluationSystem});
+ Object.assign(APR[0],{Name:'Milk',FractionNonGrazPeriod:0});
+ return doc;
 }

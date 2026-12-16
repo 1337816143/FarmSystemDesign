@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.12 研究预览
+# FarmSystem Design · v0.4.13 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.13：[饲料自给率](docs/FARMDESIGN_ANNUAL_FEED_SELF_SUPPLY.md)分放牧期、非放牧期和全年列出自产与总供给量。在[年度核算](docs/FARMDESIGN_OPERATING_PROFIT_LIMIT.md)中，可查看两项毛利、九项费用和原项目的经营利润上下限。两项都只核算当前输入，不参与整场优化。
 
 v0.4.12：[年度饲料核算](docs/FARMDESIGN_ANNUAL_FEED_ENERGY.md)新增能量与蛋白的分期供需；[养分与土壤](docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md)可核算氮、磷、钾 13 个分项。两项都在浏览器本地计算，不改变整场优化器。
 

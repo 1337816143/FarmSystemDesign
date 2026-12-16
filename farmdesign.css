@@ -161,6 +161,15 @@
  .fd-workbench .bd-annual-result-table :is(th,td){padding:7px 5px}
 }
 
+/* Expanded annual profit details: leave room for actual currency labels and amounts. */
+.bd-profit-ledger col:nth-child(1){width:47%}
+.bd-profit-ledger col:nth-child(2){width:12%}
+.bd-profit-ledger col:nth-child(3){width:41%}
+.bd-profit-ledger caption{text-align:left;font-weight:650;padding:10px 0 6px}
+.fd-workbench .bd-profit-ledger :is(th,td):nth-child(2){text-align:center}
+.fd-workbench .bd-profit-ledger :is(th,td):last-child{text-align:right;font-variant-numeric:tabular-nums}
+.fd-workbench .bd-profit-ledger tbody tr:last-child :is(th,td){border-top:1px solid var(--fd-green);font-weight:700}
+
 /* Browser case provenance, downloads, and local import review. */
 .bd-case-catalog :is(h3,p,dl){margin:0 0 9px}
 .bd-case-catalog h3{font-size:1rem;color:var(--fd-ink)}

@@ -135,6 +135,7 @@ export function annualFeedback(state,lang,t){
     '</span><h2 id="bd-annual-results" tabindex="-1">'+t('年度核算结果','Annual results')+'</h2></div>'+
     '<button type="button" data-fd-action="annual-export">'+t('导出声明与结果','Export declarations and results')+'</button></div>'+
     '<p>'+esc(t('网页独立计算 v'+result.engineVersion+'。不等同于原版结果。','Independent browser calculation v'+result.engineVersion+'. Not an original-model result.'))+'</p>'+
+    (money?'<div data-profit-constraint-slot></div>':'')+
     unavailable+(notices.length?'<ul class="bd-warnings">'+notices.map(w=>'<li>'+esc(reason(w,t))+'</li>').join('')+'</ul>':'')+
     '<div class="fd-table-scroll bd-annual-result-table"><table><colgroup><col><col><col></colgroup><thead><tr>'+
     [t('指标','Indicator'),t('数值','Value'),t('单位','Unit')].map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+
@@ -147,8 +148,8 @@ export function annualPanel(doc,state,lang,t){
   const heading='<header class="fd-section-heading"><div><span class="fd-kicker">'+
     t('试验功能 · 原版结构参照','EXPERIMENTAL · ORIGINAL STRUCTURE REFERENCE')+' '+VERSION+'</span><h2>'+
     t('年度劳动与家庭收支','Annual labour and household finances')+'</h2></div></header><p>'+
-    t('支持单农场、单户、单成员的一整年用工和收支。网页不运行原版；本页结果不作为原版约束或优化目标。',
-      'One model year for a single farm and one member in a single household. The browser does not run the original model or use these results as optimizer inputs.')+'</p>';
+    t('支持单农场、单户、单成员的一整年用工和收支。网页独立核算，已启用的年度经营利润区间可单独核对。结果不参与优化。',
+      'One model year for a single farm and one member in a single household. The browser computes the accounts independently and can check an enabled annual profit limit. Results do not enter optimization.')+'</p>';
   const docs='<footer><a href="./docs/FARMDESIGN_ANNUAL_STRUCTURE.md" target="_blank" rel="noopener noreferrer">'+
     t('支持范围、单位与公式','Supported input, units and formulas')+' ↗</a></footer>';
   if(issue)return '<section class="fd-panel bd-study-card bd-annual-panel" data-fd-annual>'+heading+
