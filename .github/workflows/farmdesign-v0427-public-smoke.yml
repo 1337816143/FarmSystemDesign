@@ -1,0 +1,102 @@
+name: FarmDESIGN v0.4.27 public browser smoke
+on:
+  push:
+    branches: ['qa/farmdesign-v0427-public-smoke']
+permissions:
+  contents: read
+concurrency:
+  group: farmdesign-v0427-public-smoke-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact released source and install official Chromium
+        run: |
+          test "$GITHUB_REF" = "refs/heads/qa/farmdesign-v0427-public-smoke"
+          test "$(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')" = "89f4d36f70ef42e5be0bf04db2362da4068bbee3"
+          git update-index --force-remove .github/workflows/farmdesign-v0427-public-smoke.yml
+          test "$(git write-tree)" = "fb17853ea6de69585820594309ccb68a07e84635"
+          git reset -- .github/workflows/farmdesign-v0427-public-smoke.yml
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Read the real deployment on mobile and reopen it offline
+        env:
+          PYTHONPATH: tests
+        run: |
+          python - <<'PY'
+          import json, math, subprocess
+          from pathlib import Path
+          from urllib.request import Request,urlopen
+          from hashlib import sha256
+          from playwright.sync_api import sync_playwright
+          from farmdesign_annual_feed_browser import verify_annual_feed
+          origin='https://1337816143.github.io/FarmSystemDesign/'
+          expected='89f4d36f70ef42e5be0bf04db2362da4068bbee3'
+          version=lambda:json.load(urlopen(Request(origin+'version.json',headers={'Cache-Control':'no-cache'}),timeout=20))
+          assert version()['commit']==expected and version()['version']=='0.4.27'
+          tracked=['sw.js','src/farmdesign/crop-diversity.js','src/farmdesign/land-interval-panel.js','farmdesign-feed/pilot.js','farmdesign-feed/self-supply-panel.js']
+          hashes={p:sha256(Path(p).read_bytes()).hexdigest() for p in tracked}
+          synthetic=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
+          import {artificialLand} from './tests/fixtures/farmdesign-land-fabricated.mjs';
+          const d=artificialLand();d.provenance={version:'4.21.7.0'};
+          d.tables.ROT.forEach(r=>r.FrmID=d.farmId);
+          d.tables.CRP.forEach(r=>Object.assign(r,{SpeciesNumber:1,SpeciesProportions:'1'}));
+          console.log(JSON.stringify(d));
+          """]))
+          with sync_playwright() as pw:
+              b=pw.chromium.launch()
+              c=b.new_context(viewport={'width':360,'height':820})
+              rejected=[];errors=[]
+              c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(origin) and r.request.method=='GET' else (rejected.append('unexpected network request'),r.abort()))
+              c.add_init_script('localStorage.setItem("farmsystem-language-v1","both")')
+              def tab():
+                  p=c.new_page();p.on('pageerror',lambda _:errors.append('page error'));return p
+              p=tab(); url=origin+'?fd=browser#farmdesign'; p.goto(url)
+              p.wait_for_function('navigator.serviceWorker.controller!==null')
+              state=p.evaluate("""async keys=>{
+                const ready=await navigator.serviceWorker.ready,ctrl=navigator.serviceWorker.controller;
+                if(ready.active!==ctrl||ctrl.state!=='activated')throw Error('no active worker');
+                const out={};for(const key of keys){
+                  const r=await caches.match('./'+key);if(!r)throw Error('missing expected offline asset');
+                  out[key]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+                }
+                return {scope:ready.scope,hashes:out};
+              }""",[k for k in tracked if k!='sw.js'])
+              assert state=={'scope':origin,'hashes':{k:v for k,v in hashes.items() if k!='sw.js'}}
+              def values():
+                  p.locator('[data-fd-tab="land"]').click()
+                  view=p.locator('[data-fd-crop-diversity]')
+                  if view.get_attribute('open') is None:view.locator('summary').click()
+                  assert 'Crop-area diversity' in view.inner_text() and '种植作物多样性' in view.inner_text()
+                  assert abs(float(view.locator('[data-fd-shannon]').inner_text())-1.0397207708)<1e-7
+                  assert abs(float(view.locator('[data-fd-margalef]').inner_text())-2/math.log(40000))<1e-7
+              p.locator('#fd-import').set_input_files({'name':'synthetic-crop-area.json','mimeType':'application/json','buffer':json.dumps(synthetic).encode()})
+              p.wait_for_function("d=>JSON.stringify(JSON.parse(localStorage.getItem('farmsystem-farmdesign-browser-v1'))?.document)===JSON.stringify(d)",arg=synthetic)
+              values();p.close()
+              c.set_offline(True)
+              p=tab();p.set_viewport_size({'width':1366,'height':900});p.goto(url)
+              assert not p.evaluate('navigator.onLine')
+              values();assert not rejected and not errors
+              c.close()
+              labels=[]
+              def check(label,ok):
+                  assert ok,label
+                  labels.append(label)
+              verify_annual_feed(b,origin,check)
+              assert any('offline bilingual CSV matches' in l for l in labels)
+              assert any('same-case replacement immediately retires' in l for l in labels)
+              b.close()
+          assert version()['commit']==expected
+          print('Actual mobile+offline diversity and public feed checks:',len(labels),'same-ID stale CSV protected, exact release '+expected)
+          PY
