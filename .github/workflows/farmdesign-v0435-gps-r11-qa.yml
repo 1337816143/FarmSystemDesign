@@ -1,0 +1,80 @@
+name: FarmSystemDesign v0.4.35 map location candidate QA R11
+on:
+  push:
+    branches: ['qa/farmdesign-v0435-gps-r11']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0435-gps-r11'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Enforce the reviewed product and sole parent
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "d89e2933362aa1cf66dba47fced0cfef43b2140f"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0435-gps-r11-qa.yml
+          test "$(git write-tree)" = "0b8dea3adacc9d6d002c329a835e2fcade89e1c7"
+      - name: Run full Node and Route B regressions and check harness syntax
+        run: |
+          npm run check
+          npm test
+          npm run test:route-b
+          python -m py_compile tests/map_geolocation_browser.py tests/shared_map_tools_browser.py tests/farmdesign_annual_labour_roles_browser.py
+      - name: Build and check exact app and offline manifest bytes
+        run: |
+          node tools/build.mjs
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          site=Path('_site')
+          m=json.loads((site/'offline-manifest.json').read_text())
+          assert (m['version'],m['totalFiles'],m['totalBytes'],m['id'])==(
+            '0.4.35',2718,286370295,'a80d09dcaeec2c933ff008770b4ab67e5e1e76c13fe6dbd7ac95a760b11e94d3')
+          assert len(m['entries'])==2718
+          for entry in m['entries']:
+            raw=site.joinpath(entry['path']).read_bytes()
+            assert len(raw)==entry['bytes'] and hashlib.sha256(raw).hexdigest()==entry['sha256']
+          assert hashlib.sha256(json.dumps(m['entries'],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==m['id']
+          print('Verified exact v0.4.35 build and all 2718 offline files.')
+          PY
+      - name: Install Chromium in the hosted QA runner
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Test device location, permissions, resetting, tile consent, and real mobile offline navigation
+        run: |
+          python tests/map_geolocation_browser.py --built --output "$RUNNER_TEMP/gps.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'gps.json').read_text())
+          assert r['version']=='0.4.35' and r['routePrefix']=='/FarmSystemDesign/'
+          assert r['fixture']=='one deliberately synthetic position and stub errors'
+          assert r['browser'] and r['publicSite'] is False and r['externalStage2'] is False
+          contexts=r['contexts']
+          assert [(c['width'],c['language'],c['offline'],len(c['passed'])) for c in contexts]==[
+             (1280,'both',False,48),(1100,'en',False,15),(360,'zh',True,18)]
+          assert r['total']==81
+          assert 'fresh offline Atlas navigation returned from service worker' in contexts[2]['passed']
+          assert 'fresh offline Case Farm navigation returned from service worker' in contexts[2]['passed']
+          assert 'late Atlas inventory does not auto-switch into an online provider at a private position' in contexts[0]['passed']
+          assert 'failed/no-op fit in the empty Case selection retains its marker and blocks provider disclosure' in contexts[0]['passed']
+          print('Confirmed 81 genuine Chromium GPS checks with a synthetic device point and isolated tile providers.')
+          PY
+      - name: Preserve existing map controls and FarmDESIGN labour checks
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 --directory _site > "$RUNNER_TEMP/gps-local-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          python tests/shared_map_tools_browser.py --url http://127.0.0.1:4173/
+          python tests/farmdesign_annual_labour_roles_browser.py --built --output "$RUNNER_TEMP/annual-labour.json"

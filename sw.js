@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.34';
+const VERSION='0.4.35';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -14,7 +14,7 @@ SHELL.push('./docs/FARMDESIGN_NATIVE_DECISION_REPLAY.md','./src/farmdesign/land-
 SHELL.push('./src/farmdesign/native-candidate-panel.js','./src/farmdesign/native-candidate-review.js','./docs/FARMDESIGN_SAVED_DECISIONS.md');
 SHELL.push('./src/farmdesign/native-objective-review.js','./src/farmdesign/native-objective-forms.js','./src/farmdesign/annual-crop-energy-objective.js');
 SHELL.push('./farmdesign-nutrients/engines/annual-environmental-objectives.js','./docs/FARMDESIGN_CROP_ENERGY_OBJECTIVE.md','./docs/FARMDESIGN_ENVIRONMENTAL_OBJECTIVES.md','./docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md');
-SHELL.push('./src/map-tools.js','./src/model-provenance.js','./docs/MODEL_VERSION_REGISTER.md',...FARMSTEPS_SHELL,'./src/twin/model.js','./src/twin/ui.js','./docs/research/CASE_VILLAGE_DIGITAL_TWIN.md');
+SHELL.push('./src/map-tools.js','./src/map-geolocation.js','./src/model-provenance.js','./docs/MODEL_VERSION_REGISTER.md',...FARMSTEPS_SHELL,'./src/twin/model.js','./src/twin/ui.js','./docs/research/CASE_VILLAGE_DIGITAL_TWIN.md');
 SHELL.push('./src/study-records.js','./src/study-ui.js','./src/working-context.js','./src/scenario-batch.js','./src/scenario-batch-ui.js','./src/study-worker.js');
 SHELL.push(...LANGUAGE_SHELL,'./src/spatial-inputs.js','./data/derived/spatial-inputs-2025.json','./src/atlas-status.js','./src/local-classification.js','./src/coverage-panel.js','./src/cover-summary.js','./src/landcover-layer.js','./src/regional-raster.js','./src/regional-atlas-layers.js','./vendor/geotiff.js','./vendor/proj4.js');
 SHELL.push('./route-b/index.html','./route-b/src/app.js','./route-b/src/build.generated.js','./route-b/src/dated-contract.js','./route-b/src/dated-errors.js','./route-b/src/dated-events.mjs','./route-b/src/dated-ui.en.js','./route-b/src/dated-ui.js','./route-b/src/engine.js','./route-b/src/fixture.js','./route-b/src/i18n.js','./route-b/src/np-interface.js','./route-b/src/recovery.js','./route-b/src/research.en.js','./route-b/src/research.js','./route-b/src/ui-dynamic.en.js','./route-b/src/ui-static.en.js','./route-b/styles.css');
