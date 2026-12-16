@@ -40,13 +40,17 @@ def main():
         errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
         for part,root in [('#atlas','#hainan-atlas-map'),('#overview','#farm-map')]:
             el=open_page(pg,args.url,part,root)
-            assert el.locator('.shared-map-tools button').count()==11
+            assert el.locator('.shared-map-tools button:visible').count()==11
             assert button(el,'wheel').get_attribute('aria-pressed')=='true'
             button(el,'wheel').click();assert button(el,'wheel').get_attribute('aria-pressed')=='false'
             button(el,'wheel').click()
             button(el,'locate').click()
-            if '15 秒' in el.locator('[data-map-status]').inner_text(): button(el,'locate').click()
-            pg.wait_for_function("document.querySelector('[data-map-status]').textContent.includes('已定位')")
+            location=el.locator('[data-map-location-status]')
+            location.locator('xpath=..').wait_for()
+            pg.wait_for_function("e=>['located','confirm'].includes(e.dataset.state)",arg=location.element_handle())
+            if location.get_attribute('data-state')=='confirm': button(el,'locate-confirm').click()
+            pg.wait_for_function("e=>e.dataset.state==='located'",arg=location.element_handle())
+            assert '已显示我的位置' in location.inner_text()
             bnd=el.bounding_box()
             points=[(bnd['width']*.39,bnd['height']*.38),(bnd['width']*.53,bnd['height']*.48),
                     (bnd['width']*.43,bnd['height']*.57)]
