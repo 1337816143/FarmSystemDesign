@@ -1,6 +1,6 @@
 {
-  "version": "0.4.15",
-  "name": "FarmDESIGN manure allocation by herd location",
+  "version": "0.4.16",
+  "name": "FarmDESIGN saved decisions and limits",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "In Annual feed calculation, load the herd location example or use a local 4.21.7.0 project.",
-    "View the annual shares assigned to pasture, yard and stable, then the share of each manure type within its location and across the whole farm.",
-    "This calculation covers on-farm herds with all manure designated for soil. It does not estimate manure mass, storage losses or field applications."
+    "Open FarmDESIGN → Land limits → Saved decisions and limits. Edit a trial copy or bring in the areas from a selected land combination.",
+    "Check land limits and, when you confirm the inputs, annual labour, operating profit, intake, feed energy and protein limits. Download the changed inputs and the results separately.",
+    "Unchecked limits stay visible. The trial does not change the saved project, run the whole-farm optimizer or rank solutions."
   ],
-  "engineDigest": "3bf2400934dd6e5f7150efc108686d9e1a248ec2bb42d9d67a9564418efe312d",
+  "engineDigest": "87a8256bdcb4e65c5be9c2b9320e3fd78772c9cac1092275a670137c62cd26be",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

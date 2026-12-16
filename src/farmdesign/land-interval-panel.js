@@ -110,5 +110,25 @@ export function mountLandIntervals(root,doc,t){
     }catch(e){if(!job.signal.aborted&&!life.signal.aborted)fail(e);}
     finally{if(task===job){task=null;setBusy(false);}}
   });
+  // The saved-decision trial is read-only and optional. It cannot affect the
+  // fixed-area search, the interval scan, or the main accounting declarations.
+  const additional=document.createElement('details');
+  additional.className='fd-panel bd-study-details bd-annual-panel';
+  additional.setAttribute('data-fdr-panel','');
+  additional.innerHTML='<summary>'+t('项目决策与约束（可选）','Saved decisions and limits (optional)')+'</summary><div></div>';
+  root.append(additional);
+  const target=additional.querySelector('div');
+  let started=false;
+  additional.addEventListener('toggle',async()=>{
+    if(!additional.open||started||life.signal.aborted)return;
+    started=true;target.textContent=t('正在读取项目声明…','Reading saved declarations…');
+    try{
+      const {mountDecisionReview}=await import('./native-candidate-panel.js');
+      if(!life.signal.aborted)await mountDecisionReview(target,doc,t,life.signal,()=>copy);
+    }catch{
+      if(!life.signal.aborted)target.textContent=t('无法读取该项目的决策与约束，请核对声明及支持范围。',
+        'Could not review this project. Check saved declarations and supported scope.');
+    }
+  },{signal:life.signal});
   return ()=>{life.abort();task?.abort();revision++;copy=null;report=null;};
 }

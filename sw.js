@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.15';
+const VERSION='0.4.16';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -8,6 +8,7 @@ const SHELL=['./','./index.html','./styles.css','./studio.css','./research.css',
 SHELL.push('./src/farmdesign/annual-regular-constraint.js','./src/farmdesign/annual-regular-panel.js','./docs/FARMDESIGN_REGULAR_LABOUR_LIMIT.md');
 SHELL.push('./src/farmdesign/annual-profit-constraint.js','./src/farmdesign/annual-profit-panel.js','./docs/FARMDESIGN_OPERATING_PROFIT_LIMIT.md');
 SHELL.push('./docs/FARMDESIGN_NATIVE_DECISION_REPLAY.md','./src/farmdesign/land-interval-panel.js','./src/farmdesign/land-interval-probe.js','./src/farmdesign/native-decision-contract.js','./src/farmdesign/native-reference-replay.js');
+SHELL.push('./src/farmdesign/native-candidate-panel.js','./src/farmdesign/native-candidate-review.js','./docs/FARMDESIGN_SAVED_DECISIONS.md');
 SHELL.push('./src/map-tools.js','./src/model-provenance.js','./docs/MODEL_VERSION_REGISTER.md',...FARMSTEPS_SHELL,'./src/twin/model.js','./src/twin/ui.js','./docs/research/CASE_VILLAGE_DIGITAL_TWIN.md');
 SHELL.push('./src/study-records.js','./src/study-ui.js','./src/working-context.js','./src/scenario-batch.js','./src/scenario-batch-ui.js','./src/study-worker.js');
 SHELL.push(...LANGUAGE_SHELL,'./src/spatial-inputs.js','./data/derived/spatial-inputs-2025.json','./src/atlas-status.js','./src/local-classification.js','./src/coverage-panel.js','./src/cover-summary.js','./src/landcover-layer.js','./src/regional-raster.js','./src/regional-atlas-layers.js','./vendor/geotiff.js','./vendor/proj4.js');

@@ -1,0 +1,193 @@
+/** Ordered saved-decision review. A diagnostic, not an optimizer or a native verdict. */
+import {digest} from './document.js';
+import {activeIndicators,inspectDecisionSpace,projectDecisionInputs,requireDecision as check} from './native-decision-contract.js';
+import {auditOriginalPair} from './native-reference-replay.js';
+import {reviewNativeLand} from './native-land-review.js';
+import {REGULAR_LABOUR_POINTER,reviewAnnualRegularLabour} from './annual-regular-constraint.js';
+import {PROFIT_POINTER,reviewAnnualOperatingProfit} from './annual-profit-constraint.js';
+
+const boundaries={
+  native:false,nativeParity:false,verifiedForEdits:false,searchEligible:false,
+  wholeFarmFeasibility:'not-assessed',ranking:'not-assessed',nativeDecisionOrder:'unverified'
+};
+const fields=['ParID','Amplitude','Probability','MultiFactor','Generations','InitialPopulation',
+  'NumberNoImprov','Enrichment','Relative'];
+const finite=Number.isFinite;
+const status=(v,lo,hi)=>v<lo?'below':v>hi?'above':'within';
+const isArray=a=>Array.isArray(a)&&Object.keys(a).length===a.length&&Object.keys(a).every((k,i)=>k===String(i));
+const known=(obj,keys)=>obj!==null&&typeof obj==='object'&&Object.getPrototypeOf(obj)===Object.prototype&&
+  Object.keys(obj).every(k=>keys.includes(k));
+const feedKeys=['EDM','STR','TDN','CP'];
+const feedNames=['GrazingPeriod.Deviation','NonGrazingPeriod.Deviation'];
+
+/** Project edits by declared ID and unit only. Unchanged blocked variables stay protected.
+ * request.changes may be empty for a baseline. The saved array order is not a DE dimension order.
+ */
+export async function projectSavedDecisions(document,request){
+  const d=structuredClone(document),q=structuredClone(request);
+  check(isArray(d?.optimization?.variables)&&isArray(d.optimization.indicators),'invalid-declarations');
+  const space=inspectDecisionSpace(d);
+  check(known(q,['farmId','inputDigest','changes'])&&q.farmId===d.farmId&&q.inputDigest===await digest(d),'stale-input');
+  check(isArray(q.changes)&&q.changes.length<=space.rows.length&&
+    q.changes.every(r=>known(r,['id','unit','value'])),'invalid-changes');
+  const p=q.changes.length?await projectDecisionInputs(d,q):
+    {document:d,sourceInputDigest:q.inputDigest,editedInputDigest:q.inputDigest};
+  const decisions=space.rows.map((row,i)=>{
+    const {id,pointer,objectId,unit,minimum,maximum,blocked,original}=row,
+      value=p.document.tables[row.table][row.position][row.field],
+      {ExactUse,ExactValue,ExactDeviation}=d.optimization.variables[i];
+    return {id,pointer,objectId,unit,measurementUnit:decisionMeasurementUnit(unit),minimum,maximum,original,value,changed:original!==value,
+      blocked,exactUse:ExactUse,exactValue:finite(ExactValue)?ExactValue:null,
+      exactDeviation:finite(ExactDeviation)?ExactDeviation:null,
+      status:blocked?'unverified':status(value,minimum,maximum)};
+  });
+  // Canonical settings digest includes every saved field, but never assumes a seed,
+  // a population size, a native slot order or a default value for a missing setting.
+  const saved=d.optimization.settings??null;
+  check(saved===null||typeof saved==='object'&&!Array.isArray(saved),'invalid-settings');
+  const settings={};
+  for(const field of fields)if(saved&&Object.hasOwn(saved,field)){
+    const value=saved[field];
+    check(value===null||(field==='Relative'?typeof value==='boolean':finite(value)),'invalid-settings');
+    settings[field]=value;
+  }
+  const vector=decisions.map(({id,pointer,objectId,unit,value})=>({id,pointer,objectId,unit,value}));
+  return {document:p.document,manifest:{schema:'FarmSystemDesign.FarmDESIGN.SavedDecisionReview',schemaVersion:1,
+    ...boundaries,farmId:d.farmId,sourceInputDigest:p.sourceInputDigest,editedInputDigest:p.editedInputDigest,
+    settings,settingsDigest:await digest(saved),vectorDigest:await digest({sourceInputDigest:q.inputDigest,vector}),
+    decisions,order:'saved-document',changedCount:decisions.filter(row=>row.changed).length}};
+}
+
+// In the annual context the original shorthand for bedding omits dry matter,
+// while fixed crop allocations are annual. Preserve the projection unit key.
+export function decisionMeasurementUnit(unit){
+  return unit==='kg/head/day'?'kg DM/head/day':unit==='kg DM'?'kg DM/year':unit;
+}
+
+export function countIndicatorRoles(rows){
+  const bounds=rows.filter(r=>r.constraint),objectives=rows.filter(r=>r.objective);
+  return {active:rows.length,constraints:bounds.length,objectives:objectives.length,
+    dual:bounds.filter(r=>r.objective).length,checked:bounds.filter(r=>r.status!=='unverified').length,
+    within:bounds.filter(r=>r.status==='within').length,below:bounds.filter(r=>r.status==='below').length,
+    above:bounds.filter(r=>r.status==='above').length,unverified:bounds.filter(r=>r.status==='unverified').length};
+}
+
+function pending(row){
+  if(!row.constraint)return 'objective-only';
+  if(row.key===PROFIT_POINTER)return 'annual-profit-not-confirmed';
+  if(row.key===REGULAR_LABOUR_POINTER)return 'annual-labour-not-confirmed';
+  if(row.entity==='sFeed'&&feedNames.includes(row.name)&&feedKeys.includes(row.variable))
+    return ['EDM','STR'].includes(row.variable)?'intake-not-confirmed':'energy-not-confirmed';
+  return 'unsupported-output';
+}
+
+/** Bind saved IDs, directions, weights and range checks to one exact input. When supplied,
+ * the annual runs must re-compute in full and the feed declarations must be for this input.
+ * This API never reads OUV.Original or a previously computed objective/constraint scalar.
+ */
+export async function reviewSavedDecisions(document,request,evidence={}){
+  const supplied=structuredClone(evidence);
+  check(known(supplied,['herdRun','profitRun','feed']),'invalid-evidence');
+  const {document:d,manifest}=await projectSavedDecisions(document,request);
+  const source=d.optimization.indicators,roles=activeIndicators(d);
+  const byId=new Map(),indices=new Map();
+  for(const [i,row] of source.entries()){
+    if(row.OuvID!=null){
+      check(!indices.has(row.OuvID),'ambiguous-indicator');
+      indices.set(row.OuvID,i);
+    }
+  }
+  for(const role of roles){
+    const weight=source[indices.get(role.id)].Weight??null;
+    check(weight===null||finite(weight),'invalid-weight');
+    byId.set(role.id,{...role,weight,group:null,unit:null,value:null,
+      lowerMargin:null,upperMargin:null,status:'unverified',reason:pending(role)});
+  }
+  const sources=[];
+  function record(id,key,min,max,value,unit,group,reported){
+    const row=byId.get(id);
+    check(row?.constraint&&row.key===key&&row.minimum===min&&row.maximum===max&&!row.group,'unmatched-output');
+    if(!finite(value)||reported==='unverified'){
+      row.reason='undefined-measurement';return;
+    }
+    const result=status(value,min,max),lowerMargin=value-min,upperMargin=max-value;
+    const expected=reported==='outside'?result!=='within':reported===result;
+    // Legacy land and feed screens apply a tiny epsilon. Do not translate a
+    // disagreement at the last digit into a definitive bound verdict.
+    if(!expected||!finite(lowerMargin)||!finite(upperMargin)){
+      row.reason='ambiguous-boundary';return;
+    }
+    Object.assign(row,{group,value,unit,lowerMargin,upperMargin,status:result,reason:null});
+  }
+  for(const r of reviewNativeLand(d).rows){
+    const id=source[r.index].OuvID,row=byId.get(id);
+    if(!r.constraint||!['SumArea','Area'].includes(row.entity))continue;
+    if(r.status==='unverified'){row.reason=r.reason;continue;}
+    const {entity,object,variable}=r.source;
+    record(id,[entity,object,variable].join(':'),r.min,r.max,r.value,r.unit==='ratio'?'fraction':r.unit,'land',r.status);
+  }
+  for(const [key,group,run,review] of [
+    [REGULAR_LABOUR_POINTER,'labour',supplied.herdRun,reviewAnnualRegularLabour],
+    [PROFIT_POINTER,'profit',supplied.profitRun,reviewAnnualOperatingProfit]
+  ]){
+    if(run===undefined)continue;
+    check(run?.sourceInputDigest===manifest.editedInputDigest,'stale-annual-result');
+    const checkRun=await review(d,run),role=checkRun.outputIndicator;
+    check(role.key===key&&checkRun.sourceInputDigest===manifest.editedInputDigest,'unmatched-output');
+    record(role.id,key,role.minimum,role.maximum,checkRun.value,checkRun.unit,group,checkRun.status);
+    sources.push({group,runDigest:checkRun.sourceRunDigest});
+  }
+  if(supplied.feed!==undefined){
+    const feed=supplied.feed;
+    check(known(feed,['sourceInputDigest','intake','energy'])&&
+      feed.sourceInputDigest===manifest.editedInputDigest,'stale-feed-declaration');
+    const {evaluateAnnualFeedIntake,evaluateAnnualFeedEnergy}=await import('./annual-structure.js');
+    const add=async(group,result,declaration)=>{
+      check(result.searchEligible===false&&result.farmId===d.farmId,'unmatched-output');
+      for(const b of result.bounds){
+        check(b.unit==='percent','unknown-feed-unit');
+        record(source[b.index].OuvID,'sFeed:'+b.object+':'+b.indicator,b.min,b.max,b.value,'%',group,b.status);
+      }
+      sources.push({group,declarationDigest:await digest(declaration)});
+    };
+    await add('intake',evaluateAnnualFeedIntake(d,feed.intake),feed.intake);
+    if(feed.energy!==undefined)await add('energy',evaluateAnnualFeedEnergy(d,feed.intake,feed.energy),
+      {intake:feed.intake,energy:feed.energy});
+  }
+  const rows=[...byId.values()],counts=countIndicatorRoles(rows);
+  return {document:d,review:{...manifest,sources,rows,counts}};
+}
+
+/** Offline validation only: compare freshly recomputed rows to the archived *same input*.
+ * An input/output file hash is a pairing check, not proof of who produced the files.
+ * No optimizer generation, native row verdict or result is inferred from these records.
+ */
+export async function compareSavedDecisions(inputBytes,outputBytes,evidence={}){
+  const input=new Uint8Array(inputBytes),output=new Uint8Array(outputBytes),runs=structuredClone(evidence);
+  const audit=await auditOriginalPair(input,output);
+  const read=bytes=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  const d=read(input),archive=read(output);
+  const {review}=await reviewSavedDecisions(d,{farmId:audit.farmId,inputDigest:audit.sourceInputDigest,changes:[]},runs);
+  const refs=new Map(audit.rows.map(r=>[r.id,r])),metrics=new Map(archive.metrics.map(m=>[m.key,m]));
+  check(refs.size===review.rows.length,'reference-count-mismatch');
+  const rows=review.rows.map(row=>{
+    const ref=refs.get(row.id),m=metrics.get(row.key);
+    check(ref?.key===row.key&&ref.constraint===row.constraint&&m?.isObjective===row.objective&&
+      (!row.objective||m.direction===(row.direction==='max'?1:-1)),'unmatched-reference-role');
+    const result={id:row.id,group:row.group,key:row.key,comparable:false,
+      unitKnown:typeof ref.unit==='string'&&ref.unit.trim().length>0,
+      bitIdentical:null,withinTolerance:null,sameInterval:null,signMatches:null};
+    if(!result.unitKnown||row.status==='unverified')return result;
+    check(row.unit===ref.unit,'reference-unit-mismatch');
+    const r=ref.referenceValue,v=row.value;
+    return {...result,comparable:true,bitIdentical:Object.is(v,r),
+      withinTolerance:Math.abs(v-r)<=1e-8+1e-12*Math.abs(r),
+      sameInterval:row.status===status(r,ref.minimum,ref.maximum),
+      signMatches:Math.sign(r)===Math.sign(v)};
+  });
+  return {...boundaries,referenceVersion:audit.version,farmId:d.farmId,
+    sourceInputDigest:audit.sourceInputDigest,rawInputDigest:audit.rawInputDigest,
+    rawOutputDigest:audit.rawOutputDigest,archiveIdentity:audit.archiveIdentity,
+    vectorDigest:review.vectorDigest,settingsDigest:review.settingsDigest,
+    counts:review.counts,rows};
+}

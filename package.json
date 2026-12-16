@@ -1,6 +1,6 @@
 {
   "name": "farm-system-design",
-  "version": "0.4.15",
+  "version": "0.4.16",
   "private": true,
   "type": "module",
   "description": "Transparent multi-scale agricultural systems research workbench",
@@ -11,7 +11,7 @@
     "test:route-b": "node --test route-b/tests/*.test.mjs",
     "test:farmdesign": "python -X utf8 tests/farmdesign_native.py",
     "prepare:farmdesign": "python -X utf8 tools/prepare-farmdesign.py",
-    "check:land": "node --check src/farmdesign/land-interval-panel.js && node --check src/farmdesign/land-interval-probe.js && node --check src/farmdesign/native-decision-contract.js && node --check src/farmdesign/native-reference-replay.js",
+    "check:land": "node --check src/farmdesign/land-interval-panel.js && node --check src/farmdesign/land-interval-probe.js && node --check src/farmdesign/native-decision-contract.js && node --check src/farmdesign/native-reference-replay.js && node --check src/farmdesign/native-candidate-review.js && node --check src/farmdesign/native-candidate-panel.js",
     "test:farmsteps": "node --test tests/farmsteps-model.test.mjs"
   },
   "engines": {

@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.15 研究预览
+# FarmSystem Design · v0.4.16 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.16：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 土地约束试算 →「项目决策与约束（可选）」中，试改原项目允许调整的面积、畜群头数、肥料用量等。查看哪些数值超过上下限，分别下载试算输入和核对记录。原项目不变，不做整场优化。[操作与六例核对](docs/FARMDESIGN_SAVED_DECISIONS.md)。
 
 v0.4.15：在 FarmDESIGN 的[年度饲料核算](farmdesign-feed/index.html)中选择「载入畜群场所示例」，查看放牧地、场院、圈舍和各类粪肥的年度分配比例。[计算方法与六例对照](docs/FARMDESIGN_ANNUAL_MANURE_SITES.md)。
 
