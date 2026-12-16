@@ -1,3 +1,10 @@
+## v0.4.34 · 2026-12-16
+
+- 项目决策与约束可核对启用的临时用工余缺和家庭闲暇限值；家庭闲暇可按原设定作为最大化目标。
+- 按同一年度用工台账核算，工时余缺保留负值。六份 4.21.7.0 存档中两项年度核算值共 12 项相符；原档未以这两项作为启用限值或目标，原约束与目标核对总数不变。
+- Saved annual casual labour and household leisure limits are checked against the confirmed ledger. Household leisure also supports a saved maximization goal.
+- Twelve annual component values match six 4.21.7.0 input pairs. This check does not add native saved bounds or goals and does not change the optimizer.
+
 ## v0.4.33 · 2026-12-16
 
 - FarmDESIGN 概览的四项读数统一使用等宽数字，不改数值、精度或单位。

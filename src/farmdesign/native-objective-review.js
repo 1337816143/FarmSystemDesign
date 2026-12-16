@@ -8,7 +8,8 @@ import {activeIndicators,requireDecision as requireClaim} from './native-decisio
 import {reviewSavedDecisions,compareSavedDecisions} from './native-candidate-review.js';
 import {PROFIT_POINTER,reviewAnnualProfitOnly,compareArchivedProfitOnly,
   compareArchivedOperatingProfit} from './annual-profit-constraint.js';
-import {REGULAR_LABOUR_POINTER} from './annual-regular-constraint.js';
+import {REGULAR_LABOUR_POINTER,HOUSEHOLD_LEISURE_POINTER,isAnnualLabourBound,reviewNativeAnnualLabour,
+  readArchivedLabourComponent} from './annual-regular-constraint.js';
 import {ENERGY_OBJECTIVE,reviewCropEnergyObjective,compareArchivedCropEnergy} from './annual-crop-energy-objective.js';
 
 import {evaluateEnvironmentalObjectives,ENVIRONMENT_OBJECTIVES_SCOPE,ENVIRONMENT_OBJECTIVE_UNITS}
@@ -22,6 +23,7 @@ const sources=new Map([
   [GHG_GOAL,['environment','min',false]],
   [PROFIT_POINTER,['profitRun','max',null]],
   [REGULAR_LABOUR_POINTER,['herdRun','max',true]],
+  [HOUSEHOLD_LEISURE_POINTER,['herdRun','max',null]],
   [NITROGEN_GOAL,['balance','min',true]],
   [ENERGY_OBJECTIVE,['cropEnergy','max',false]]
 ]);
@@ -106,7 +108,7 @@ export async function reviewObjectiveEvidence(document,request,evidence={}){
   return measureGoals(edited,trial,c,enabled);
 }
 
-async function measureGoals(edited,trial,c,enabled){
+async function measureGoals(edited,trial,c,enabled,strictWeights=true){
   const environment=own(c,'environment')?validatedEnvironment(edited,c.environment,trial.editedInputDigest):null;
   const rows=[];
   for(const role of trial.rows.filter(x=>x.objective)){
@@ -116,7 +118,10 @@ async function measureGoals(edited,trial,c,enabled){
     rows.push(row);
     if(!branch||enabled.get(branch)?.get(key)?.id!==id)continue;
     if(!own(c,branch)){row.reason=Number.isFinite(weight)?'not-confirmed':'unrecorded-goal-weight';continue;}
-    requireClaim(Number.isFinite(weight),'unrecorded-goal-weight');
+    if(!Number.isFinite(weight)){
+      requireClaim(!strictWeights,'unrecorded-goal-weight');
+      row.reason='unrecorded-goal-weight';continue;
+    }
     row.evidenceDigest=await digest(c[branch]);
     if(constraint){
       if(role.status==='unverified'){row.reason=role.reason;continue;}
@@ -144,6 +149,13 @@ async function measureGoals(edited,trial,c,enabled){
       requireClaim(v.status==='finite'&&v.reason===null&&same(annual/environment.areaHa,v.value),
         'unmatched-environment-area');
       Object.assign(row,{value:v.value,group:key===OM_GOAL?'organic-matter':'greenhouse-gases',reason:null});
+    }else if(key===HOUSEHOLD_LEISURE_POINTER){
+      requireClaim(c.herdRun?.sourceInputDigest===trial.editedInputDigest,'stale-annual-result');
+      const res=await reviewNativeAnnualLabour(edited,c.herdRun),m=res.outcomes.find(r=>r.outputIndicator.id===id);
+      requireClaim(m?.outputIndicator.key===key&&m.outputIndicator.objective&&m.outputIndicator.direction===direction&&
+        !m.outputIndicator.constraint&&m.limitStatus===null&&res.sourceInputDigest===trial.editedInputDigest&&
+        res.farmId===trial.farmId&&Number.isFinite(m.value)&&m.unit==='h/year','unmatched-goal');
+      Object.assign(row,{value:m.value,unit:m.unit,group:'labour',reason:null});
     }else{
       const r=key===PROFIT_POINTER?await reviewAnnualProfitOnly(edited,c.profitRun):
         await reviewCropEnergyObjective(edited,c.cropEnergy);
@@ -171,9 +183,11 @@ function counts(rows){
 export async function reviewTrialWithObjectives(document,request,evidence={}){
   const d=structuredClone(document),q=structuredClone(request),declarations=structuredClone(evidence);
   requireClaim(declarations&&Object.getPrototypeOf(declarations)===Object.prototype,'invalid-evidence');
-  const roles=activeIndicators(d).filter(x=>x.objective),limits={...declarations};
+  const active=activeIndicators(d),roles=active.filter(x=>x.objective),limits={...declarations};
   delete limits.environment;delete limits.cropEnergy;
   if(roles.some(r=>!r.constraint&&objectiveBranch(r)==='profitRun'))delete limits.profitRun;
+  if(roles.some(r=>!r.constraint&&r.key===HOUSEHOLD_LEISURE_POINTER&&objectiveBranch(r)==='herdRun')&&
+    !active.some(isAnnualLabourBound))delete limits.herdRun;
   const trial=await reviewSavedDecisions(d,q,limits);
   if(!roles.length||d.provenance?.version!=='4.21.7.0'||d.runtimeOptions?.networkMetrics!=='None'){
     requireClaim(Object.keys(limits).length===Object.keys(declarations).length,'unmatched-goal-evidence');
@@ -186,7 +200,7 @@ export async function reviewTrialWithObjectives(document,request,evidence={}){
   }
   requireClaim(Object.keys(declarations).every(k=>own(limits,k)||own(c,k)),'unmatched-goal-evidence');
   const {enabled}=inputClaims(d,c);
-  const objectives=await measureGoals(trial.document,trial.review,c,enabled);
+  const objectives=await measureGoals(trial.document,trial.review,c,enabled,false);
   return {...trial,objectives};
 }
 
@@ -255,6 +269,9 @@ export async function compareArchivedObjectives(inputBytes,outputBytes,evidence=
       const terms=archiveEnvironment(goal,environment,record.modules,r.value);
       row.partsChecked=terms.length;
       row.partsMatch=terms.every(Boolean);
+    }else if(goal.key===HOUSEHOLD_LEISURE_POINTER){
+      const v=readArchivedLabourComponent(record,goal.key);
+      requireClaim(Object.is(v.value,r.value)&&v.unit===goal.unit&&r.unit==='h/year','unmatched-labour-total');
     }else if(goal.key===REGULAR_LABOUR_POINTER){
       requireClaim(r.value===record.modules?.Labour?.Balance?.Regular&&r.unit==='h/year','unmatched-labour-total');
     }else if(goal.key===NITROGEN_GOAL){

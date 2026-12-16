@@ -1,0 +1,67 @@
+name: FarmDESIGN v0.4.34 annual labour candidate QA
+on:
+  push:
+    branches: ['qa/farmdesign-v0434-annual-labour']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0434-annual-labour'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check exact product, sole parent and remove only the QA file from the index
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "3ea0bfddf6da4cf4a8cc5c863acb01297e61ca7c"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0434-annual-labour-qa.yml
+          test "$(git write-tree)" = "d41a862f9b1c6c22147ca0a1c7d3b9cdfc3c471e"
+      - name: Full local Node invariants and independent Route B suite
+        run: |
+          npm run check
+          npm test
+          npm run test:route-b
+      - name: Build site and verify complete unstamped offline manifest
+        run: |
+          node tools/build.mjs
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          m=json.loads(Path('_site/offline-manifest.json').read_text())
+          assert (m['version'],m['totalFiles'],m['totalBytes'],m['id'])==(
+            '0.4.34',2717,286353108,'8343ab697e88aff8afaba5bb05cca637b3df6dab281f8582dcc364860a709f6d')
+          assert len(m['entries'])==2717
+          assert hashlib.sha256(json.dumps(m['entries'],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==m['id']
+          print('Exact v0.4.34 unstamped manifest: 2717 files')
+          PY
+      - name: Install official Chromium browser runtime
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Existing project decisions, objectives and saved limits
+        run: python tests/farmdesign_native_candidate_browser.py --built --pages-mount --output "$RUNNER_TEMP/farmdesign-existing-candidate"
+      - name: New annual labour roles on prefixed desktop plus fresh mobile offline navigation
+        run: python tests/farmdesign_annual_labour_roles_browser.py --built --output "$RUNNER_TEMP/annual-labour.json"
+      - name: Verify browser scope and existing typography and language
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'annual-labour.json').read_text())
+          assert r['version']=='0.4.34' and r['groups']==31 and r['fixture']=='synthetic only'
+          assert [(z['width'],z['language'],z['offline'],len(z['passed'])) for z in r['contexts']]==[
+              (1280,'both',False,14),(360,'zh',True,17)]
+          assert r['nativeOptimizerParity'] is False and r['chromium']
+          assert 'fresh actually offline navigation handled by service worker' in r['contexts'][1]['passed']
+          print('Confirmed 31 real-browser checks including actual offline navigation; synthetic projects only.')
+          PY
+          python tests/farmdesign_visual_language_browser.py --output "$RUNNER_TEMP/visual-language.json"

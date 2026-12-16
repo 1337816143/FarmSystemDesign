@@ -7,7 +7,8 @@ import {inspectDecisionSpace,activeIndicators,requireDecision as check} from './
 import {reviewTrialWithObjectives,withdrawObjectiveBranch,objectiveBranch,OM_GOAL,GHG_GOAL} from './native-objective-review.js';
 import {objectiveFields,objectiveDeclaration} from './native-objective-forms.js';
 import {decisionMeasurementUnit,countIndicatorRoles,savedBalanceFields,savedResidualFields} from './native-candidate-review.js';
-import {REGULAR_LABOUR_POINTER} from './annual-regular-constraint.js';
+import {REGULAR_LABOUR_POINTER,CASUAL_LABOUR_POINTER,HOUSEHOLD_LEISURE_POINTER,isAnnualLabourBound}
+  from './annual-regular-constraint.js';
 import {PROFIT_POINTER} from './annual-profit-constraint.js';
 import {herdAnnualPanel,emptyHerdAnnual,refreshHerdAnnualForm,herdAnnualDeclaration,runHerdAnnualTrial} from './annual-herd-panel.js';
 import {annualEligibility,annualPanel,emptyAnnual,refreshAnnualForm,annualDraft,annualDeclaration,runAnnualTrial} from './annual-structure-panel.js';
@@ -110,6 +111,8 @@ function variables(doc,space,t){
 function outcomeName(v,t){
   if(v.key===PROFIT_POINTER)return t('经营利润','Operating profit');
   if(v.key===REGULAR_LABOUR_POINTER)return t('常规用工余缺','Regular labour balance');
+  if(v.key===CASUAL_LABOUR_POINTER)return t('临时用工余缺','Casual labour balance');
+  if(v.key===HOUSEHOLD_LEISURE_POINTER)return t('家庭闲暇','Household leisure');
   if(v.entity==='SumArea'&&v.variable==='Area')
     return v.name==='Farm'?t('全场面积','Total area'):v.name+' · '+t('轮作面积','Rotation area');
   if(v.entity==='Area'&&v.variable==='Frequency')return v.name+' · '+t('作物组面积占比','Crop group share');
@@ -247,8 +250,16 @@ async function confirmationForms(doc,r,t){
   const goalKeys=new Set(r.rows.map(objectiveBranch).filter(Boolean));
   const feed=r.rows.some(v=>v.constraint&&v.entity==='sFeed')&&doc.provenance?.version==='4.21.7.0'&&
     doc.runtimeOptions?.networkMetrics==='None'&&Object.keys(TABLES).every(k=>Array.isArray(doc.tables[k]));
-  if(eligible&&keys.has(REGULAR_LABOUR_POINTER))sections.push(details(t('核对常规用工','Check regular labour'),
-    herdAnnualPanel(doc,emptyHerdAnnual(),'en',t)));
+  const labourKeys=new Set(r.rows.filter(v=>isAnnualLabourBound(v)||objectiveBranch(v)==='herdRun').map(v=>v.key));
+  if(eligible&&labourKeys.size){
+    const names={
+      [REGULAR_LABOUR_POINTER]:['核对常规用工','Check regular labour'],
+      [CASUAL_LABOUR_POINTER]:['核对临时用工','Check casual labour'],
+      [HOUSEHOLD_LEISURE_POINTER]:['核对家庭闲暇','Check household leisure']
+    };
+    const name=labourKeys.size===1?names[[...labourKeys][0]]:['核对年度用工与家庭闲暇','Check annual labour and household leisure'];
+    sections.push(details(t(...name),herdAnnualPanel(doc,emptyHerdAnnual(),'en',t)));
+  }
   if(eligible&&(keys.has(PROFIT_POINTER)||goalKeys.has('profitRun')))sections.push(details(t('核对经营利润（须确认收支）','Check profit (financial confirmation required)'),
     annualPanel(doc,emptyAnnual(),'en',t)));
   const intake=feed?intakeForm(doc,t):null;

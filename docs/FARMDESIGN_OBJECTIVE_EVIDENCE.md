@@ -36,3 +36,13 @@ One project lacks a currency label and records purchased fertilizer with a zero 
 
 合成测试 / Synthetic checks:
 `node --test tests/farmdesign-environmental-objectives.test.mjs tests/farmdesign-objective-evidence.test.mjs tests/farmdesign-annual-crop-energy-objective.test.mjs tests/farmdesign-annual-profit-constraint.test.mjs tests/farmdesign-native-candidate-review.test.mjs tests/farmdesign-zero-eggs-profit.test.mjs tests/farmdesign-zero-allocation-energy.test.mjs`
+
+### 年度临时用工与家庭闲暇 / Annual casual labour and household leisure
+
+临时用工只核对保存的 `sLabour:LabourBalance.Balance:Casual` 限值。家庭闲暇使用 `LabourBalance:Labour balance:HouseholdLeisureTime`，可核对启用限值，或作为最大化目标；兼作两项时使用同一个核算值。保留负值、闭区间及原项目的方向和权重。目标权重缺失时该目标不核算，仍可核对同一声明涵盖的有效限值。适用已确认的 4.21.7.0 单户单成员年度用工台账；目前不涵盖非零农外用工、分时段劳动或复杂畜群替代。
+
+Casual labour uses only the saved constraint `sLabour:LabourBalance.Balance:Casual`. The `LabourBalance:Labour balance:HouseholdLeisureTime` pointer supports an active constraint, a maximization objective, or both. A missing objective weight does not invalidate a separately active limit or supply an implicit weight. Units are h/year. Negative accounting residuals are not observed leisure or hours actually worked. A changed candidate requires a new, matching annual declaration.
+
+Source: Farm DESIGN Manual 4.21.7 (25 April 2019), §6.7, pp. 40–42, and §7.5(d), p. 61; the public [author inputs](https://doi.org/10.17632/n3sk27ggwf.1) contain the leisure pointer and roles in their 4.21.5.0 settings. Six matched 4.21.7.0 annual archive pairs reproduce both component values exactly (12/12). The archived casual field omits its unit label; independent checks of its five annual components and the manual confirm the hours basis without filling the original label. The six course inputs did not enable these two saved roles. Enabled-role/negative-value and changed-input checks use explicitly synthetic tests, not additional native objective or optimizer results.
+
+`node --test tests/farmdesign-native-annual-labour-roles.test.mjs`

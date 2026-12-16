@@ -1,8 +1,10 @@
-# FarmSystem Design · v0.4.33 研究预览
+# FarmSystem Design · v0.4.34 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.34：在「FarmDESIGN → 土地约束试算 → 项目决策与约束」核对原项目启用的临时用工余缺与家庭闲暇限值；家庭闲暇也可作为最大化目标。按年度工时核算，保留负值。[用工口径与原版对照](docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md#年度临时用工与家庭闲暇--annual-casual-labour-and-household-leisure)。
 
 v0.4.33：FarmDESIGN 概览的四项读数统一使用等宽数字，数值、精度及单位不变。工作台、饲料和养分页面来回切换时保留语言选择；海南图谱图层、边界及覆盖清单补齐所列双语标签。
 
