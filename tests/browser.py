@@ -187,7 +187,7 @@ with sync_playwright() as p:
           }
           return !!map&&base.map(b=>b.dataset.basemap).join(',')==='regional,satellite,context'&&
             base.every(b=>inside(b,bar))&&osm.length===1&&
-            osm[0].closest('.map-viewport-actions')&&map.contains(osm[0])&&inside(osm[0],map)&&
+            osm[0].closest('.map-quick-basemap')&&map.contains(osm[0])&&inside(osm[0],map)&&
             new Set([...base,...osm].map(b=>(b.getAttribute('aria-label')||b.textContent).trim())).size===4;
         }''')
     check('all four mobile imagery controls remain inside their visible card',source_controls_visible())
