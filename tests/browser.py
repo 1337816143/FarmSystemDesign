@@ -33,8 +33,22 @@ def check(name,value=True):
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'))
     context=browser.new_context(viewport={'width':1440,'height':1050},device_scale_factor=1,accept_downloads=True)
-    # Do not trigger OSM raster tile loads from automated browsers. Local vector + NASA snapshot only.
-    context.route('**/tile.openstreetmap.org/**',lambda route:route.abort())
+    # Mock every OSM request. The broad suite explicitly tests the single
+    # public switch in offline and provider-failure conditions, never live OSM.
+    osm_requests=[]
+    def reject_osm(route):
+        osm_requests.append(route.request.url)
+        route.fulfill(status=503,body=b'',content_type='image/png')
+    context.route('**/tile.openstreetmap.org/**',reject_osm)
+    # Test-only handle on the real Leaflet instance, including after reload.
+    context.add_init_script('''(()=>{let library;const original=navigator.geolocation;window.__broadGpsReads=0;
+      if(original)Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(...args){
+        window.__broadGpsReads++;return original.getCurrentPosition(...args);
+      }}});
+      Object.defineProperty(window,'L',{configurable:true,get:()=>library,set(v){
+        library=v;if(v?.Map)v.Map.addInitHook(function(){this.getContainer().__broadMap=this;});
+      }});
+    })();''')
     page=context.new_page();errors=[]
     page.on('pageerror',lambda e:(errors.append(str(e)),print('BROWSER_ERROR',str(e),getattr(e,'stack',''),flush=True)))
     page.goto(args.url,wait_until='networkidle');page.wait_for_selector('.atlas-workspace #hainan-atlas-map')
@@ -155,11 +169,92 @@ with sync_playwright() as p:
     page.wait_for_function('navigator.serviceWorker.controller !== null')
     context.set_offline(True);page.reload(wait_until='domcontentloaded');page.wait_for_selector('.parcel:visible');page.wait_for_timeout(200)
     check('offline shell, vector snapshot and model modules load',page.locator('.parcel').count()==110)
-    context.set_offline(False)
     page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(400);page.screenshot(path=str(out/'overview-mobile.png'),full_page=True)
     def source_controls_visible():
-        return page.locator('.map-toolbar').evaluate("el=>{const card=el.closest('.map-card').getBoundingClientRect(),bar=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('[data-basemap]')];return buttons.length===4&&buttons.every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=card.left-1&&r.right<=card.right+1&&r.top>=bar.top-1&&r.bottom<=bar.bottom+1&&b.scrollWidth<=b.clientWidth+1})}")
+        # Three original base choices still live in the Case list. Its OSM choice
+        # now uses the only shared OSM button inside the actual map surface.
+        return page.locator('.map-card:has(#farm-map)').evaluate('''card=>{
+          const bar=card.querySelector('.map-toolbar'),map=card.querySelector('#farm-map .leaflet-container');
+          const base=Array.from(bar.querySelectorAll('button[data-basemap]'));
+          const osm=Array.from(card.querySelectorAll('button[data-map="osm"]'));
+          const bound=card.getBoundingClientRect();
+          function inside(button,container){
+            const b=button.getBoundingClientRect(),r=container.getBoundingClientRect();
+            return b.width>0&&b.height>0&&b.left>=Math.max(bound.left,r.left)-1&&
+              b.right<=Math.min(bound.right,r.right)+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1&&
+              button.scrollWidth<=button.clientWidth+1&&(!button.disabled)&&
+              (button.getAttribute('aria-label')||button.textContent).trim().length>0;
+          }
+          return !!map&&base.map(b=>b.dataset.basemap).join(',')==='regional,satellite,context'&&
+            base.every(b=>inside(b,bar))&&osm.length===1&&
+            osm[0].closest('.map-viewport-actions')&&map.contains(osm[0])&&inside(osm[0],map)&&
+            new Set([...base,...osm].map(b=>(b.getAttribute('aria-label')||b.textContent).trim())).size===4;
+        }''')
     check('all four mobile imagery controls remain inside their visible card',source_controls_visible())
+    case_map=page.locator('#farm-map')
+    osm=case_map.locator('button[data-map="osm"]')
+    def case_view(anchor_id=None):
+        handle=case_map.element_handle()
+        page.wait_for_function('''e=>{const host=e.querySelector('.leaflet-container'),m=host?.__broadMap;
+          if(!m?._loaded)return false;
+          const sz=m.getSize();return Math.abs(sz.x-host.clientWidth)<=1&&Math.abs(sz.y-host.clientHeight)<=1;
+        }''',arg=handle)
+        return case_map.evaluate('''async(e,id)=>{
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const host=e.querySelector('.leaflet-container'),frame=host.getBoundingClientRect(),m=host.__broadMap;
+          const c=m.getCenter(),z=m.getZoom(),sz=m.getSize(),px=m.project(c,z),b=m.getBounds();
+          const visible=Array.from(host.querySelectorAll('.parcel[data-plot-id]')).flatMap(path=>{
+            const r=path.getBoundingClientRect();
+            return r.width>0&&r.height>0&&r.right>frame.left&&r.left<frame.right&&r.bottom>frame.top&&r.top<frame.bottom?
+              [{id:path.dataset.plotId,box:[r.left-frame.left,r.top-frame.top,r.width,r.height]}]:[];
+          });
+          const active=e.closest('.map-card').querySelector('.map-toolbar [data-basemap].active')?.dataset.basemap;
+          return {pixel:[px.x,px.y],bounds:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],zoom:z,size:[sz.x,sz.y],
+            parcels:e.querySelectorAll('.parcel').length, active, contextPaths:e.querySelectorAll('.leaflet-context-pane path').length,
+            anchor:id?visible.find(x=>x.id===id)||null:visible[0]||null};
+        }''',anchor_id)
+    def assert_osm_recovery(kind,before,before_requests):
+        after=case_view((before['anchor'] or {}).get('id'))
+        distance=((after['pixel'][0]-before['pixel'][0])**2+(after['pixel'][1]-before['pixel'][1])**2)**0.5
+        state=osm.get_attribute('data-state')
+        pressed=osm.get_attribute('aria-pressed')
+        status=case_map.locator('[data-map-status]')
+        requests=len(osm_requests)-before_requests
+        anchor_delta=None
+        if before['anchor'] and after['anchor']:
+            anchor_delta=max(abs(x-y) for x,y in zip(before['anchor']['box'],after['anchor']['box']))
+        witness={'state':state,'pressed':pressed,'visibleStatus':status.is_visible(),'text':status.text_content(),
+                 'tileRequests':requests,'viewDeltaPixels':distance,'parcelDeltaPixels':anchor_delta,
+                 'deviceReads':page.evaluate('window.__broadGpsReads'),'before':before,'after':after}
+        print('BROAD OSM viewport witness '+json.dumps(witness,ensure_ascii=False),flush=True)
+        assert state==kind and pressed=='false',witness
+        assert status.is_visible(),witness
+        assert before['parcels']==after['parcels']==110 and witness['deviceReads']==0,witness
+        assert before['active']==after['active']=='context' and before['contextPaths']>0 and after['contextPaths']>0,witness
+        assert before['zoom']==after['zoom'] and before['size']==after['size'] and distance<=1,witness
+        if before['anchor'] is not None:
+            assert after['anchor'] is not None and anchor_delta<=1,witness
+        assert case_map.locator('.map-my-location-marker,.map-osm-active').count()==0,witness
+        if kind=='offline':
+            assert requests==0 and 'OSM 需要联网' in status.text_content(),witness
+        else:
+            assert requests>0 and '恢复原图层' in status.text_content(),witness
+    base_vector=page.locator('[data-basemap="context"]')
+    base_vector.click()
+    page.wait_for_function("document.querySelectorAll('#farm-map .leaflet-context-pane path').length>0")
+    offline_view=case_view();before_requests=len(osm_requests)
+    assert not page.evaluate('navigator.onLine')
+    osm.click()
+    page.wait_for_function("document.querySelector('#farm-map button[data-map=osm]')?.dataset.state==='offline'")
+    assert_osm_recovery('offline',offline_view,before_requests)
+    check('mobile offline OSM shows offline, makes no OSM request, and leaves the original map in place')
+    context.set_offline(False)
+    page.wait_for_function('navigator.onLine===true')
+    fallback_view=case_view();before_requests=len(osm_requests)
+    osm.click()
+    page.wait_for_function("document.querySelector('#farm-map button[data-map=osm]')?.dataset.state==='failed'",timeout=17000)
+    assert_osm_recovery('failed',fallback_view,before_requests)
+    check('mobile OSM provider failure restores the original map without moving it')
     page.evaluate('location.hash="research"');page.wait_for_timeout(90);page.screenshot(path=str(out/'research-route2-mobile.png'),full_page=True)
     for name in ['research','overview','resources','analysis','planner','feedback','data','evidence','guide']:
         page.evaluate('(x)=>{location.hash=x}',name);page.wait_for_timeout(90)
