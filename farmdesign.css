@@ -248,3 +248,19 @@
  .fd-workbench .bd-ledger-scroll td>span[aria-hidden]{font-size:.8rem}
  .fd-workbench .bd-ledger-buttons button{flex:1 1 26%;padding:6px;gap:4px;font-size:.8rem}
 }
+
+/* Annual memo groups overlap. The three rates use distinct denominations. */
+.fd-workbench .bd-cost-memo {margin:1rem 0;border-inline-start:3px solid #397862;min-width:0}
+.fd-workbench .bd-cost-memo dl {margin:.9rem 0;display:grid;gap:0;min-width:0}
+.fd-workbench .bd-cost-memo :is(dt,dd,p) {overflow-wrap:anywhere;white-space:normal;line-height:1.45}
+.fd-workbench .bd-annual-cost-rates {grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));background:#e9f1ea;border-radius:7px}
+.fd-workbench .bd-annual-cost-rates>div {display:flex;justify-content:space-between;flex-direction:column;padding:.68rem .85rem;min-width:0;gap:.42rem}
+.fd-workbench .bd-cost-memo dt {color:#233e35;font-size:.85rem;font-weight:550}
+.fd-workbench .bd-cost-memo dd {margin:0;font-size:.95rem;color:#173b31;font-variant-numeric:tabular-nums}
+.fd-workbench .bd-annual-cost-rates dd {font-size:1.04rem;font-weight:675}
+.fd-workbench .bd-annual-cost-lines>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.77fr);align-items:center;gap:1rem;padding:.52rem .45rem;border-bottom:1px solid #dbe5de}
+.fd-workbench .bd-annual-cost-lines dd {text-align:right}
+.fd-workbench .bd-cost-memo dd small {display:block;font-size:.74rem;color:#4c665e;font-weight:450}
+.fd-workbench .bd-cost-memo [data-cost-held] {font-size:.84rem;color:#775815}
+.fd-workbench .bd-cost-memo [data-cost-withheld] {color:#6e5014}
+.fd-workbench .bd-cost-memo [data-cost-view]>p {margin:.4rem 0;font-size:.83rem}

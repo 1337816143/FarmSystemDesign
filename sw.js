@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.25';
+const VERSION='0.4.26';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -7,6 +7,7 @@ const FARMSTEPS_SHELL=['./farmsteps.css','./src/farmsteps/ui.js','./src/farmstep
 const SHELL=['./','./index.html','./styles.css','./studio.css','./research.css','./language.css','./redesign.css','./route-b-lab.css','./version.json','./vendor/leaflet.js','./vendor/leaflet.css','./src/version.js','./src/research.js','./src/hainan-atlas.js','./src/regional-data.js','./data/hainan/landcover-preview.png','./data/hainan/landcover-main-island-summary.json','./data/hainan/soil-ph-preview.png','./data/hainan/soil-ph-values.png','./data/hainan/soil-soc-preview.png','./data/hainan/soil-soc-values.png','./data/hainan/county-reference-2017.geojson','./src/i18n.js','./src/translations.generated.js','./src/evidence.generated.js','./icon.svg','./manifest.webmanifest','./src/app.js','./src/data.js','./src/model.js','./src/results.js','./src/frozen-run.js','./src/metric-contracts.js','./src/engine-identity.generated.js','./src/release-state.js','./src/provenance-ui.js','./src/map.js','./src/charts.js','./src/utils.js','./src/optimizer.worker.js'];
 SHELL.push('./src/farmdesign/annual-regular-constraint.js','./src/farmdesign/annual-regular-panel.js','./docs/FARMDESIGN_REGULAR_LABOUR_LIMIT.md');
 SHELL.push('./src/farmdesign/annual-product-ledgers.js','./src/farmdesign/annual-product-ledgers-panel.js','./docs/FARMDESIGN_PRODUCT_LEDGERS.md');
+SHELL.push('./src/farmdesign/annual-enterprise-costs.js','./src/farmdesign/annual-enterprise-costs-panel.js','./docs/FARMDESIGN_ENTERPRISE_COSTS.md');
 SHELL.push('./src/farmdesign/annual-profit-constraint.js','./src/farmdesign/annual-profit-panel.js','./docs/FARMDESIGN_OPERATING_PROFIT_LIMIT.md');
 SHELL.push('./docs/FARMDESIGN_NATIVE_DECISION_REPLAY.md','./src/farmdesign/land-interval-panel.js','./src/farmdesign/land-interval-probe.js','./src/farmdesign/native-decision-contract.js','./src/farmdesign/native-reference-replay.js');
 SHELL.push('./src/farmdesign/native-candidate-panel.js','./src/farmdesign/native-candidate-review.js','./docs/FARMDESIGN_SAVED_DECISIONS.md');

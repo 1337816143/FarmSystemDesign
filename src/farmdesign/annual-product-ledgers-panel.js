@@ -1,6 +1,7 @@
 /** Optional detail under one confirmed annual run. No background calculation,
  * saved answers, exports, or persistent unit confirmations. */
 import {esc} from '../utils.js';
+import {attachEnterpriseCosts} from './annual-enterprise-costs-panel.js';
 
 const sections=['cropMargins','cropProducts','animalProducts'];
 const text={
@@ -112,7 +113,9 @@ export function attachProductLedgers(host,doc,run,t){
       if(!current())return;
       const r=await engine.reviewAnnualProductLedgers(doc,run,claim);
       if(!current())return;
-      renderAccounts(content,r,t);status.textContent='';
+      renderAccounts(content,r,t);
+      attachEnterpriseCosts(content,doc,run,claim,t);
+      status.textContent='';
     }catch(error){
       if(current()){content.replaceChildren();status.textContent=message(error?.code,t);}
     }

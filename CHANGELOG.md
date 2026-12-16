@@ -1,3 +1,17 @@
+## v0.4.26 · 2026-12-16
+
+### 全场成本与家庭劳动回报
+
+- 新增每公顷畜牧毛利、折旧、单列利息、变动成本、含用工的变动成本、全场总成本、家庭劳动折价和每小时回报。每公顷经营利润、家庭自用产品价值沿用年度核算结果。
+- 原版按需求减雇工核算家庭净工时。临时雇工少于需求时，缺口按临时工价计入成本；超过需求时，超出部分冲减家庭净工时及劳动折价。家庭劳动回报按经营利润除以家庭净工时折算。
+- FarmDESIGN 4.21.7.0 六个年度案例中，五个注明币种，40 个新增金额全部与原版相符。另核对一份只变更一般费用的原版结果，八项金额均相符。缺币种的案例不报金额。仅覆盖已核实的单成员种养结合农场和用工情形。
+
+### Annual farm costs and return to family labour
+
+- Eight measures: livestock margin per hectare, depreciation, separate interest, variable costs before and after labour, total farm costs, imputed family labour cost and hourly return. Operating profit per hectare and home consumption reuse the existing account.
+- Net family hours are required hours less hired hours. A shortfall in casual hiring increases costs; hiring above demand reduces net family hours and the imputed family charge. Return per hour is operating profit divided by net family hours.
+- Five of six FarmDESIGN 4.21.7.0 cases specified a currency. All 40 additional amounts and all eight measures in a separate general-cost change matched within tolerance. The case without a currency is withheld. The checks cover a limited set of mixed farms with a single household member.
+
 ## v0.4.25 · 2026-12-16
 
 ### 逐作物毛利和产品明细

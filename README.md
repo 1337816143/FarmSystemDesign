@@ -1,8 +1,13 @@
-# FarmSystem Design · v0.4.25 研究预览
+# FarmSystem Design · v0.4.26 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.26：打开 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 年度核算 → 年度劳动与家庭收支 → 作物毛利、作物产品与畜产品产值。核对年度数据和计量单位后，展开[全场成本与家庭劳动回报](docs/FARMDESIGN_ENTERPRISE_COSTS.md)。
+
+- 查看折旧、利息、变动成本、含用工的变动成本、全场总成本和每公顷畜牧毛利。
+- 核对家庭劳动折价和每小时回报。常规和临时用工分别减去雇工后得到家庭净工时。超出需求的临时雇工会冲减净工时，工时或计价条件不符时相关金额留空。
 
 v0.4.25：打开 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 年度核算 → 年度劳动与家庭收支。导入完整的受支持年度数据并确认币种和计量单位后，展开[作物毛利、作物产品与畜产品产值](docs/FARMDESIGN_PRODUCT_LEDGERS.md)。
 
