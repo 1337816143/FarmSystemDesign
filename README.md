@@ -1,8 +1,13 @@
-# FarmSystem Design · v0.4.24 研究预览
+# FarmSystem Design · v0.4.25 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.25：打开 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 年度核算 → 年度劳动与家庭收支。导入完整的受支持年度数据并确认币种和计量单位后，展开[作物毛利、作物产品与畜产品产值](docs/FARMDESIGN_PRODUCT_LEDGERS.md)。
+
+- 逐作物查看产值、补贴、种植和外包费用、毛利及每公顷毛利。
+- 作物产品按干重、畜产品按鲜重查看产量和场内用量。发酵投料单列。产品产值含自用，销售收入以实际成交为准。
 
 v0.4.24：打开 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 养分与土壤。
 

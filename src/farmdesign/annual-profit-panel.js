@@ -1,5 +1,6 @@
 /** A display-only annual limit and the terms that make up operating profit. */
 import {esc} from '../utils.js';
+import {attachProductLedgers} from './annual-product-ledgers-panel.js';
 
 const labels={
   below:['低于下限','Below the lower bound'],
@@ -51,7 +52,9 @@ function breakdown(r,t){
 
 export async function showOperatingProfitLimit(root,doc,run,t){
   const host=root.querySelector('[data-profit-constraint-slot]');
-  if(!host||!run||!enabled(doc))return;
+  if(!host||!run)return;
+  attachProductLedgers(host,doc,run,t);
+  if(!enabled(doc))return;
   const attached=()=>host.isConnected&&root.contains(host);
   host.textContent=t('正在核对经营利润…','Checking the operating profit limit…');
   try{

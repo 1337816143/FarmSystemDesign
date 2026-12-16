@@ -1,6 +1,6 @@
 {
-  "version": "0.4.24",
-  "name": "FarmDESIGN annual bedding balance and nutrient use efficiencies",
+  "version": "0.4.25",
+  "name": "FarmDESIGN crop margins and annual product accounts",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Compare annual crop bedding supply with herd requirements. The balance is a percentage of requirements only when demand is positive. Feed losses entering manure are separate.",
-    "Inspect annual nutrient inputs, outputs and efficiencies for livestock, manure, and the soil–crop system. Nitrogen, phosphorus and potassium each have their own mass balance.",
-    "Whole-farm efficiency remains separate. A zero denominator or an unsupported material flow leaves the affected percentage blank."
+    "Review crop values, subsidies, cultivation and contract costs, margins and margin per crop hectare.",
+    "Trace crop products in dry kilograms and animal products in fresh kilograms. Output kept for farm use contributes to production value; actual cash sales are separate.",
+    "See the original currency for each supported account. Per-hectare values and self-supply ratios stay blank when the relevant denominator is zero."
   ],
-  "engineDigest": "f68954cd226d93d571e167d74d2dafccdb8aa9ae3d6de6af9eaf9ec23e1f08d4",
+  "engineDigest": "9a4d3cc94257ef8ccfb2511b2fb447a06680dda4e151f3c20e63be57f3a3b002",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

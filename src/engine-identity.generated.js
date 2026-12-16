@@ -2,7 +2,7 @@
 export const ENGINE_IDENTITY = {
   "format": "FarmSystemDesign.EngineSource.v1",
   "algorithm": "SHA-256",
-  "applicationVersion": "0.4.24",
+  "applicationVersion": "0.4.25",
   "modelVersion": "screening-0.2.3",
   "dataVersion": "evidence-2025-r1+assumptions-r2",
   "modules": [
@@ -53,9 +53,9 @@ export const ENGINE_IDENTITY = {
     },
     {
       "path": "src/version.js",
-      "bytes": 359,
-      "sha256": "08914c94d30eac4210fa9a41b60a2a9d02be7e8bea279c566d50ee002bb6cd9d"
+      "bytes": 347,
+      "sha256": "1c9a6508fadfc8f4770413f7f9662b907f588bd1ab35c600a7e96efee872f8a2"
     }
   ],
-  "digest": "f68954cd226d93d571e167d74d2dafccdb8aa9ae3d6de6af9eaf9ec23e1f08d4"
+  "digest": "9a4d3cc94257ef8ccfb2511b2fb447a06680dda4e151f3c20e63be57f3a3b002"
 };

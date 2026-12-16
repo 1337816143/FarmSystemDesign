@@ -1,3 +1,17 @@
+## v0.4.25 · 2026-12-16
+
+### 逐作物毛利和产品明细
+
+- 按作物汇总各轮作中的种植面积。产值加补贴、减种植和外包费用得到毛利，每公顷毛利按该作物的面积折算。
+- 作物产品列出干物质年产量、场内用量、发酵投料和自给比；畜产品列出可利用鲜重、场内用量及鲜品单价。两类产品的产值都包含家庭自用和场内使用部分。差额为用量减产量，不能用来推断实际交易。
+- 对照 FarmDESIGN 4.21.7.0 的六个年度案例。五个案例可核对 77 行作物毛利、142 行作物产品、23 行畜产品，共 1,291 个重算值，另核对 23 个原始价格。一个案例缺币种，不报金额。61 个面积为零的每公顷金额和 54 个无用量的自给比不计算。
+
+### Crop margins and annual product accounts
+
+- Crop hectares come from all rotations growing that crop. Gross margin is production value plus subsidies less cultivation and contract costs. Per-hectare values use the area of that crop.
+- Crop amounts use dry matter; animal amounts use marketable fresh mass. Digester input contributes to the crop self-supply denominator but is separate from farm use. Production value includes on-farm uses. Sales require transaction records.
+- Five of six FarmDESIGN 4.21.7.0 cases supported the breakdown: 77 crops, 142 crop products and 23 animal products. All 1,291 derived values matched within tolerance; 23 prices were checked separately. One case lacked a usable currency. The view leaves 61 per-hectare amounts and 54 self-supply ratios undefined for zero denominators.
+
 ## v0.4.24 · 2026-12-16
 
 ### 垫料供需与氮磷钾利用率
