@@ -1,0 +1,108 @@
+name: FarmDESIGN v0.4.34 official labour browser smoke
+on:
+  push:
+    branches: ['qa/farmdesign-v0434-public-labour-smoke']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0434-public-labour-smoke'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact serving commit and synthetic browser test source
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "d89e2933362aa1cf66dba47fced0cfef43b2140f"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0434-public-labour-smoke.yml
+          test "$(git write-tree)" = "d41a862f9b1c6c22147ca0a1c7d3b9cdfc3c471e"
+          test "$(git hash-object tests/farmdesign_annual_labour_roles_browser.py)" = "f6bd5d694a9af8abd1dec1c34acb79b2fbb5d0ad"
+      - name: Prepare exact local copy with official production source stamp
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('version.json')
+          d=json.loads(p.read_text())
+          assert (d['version'],d['commit'])==('0.4.34','local-preview')
+          d['commit']='d89e2933362aa1cf66dba47fced0cfef43b2140f'
+          p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+          PY
+          node tools/build.mjs
+      - name: Check official responses and exact stamped build locally
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import quote
+          from urllib.request import HTTPRedirectHandler,Request,build_opener
+          e=json.loads("{\"origin\":\"https://1337816143.github.io/FarmSystemDesign/\",\"version\":\"0.4.34\",\"sourceCommit\":\"d89e2933362aa1cf66dba47fced0cfef43b2140f\",\"canonicalURLs\":13,\"manifestID\":\"e202de93e642548fcf7772a91a53309899848d37d761813b6739f66ccfd93c8b\",\"manifestEntries\":2717,\"manifestBytes\":286353135,\"assets\":{\"CHANGELOG.md\":\"8f9ce3cc307442f29d80b69effd6901833e607d1056d1f4b8984cea03013a9f3\",\"docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md\":\"1e4c13848a856b3718c16fe2218a0e7c59d52119a512c37d2553745fbfa967c7\",\"index.html\":\"6a1f3235638fac76b01256cc0bf617b8dab8efa8f5d3ef640284b4fc1fc7fa6d\",\"src/engine-identity.generated.js\":\"9973629613a9c85e271f709331f6785c6f01b8284148633df7afb21d8b1c99a8\",\"src/farmdesign/annual-regular-constraint.js\":\"9f23b25572cb75d971c8587590363f9861bb891fd5364f7fede1c7d3880c5643\",\"src/farmdesign/native-candidate-panel.js\":\"5656398ac6728279d4982787e55cf186c415a66f0bd1e162ad7fa0f261128db9\",\"src/farmdesign/native-candidate-review.js\":\"485c5d30df7b2f59c97ef8938d2e5a15dc5c7eca5f74f21a40328d47529dfcd3\",\"src/farmdesign/native-objective-review.js\":\"7e92827777684e1484f3cb68e88238a0512709174fd43c06799345c80d799711\",\"src/version.js\":\"9d0e9d14b4fa399abab0f313b066cb0b279752dab9e730cfad023207f039cad7\",\"sw.js\":\"8253aa3bade65738555a05f5c696acec1b679eae5c8b379aa022c8d076b9a478\",\"version.json\":\"40bfef0ceb95ddc0f3ce3eb0a69d96e82a9098425baad301da7caf18069bd72b\",\"offline-manifest.json\":\"0aba8439e44124501d4056d9124949d670a20e80df864e849995540f5005d5f5\",\"\":\"6a1f3235638fac76b01256cc0bf617b8dab8efa8f5d3ef640284b4fc1fc7fa6d\"},\"liveChecked\":false}")
+          base=e['origin']
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def fetch(path):
+              url=base+quote(path,safe='/')
+              request=Request(url,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'})
+              with build_opener(NoRedirect).open(request,timeout=24) as r:
+                  assert r.status==200 and r.geturl()==url
+                  b=r.read(5*1024*1024+1)
+                  assert len(b)<=5*1024*1024
+                  return b
+          original=fetch('version.json')
+          version=json.loads(original)
+          assert (version['version'],version['commit'])==(e['version'],e['sourceCommit'])
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              values=dict(zip(e['assets'],pool.map(fetch,e['assets'])))
+          assert len(values)==e['canonicalURLs']==13
+          for file,wanted in e['assets'].items():
+              assert hashlib.sha256(values[file]).hexdigest()==wanted,file or '/'
+              assert (Path('_site')/(file or 'index.html')).read_bytes()==values[file],file
+          m=json.loads(values['offline-manifest.json'])
+          assert m['id']==e['manifestID'] and m['totalBytes']==e['manifestBytes'] and len(m['entries'])==2717
+          assert hashlib.sha256(json.dumps(m['entries'],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==m['id']
+          assert fetch('version.json')==original
+          print(json.dumps({'canonicalURLs':13,'manifestID':m['id'],'manifestEntries':len(m['entries']),
+                            'productionSourceCommit':version['commit']}))
+          PY
+      - name: Install hosted Chromium runtime
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Actual official desktop and offline mobile annual labour smoke
+        run: |
+          python - <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          from urllib.request import Request,urlopen
+          source=Path('tests/farmdesign_annual_labour_roles_browser.py').resolve()
+          s=source.read_text(encoding='utf-8')
+          old="server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(SITE)))\nthreading.Thread(target=server.serve_forever, daemon=True).start()\nBASE = f'http://127.0.0.1:{server.server_address[1]}{PREFIX}/'\n"
+          end='finally:\n    server.shutdown()\n    server.server_close()'
+          assert s.count(old)==s.count(end)==1
+          s=s.replace(old,"BASE = 'https://1337816143.github.io/FarmSystemDesign/'\n").replace(end,'finally:\n    pass')
+          dest=Path(os.environ['RUNNER_TEMP'])/'farmdesign-official-annual-labour.json'
+          sys.argv=[str(source),'--built','--output',str(dest)]
+          ns={'__file__':str(source),'__name__':'__main__'}
+          exec(compile(s,str(source),'exec'),ns)
+          r=json.loads(dest.read_text())
+          assert r['groups']==31 and r['fixture']=='synthetic only' and r['nativeOptimizerParity'] is False
+          assert [(z['width'],z['language'],z['offline'],len(z['passed'])) for z in r['contexts']]==[
+              (1280,'both',False,14),(360,'zh',True,17)]
+          req=Request('https://1337816143.github.io/FarmSystemDesign/version.json',headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'})
+          with urlopen(req,timeout=20) as response:
+              assert response.geturl()==req.full_url and response.status==200
+              live=json.loads(response.read(16384))
+          assert (live['version'],live['commit'])==('0.4.34','d89e2933362aa1cf66dba47fced0cfef43b2140f')
+          print('Official v0.4.34 remained exact after the 31 genuine synthetic browser groups.')
+          PY
