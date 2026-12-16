@@ -1,8 +1,8 @@
 import {BASE_TRANSLATIONS} from './translations.generated.js';
 import {VERSION} from './version.js';
-import {saveLanguage} from './display-language.js';
+import {DISPLAY_LANGUAGE_KEY,preferredLanguage,selectLanguage} from './display-language.js';
 
-export const LANGUAGE_KEY = 'farmsystem-language-v1';
+export const LANGUAGE_KEY = DISPLAY_LANGUAGE_KEY;
 export const LANGUAGES = ['zh', 'en', 'both'];
 const HAN = /[\u3400-\u9fff]/;
 const ORIGINAL_TEXT = new WeakMap();
@@ -438,8 +438,7 @@ entries.sort((a, b) => b.length - a.length);
 const PHRASES = new RegExp(entries.map(escapeRegex).join('|'), 'g');
 
 export function getLanguage() {
-  try { const saved = localStorage.getItem(LANGUAGE_KEY); return LANGUAGES.includes(saved) ? saved : 'zh'; }
-  catch { return 'zh'; }
+  return preferredLanguage();
 }
 
 export function english(source) {
@@ -513,7 +512,7 @@ export function applyLanguage(container = document.body, mode = getLanguage()) {
 
 export function setLanguage(mode) {
   if (!LANGUAGES.includes(mode)) return;
-  saveLanguage(mode);
+  selectLanguage(mode);
   document.documentElement.lang = mode === 'en' ? 'en' : 'zh-CN';
   document.body.dataset.language = mode;
   document.title = mode === 'zh' ? `FarmSystem Design v${VERSION} · 双路线研究台` : mode === 'en' ? `FarmSystem Design v${VERSION} · Research routes` : `FarmSystem Design v${VERSION} · 双路线研究台 / Research routes`;

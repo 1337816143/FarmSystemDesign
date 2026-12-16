@@ -1,3 +1,4 @@
+import {displayText,preferredLanguage,selectLanguage} from '../src/display-language.js';
 import {TABLES,parseDocument,digest} from '../src/farmdesign/document.js';
 import {describeAnnualFeedEnergy,evaluateAnnualFeedEnergy,evaluateAnnualFeedIntake} from '../src/farmdesign/annual-structure.js';
 import {energyDeclaration,energyReady,energyRequired,renderEnergyPanel} from './energy-panel.js';
@@ -17,8 +18,7 @@ import {digestateReady,calculateDigestate,renderDigestatePanel} from './crop-dig
 
 const root=document.querySelector('#feed-pilot');
 const languages=['zh','en','both'];
-let lang=new URLSearchParams(location.search).get('lang');
-if(!languages.includes(lang))lang='zh';
+let lang=preferredLanguage();
 let current=null,loadedLabel='',confirmed=new Set(),emptyCrops=[],report=null,error='',epoch=0,busy=false;
 let energyEpoch=0,energy=emptyEnergy();
 let selfEpoch=0,selfSupply=emptySelf();
@@ -46,10 +46,10 @@ function emptyEnergy(){return {scope:null,confirmed:new Set(),report:null,error:
 const keys=Object.keys(TABLES),required=()=>['complete','units','periods',...emptyCrops.map(x=>'no-product-'+x.CrpID)];
 const MAX_FILE=8*1024*1024;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
+const t=(zh,en)=>esc(displayText(lang,zh,en));
 const enabled=()=>!!current&&required().every(k=>confirmed.has(k));
 const n=x=>Number.isFinite(x)?esc(new Intl.NumberFormat('en-US',{maximumFractionDigits:6}).format(x)):'—';
-const tabs=()=>languages.map((mode,i)=>'<button class="feed-tab" type="button" data-lang="'+mode+'" aria-pressed="'+(mode===lang)+'">'+['中文','English','中英'][i]+'</button>').join('');
+const tabs=()=>languages.map((mode,i)=>'<button class="feed-tab" type="button" data-lang="'+mode+'" aria-pressed="'+(mode===lang)+'">'+['中文','English','中英 / Both'][i]+'</button>').join('');
 function invalidate(){epoch++;busy=false;report=null;error='';energyEpoch++;energy=emptyEnergy();resetSelf();resetSites();}
 function reset(){invalidate();current=null;loadedLabel='';confirmed=new Set();emptyCrops=[];}
 function intakeDeclaration(snapshot){
@@ -120,7 +120,9 @@ function results(value){
 }
 function render() {
  document.documentElement.lang=lang==='en'?'en':'zh-CN';
- const source=loadedLabel?'<p class="feed-status" role="status">'+esc(loadedLabel)+'</p>':'';
+ document.body.dataset.language=lang;
+ document.title=displayText(lang,'FarmDESIGN 年度饲料核算','FarmDESIGN annual feed calculation');
+ const source=loadedLabel?'<p class="feed-status" role="status">'+(Array.isArray(loadedLabel)?t(...loadedLabel):t('本地文件：','Local file: ')+' '+esc(loadedLabel))+'</p>':'';
  const count=current?'<details><summary>'+t('查看各表行数与输入单位','Review table counts and input units')+'</summary><p>'+
   keys.map(k=>esc(k)+' '+current.tables[k].length).join(' · ')+'</p><ul>'+
   [t('面积：公顷；活重：千克/头；放牧：365 天模拟年中的天数。','Area: ha; weight: kg/head; grazing: days per 365-day model year.'),
@@ -134,7 +136,7 @@ function render() {
   emptyCrops.map(c=>checkbox('no-product-'+c.CrpID,t('已确认下列有面积的作物没有产品记录：','No product entry is expected for this crop with positive area:')+' '+esc(c.Name||c.CrpID))).join('')+
   '</fieldset><button id="fd-feed-calculate" type="submit"'+(!enabled()||busy?' disabled':'')+'>'+t('核算供给与需求','Calculate supply and demand')+'</button></form>':'';
  root.innerHTML='<nav aria-label="'+t('语言与返回','Language and return')+'">'+
-  '<a href="../index.html#farmdesign">'+t('返回 FarmDESIGN','Back to FarmDESIGN')+'</a>'+tabs()+'</nav><header><small>'+
+  '<a id="fd-feed-return" href="../?fd=browser&amp;lang='+encodeURIComponent(lang)+'#farmdesign">'+t('返回 FarmDESIGN','Back to FarmDESIGN')+'</a>'+tabs()+'</nav><header><small>'+
   t('4.21.7.0 输入结构 · 浏览器独立核算','4.21.7.0 INPUT STRUCTURE · INDEPENDENT BROWSER CALCULATION')+
   '</small><h1>'+t('FarmDESIGN 年度饲料核算','FarmDESIGN annual feed calculation')+'</h1><p>'+
   t('核对放牧期和非放牧期的采食量与结构。确认饲料体系和各产品用途后，可核算能量、蛋白及饲料自给率。另可按畜群活动时数分配排泄物，核算处理前分给还田的干物质量。','Check intake and structure in both periods. Confirm the feed system and product uses to calculate energy, protein and feed self-supply. Use herd hours to allocate excreta and calculate dry matter assigned to soil before treatment.')+
@@ -154,7 +156,7 @@ function render() {
 function notifyError(code){error=Object.hasOwn(err,code)?code:'invalid';render();root.querySelector('#fd-feed-file-heading')?.focus();}
 root.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button)return;
- if(languages.includes(button.dataset.lang)){lang=button.dataset.lang;render();return;}
+ if(languages.includes(button.dataset.lang)){lang=button.dataset.lang;selectLanguage(lang,{link:true});render();root.querySelector('[data-lang="'+lang+'"]')?.focus({preventScroll:true});return;}
  if(button.hasAttribute('data-self-export')){
   const currentReport=selfSupply.report;
   if(currentReport&&currentReport.farmId===current?.farmId&&selfSupply.checked&&energy.report&&!selfSupply.busy)
@@ -163,21 +165,21 @@ root.addEventListener('click',event=>{
  }
  if(button.hasAttribute('data-digestate-demo')){
   reset();try{
-   begin(cropDigestateDemo(),lang==='en'?'Fabricated crop digester example (2.25 ha)':'虚构作物发酵示例（2.25 公顷） / Fabricated crop digester example (2.25 ha)');
+   begin(cropDigestateDemo(),['虚构作物发酵示例（2.25 公顷）','Fabricated crop digester example (2.25 ha)']);
    render();root.querySelector('#fd-feed-file-heading')?.focus();
   }catch(e){notifyError(e.code);}
   return;
  }
  if(button.hasAttribute('data-dm-demo')){
   reset();try{
-   begin(manureDryMatterDemo(),lang==='en'?'Fabricated manure example (2.25 ha)':'虚构粪肥示例（2.25 公顷） / Fabricated manure example (2.25 ha)');
+   begin(manureDryMatterDemo(),['虚构粪肥示例（2.25 公顷）','Fabricated manure example (2.25 ha)']);
    render();root.querySelector('#fd-feed-file-heading')?.focus();
   }catch(e){notifyError(e.code);}
   return;
  }
  if(button.hasAttribute('data-site-demo')){
   reset();try{
-   begin(manureSitesDemo(),lang==='en'?'Fabricated herd location example':'虚构畜群场所示例 / Fabricated herd location example');
+   begin(manureSitesDemo(),['虚构畜群场所示例','Fabricated herd location example']);
    render();root.querySelector('#fd-feed-file-heading')?.focus();
   }catch(e){notifyError(e.code);}
   return;
@@ -185,8 +187,8 @@ root.addEventListener('click',event=>{
  if(button.hasAttribute('data-feed-demo')||button.hasAttribute('data-self-demo')){
   const mixed=button.hasAttribute('data-self-demo');
   reset();try{
-   begin(mixed?mixedFeedDemo():feedDemo(),mixed?'虚构混合示例 / Fabricated mixed-source example':
-    lang==='en'?'Fabricated example':'虚构示例 / Fabricated example');
+   begin(mixed?mixedFeedDemo():feedDemo(),mixed?['虚构混合示例','Fabricated mixed-source example']:
+    ['虚构示例','Fabricated example']);
    render();root.querySelector('#fd-feed-file-heading')?.focus();
   }
   catch(e){notifyError(e.code);}

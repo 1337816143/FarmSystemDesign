@@ -1,6 +1,6 @@
 {
-  "version": "0.4.32",
-  "name": "FarmDESIGN production carbon ratios and soil immobilization",
+  "version": "0.4.33",
+  "name": "FarmDESIGN bilingual controls and dashboard digits",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Show three annual carbon ratios for animal products, manure and crops, with the annual quantities used in each ratio.",
-    "Report the signed soil carbon immobilization term in kg of elemental C per farm each year and per hectare each year.",
-    "Match the 26 available original-case quantities; keep unresolved fertilizer dependencies unavailable and leave the optimization criteria unchanged."
+    "Use regular sans-serif, lining, tabular digits for the four dashboard values without changing precision or units.",
+    "Keep Chinese, English or both selected across the FarmDESIGN workbench, annual feed and nutrient pages; show both labels for the checked Hainan atlas controls and coverage register.",
+    "Keep household food, carbon and all other model calculations unchanged."
   ],
-  "engineDigest": "f58e14db134f2731f2563cd63ba2c4cf95d7cd26b43428b699282e4cc0a8a9a1",
+  "engineDigest": "b445569ca5b950ffdc0961c7a858b0bdeade0054c335de5dedd5a3db98686fc1",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
