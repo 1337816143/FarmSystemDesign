@@ -52,15 +52,22 @@ function cropTerms(t){
   need(nonnegative(total)&&nonnegative(dry),'crop-allocation');
   const partition=k=>number(r.FullSelfSupply?(total===0?0:dry*(r[k]/total)):r[k]);
   const soil=partition('ToSoil'),dig=partition('ToEnergyProduction');
-  return {PrdID:r.PrdID,soil,dig,burn:partition('ToBurning'),
-   greenOM:product(soil,1-r.AshContent/100),
+  const greenOM=product(soil,1-r.AshContent/100),h=r.HumificationCoeff;
+  // No default. The course set happened to enter 0.2 for each active
+  // crop-product return, but the original reads the product-specific field.
+  const greenRetainedOM=soil===0?0:fraction(h)?product(greenOM,h):null;
+  return {PrdID:r.PrdID,CrpID:r.CrpID,soil,dig,burn:partition('ToBurning'),
+   greenOM,greenRetainedOM,humification:fraction(h)?h:null,
    greenN:product(soil,r.NContent/100),
    digestiveOM:!dig?0:fraction(r.DegradationRateEP)?product(dig,1-r.AshContent/100,1-r.DegradationRateEP):null};
  });
- const active=t.CRP.filter(x=>area.get(x.CrpID)>0);
- return {ledger, greenOM:sum(ledger.map(x=>x.greenOM)),greenN:sum(ledger.map(x=>x.greenN)),
-  digDM:sum(ledger.map(x=>x.dig)),digOM:sum(ledger.map(x=>x.digestiveOM)),burnDM:sum(ledger.map(x=>x.burn)),
-  cropMethaneZero:active.every(x=>x.Crop_CH4_EF===0)};
+ const crops=t.CRP.filter(x=>area.get(x.CrpID)>0).map(x=>{
+  const areaHa=area.get(x.CrpID),ch4=product(areaHa,x.Crop_CH4_EF);
+  return {CrpID:x.CrpID,areaHa,ch4,co2eq:product(ch4,GWP_CH4),baseResidueOM:product(areaHa,x.EffOrganicMatter)};
+ });
+ return {ledger,crops,greenOM:sum(ledger.map(x=>x.greenOM)),greenRetainedOM:sum(ledger.map(x=>x.greenRetainedOM)),
+  greenN:sum(ledger.map(x=>x.greenN)),digDM:sum(ledger.map(x=>x.dig)),digOM:sum(ledger.map(x=>x.digestiveOM)),
+  burnDM:sum(ledger.map(x=>x.burn)),cropCH4:sum(crops.map(x=>x.ch4))};
 }
 function purchased(t,siteFactor){
  const top=t.FRT.some(r=>r.Amount>0&&r.DMContent===0)?'zero-dm':
@@ -73,12 +80,12 @@ function purchased(t,siteFactor){
   const lossOM=amountOM===0?0:!nonnegative(siteFactor)||siteFactor===0||!fraction(h)||h===0||h>=siteFactor?null:
    product(amountOM,1-h/siteFactor);
   const ef=r.AppliedNitrogen_N2O_EF;
-  // The 4.21.7.0 archived nonzero GHG examples use purchased material
-  // amount times N% without the DM conversion used by the soil N ledger.
-  // A nonzero application-loss and nonzero emission factor combination is
-  // not backed by the reference cases and is not extrapolated.
-  const appliedN2O=percentage(r.NContent)&&fraction(ef)&&fraction(r.ApplicationLoss)&&
-   (ef===0||r.ApplicationLoss===0)?product(r.Amount,r.NContent/100,ef,N2O_PER_N):null;
+  // The original dose for this emission reads purchase amount and
+  // the recorded N percentage, without subtracting application losses
+  // or converting purchase amount to DM. This is not a field-N dose.
+  // Retain the surrounding supported-purchase and data-quality gates.
+  const appliedN2O=nonnegative(r.Amount)&&percentage(r.DMContent)&&percentage(r.NContent)&&
+   fraction(ef)&&fraction(r.ApplicationLoss)?product(r.Amount,r.NContent/100,ef,N2O_PER_N):null;
   return {id:r.FrtID,amountOM,lossOM,appliedN2O};
  });
  return {block:top,rows,addedOM:top?null:sum(rows.map(x=>x.amountOM)),lossOM:top?null:sum(rows.map(x=>x.lossOM)),
@@ -129,11 +136,19 @@ function getOM(d,c,soil,cr,buy){
  const digHumif=d.tables.FRM[0].DigestateHumifCoeff;
  // In the supported evidence the original *adds kg digestate C loss as
  // is* to ManureBreakdown, unlike ordinary manure/fertilizer field losses.
- const digLossC=cr.digDM===0?0:digHumif===.3?product(cr.digOM,.45,1-digHumif):null;
+ const digLossC=cr.digDM===0?0:fraction(digHumif)?product(cr.digOM,.45,1-digHumif):null;
+ const hasFactor=nonnegative(g)&&g>0;
+ const byCrop=cr.crops.map(x=>({CrpID:x.CrpID,areaHa:x.areaHa,
+  rootStubbleOM:hasFactor?scale(x.baseResidueOM,g):null}));
+ const byCropProduct=cr.ledger.map(x=>({PrdID:x.PrdID,CrpID:x.CrpID,returnedDM:x.soil,
+  humification:x.humification,appliedOM:x.greenOM,
+  effectiveOM:hasFactor?scale(x.greenRetainedOM,g):null}));
+ const residualOM=component(field,'SoilOMComponents.CropResidues');
+ need(residualOM===null||near(residualOM,sum(byCrop.map(x=>x.rootStubbleOM))),'crop-residues-reconciliation');
  const env=d.tables.ENV[0];
  const terms={
-  CropResidues:component(field,'SoilOMComponents.CropResidues'),
-  GreenManure:nonnegative(g)&&g>0?product(cr.greenOM,.2/g):null,
+  CropResidues:residualOM,
+  GreenManure:hasFactor?sum(byCropProduct.map(x=>x.effectiveOM)):null,
   Manure:sum([kept,cr.digOM]),
   AddedManure:buy.addedOM,
   ManureBreakdown:sum([fieldLoss,buy.lossOM,digLossC]),
@@ -141,11 +156,14 @@ function getOM(d,c,soil,cr,buy){
   Erosion:percentage(env.ErosionOmContent)?product(c.areaHa,env.ErosionAmount,13000,env.ErosionOmContent/100):null
  };
  const omitted=buy.block??pools.unavailable??(cr.digOM===null||digLossC===null?'digestate-om':
-  Object.values(terms).includes(null)?'om-input':null);
+  cr.greenRetainedOM===null?'crop-humification':Object.values(terms).includes(null)?'om-input':null);
  const Balance=omitted?null:sum([terms.CropResidues,terms.GreenManure,terms.Manure,terms.AddedManure,
   -terms.ManureBreakdown,-terms.SomBreakdown,-terms.Erosion]);
  const annual={...terms,Balance},perHa=Object.fromEntries(Object.entries(annual).map(([k,x])=>[k,scale(x,soil.areaHa)]));
- return {annual,perHa,annualUnit:'kg OM/year',perHaUnit:'kg OM/ha/year',reason:omitted,trace:{g,greenOM:cr.greenOM,digesterSubstrateDM:cr.digDM,digestateOM:cr.digOM,
+ return {annual,perHa,annualUnit:'kg OM/year',perHaUnit:'kg OM/ha/year',reason:omitted,
+  cropInputs:{units:{areaHa:'ha',rootStubbleOM:'kg OM/year',returnedDM:'kg DM/year',
+   humification:'fraction',appliedOM:'kg OM/year',effectiveOM:'kg OM/year'},byCrop,byCropProduct},
+  trace:{g,greenOM:cr.greenOM,digesterSubstrateDM:cr.digDM,digestateOM:cr.digOM,
   digestateCLoss:digLossC,manurePoolOM:kept,manurePoolFieldOMLoss:fieldLoss,fertilizerFieldOMLoss:buy.lossOM}};
 }
 function getGHG(d,c,soil,cr,buy){
@@ -157,7 +175,7 @@ function getGHG(d,c,soil,cr,buy){
   fixationN2O:component(n,'NitrogenEmissions.FixationN2O'),
   depositionN2O:component(n,'NitrogenEmissions.DepositionN2O'),
   residueN2O:fraction(r)?product(cr.greenN,r,N2O_PER_N):null,
-  cropCH4:cr.cropMethaneZero?0:null,burningCO2eq:cr.burnDM===0?0:null,
+  cropCH4:cr.cropCH4,burningCO2eq:cr.burnDM===0?0:null,
   entericCH4:sum(herds.map(x=>x.entericCH4)),manureCH4:sum(herds.map(x=>x.manureCH4)),
   manureDirectN2O:sum(manure.map(x=>x.directN2O)),manureAppliedN2O:sum(manure.map(x=>x.appliedN2O)),
   manureIndirectN2O:sum(manure.map(x=>x.indirectN2O)),fertilizerN2O:buy.appliedN2O
@@ -172,12 +190,14 @@ function getGHG(d,c,soil,cr,buy){
   SumFertilizerEmission:product(subs.fertilizerN2O,GWP_N2O),
   SumBurningEmission:subs.burningCO2eq
  };
- const reason=buy.block??(!cr.cropMethaneZero?'crop-methane':cr.burnDM!==0?'field-burning':
+ const reason=buy.block??(cr.cropCH4===null?'crop-methane':cr.burnDM!==0?'field-burning':
   Object.values(groups).includes(null)?'ghg-input':null);
  const total=reason?null:scale(sum(Object.values(groups)),1000);
  return {TotalEmissionCO2eq:total,TotalEmissionCO2eqPerHa:scale(total,soil.areaHa),reason,
   groups,groupUnit:'kg CO2eq/year',annualUnit:'t CO2eq/year',perHaUnit:'t CO2eq/ha/year',
-  components:subs,manure,herds,historicalGWP:{CH4:GWP_CH4,N2O:GWP_N2O}};
+  components:subs,manure,herds,crops:cr.crops.map(({CrpID,areaHa,ch4,co2eq})=>(
+   {CrpID,areaHa,ch4,co2eq})),cropUnits:{areaHa:'ha',ch4:'kg CH4/year',co2eq:'kg CO2eq/year'},
+  historicalGWP:{CH4:GWP_CH4,N2O:GWP_N2O}};
 }
 
 /** Solver-facing values are recalculated from this candidate document and
@@ -205,7 +225,7 @@ export function evaluateEnvironmentalObjectives(document,claim){
   const limitStatus=!row.constraint?null:value===null?'unavailable':value<row.minimum?'below':value>row.maximum?'above':'within';
   return {...row,unit,value,reason,status:value===null?'unavailable':'finite',limitStatus};
  });
- return {engineVersion:'0.1.0',referenceVersion:'4.21.7.0',scope:ENVIRONMENT_OBJECTIVES_SCOPE,
+ return {engineVersion:'0.2.0',referenceVersion:'4.21.7.0',scope:ENVIRONMENT_OBJECTIVES_SCOPE,
   farmId:d.farmId,areaHa:soil.areaHa,native:false,nativeParity:false,searchEligible:false,
   wholeFarmFeasibility:'not-assessed',ranking:'not-assessed',rows,values,om,ghg,
   trace:{fertilizer:buy.rows,cropLedger:cr.ledger}};

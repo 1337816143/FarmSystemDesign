@@ -5,6 +5,7 @@ import {OM_GOAL,GHG_GOAL} from '../../src/farmdesign/native-objective-review.js'
 export function trialGoals(){
   const d=soilDemo(),t=d.tables;
   t.FRM[0].DigestateHumifCoeff=.3;
+  t.PRD[0].HumificationCoeff=.2;
   t.ENV[0].ErosionOmContent=2;
   for(const r of t.CRP)r.Crop_CH4_EF=0;
   Object.assign(t.ANM[0],{Enteric_CH4_EF:4,Manure_CH4_EF:3});

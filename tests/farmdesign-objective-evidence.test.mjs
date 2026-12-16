@@ -249,9 +249,16 @@ test('positive purchases with zero dry matter remain unavailable, not zero; scop
   let result=await examine(d,{environment:await confirm(d)});
   assert.deepEqual(result.rows.slice(1).map(x=>[x.reason,x.value]),[['zero-dm',null],['zero-dm',null]]);
   d.tables.FRT[0].DMContent=50;
+  const clean=await examine(d,{environment:await confirm(d)});
   d.tables.CRP[0].Crop_CH4_EF=.1;
   result=await examine(d,{environment:await confirm(d)});
+  assert.equal(result.rows[1].reason,null);
+  assert(Math.abs(result.rows[1].value-clean.rows[1].value-(2*.1*21/1000/2.5))<1e-12);
+  assert.equal(result.rows[2].value,clean.rows[2].value);
+  delete d.tables.CRP[0].Crop_CH4_EF;
+  result=await examine(d,{environment:await confirm(d)});
   assert.equal(result.rows[1].value,null);assert.equal(result.rows[1].reason,'crop-methane');assert(result.rows[2].value<0);
+  d.tables.CRP[0].Crop_CH4_EF=.1;
   d.optimization.indicators.at(-2).Direction=1;
   result=await examine(d,{environment:await confirm(d)});
   assert.equal(result.rows[1].reason,'unsupported-goal');assert(result.rows[2].value<0);

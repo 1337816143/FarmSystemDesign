@@ -11,7 +11,7 @@ const close=(x,y)=>assert(Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<
 
 function setup(edit=()=>{}){
  const d=soilDemo(), t=d.tables, id=d.farmId;
- t.FRM[0].DigestateHumifCoeff=.3;t.ENV[0].ErosionOmContent=2;
+ t.FRM[0].DigestateHumifCoeff=.3;t.ENV[0].ErosionOmContent=2;t.PRD[0].HumificationCoeff=.2;
  for(const r of t.CRP)r.Crop_CH4_EF=0;
  Object.assign(t.ANM[0],{Enteric_CH4_EF:4,Manure_CH4_EF:3});
  for(const r of t.MAN)Object.assign(r,{HumificationCoeff:.5,ManureNitrogen_N2O_EF:.01,
@@ -65,12 +65,27 @@ test('base values are rebuilt after an FRT quantity change',()=>{
  close(y.om.annual.Balance-x.om.annual.Balance,50*.5*.20*.20);
  close(y.ghg.TotalEmissionCO2eq-x.ghg.TotalEmissionCO2eq,50*.10*.08*44/28*310/1000);
 });
-test('holding out crop methane, burning or malformed gas input cannot yield a GHG total',()=>{
- let x=run(d=>d.tables.CRP[0].Crop_CH4_EF=.5);
- assert.equal(x.ghg.reason,'crop-methane');assert.equal(x.ghg.TotalEmissionCO2eq,null);
- assert(Number.isFinite(x.om.annual.Balance));assert.equal(x.ghg.groups.SumCropEmission,null);
+test('crop methane is area weighted once per activity and augments the same GHG denominator',()=>{
+ const base=run(),x=run(d=>{
+  d.tables.CRP[0].Crop_CH4_EF=.4;d.tables.CRP[1].Crop_CH4_EF=1.7;
+ });
+ close(x.ghg.components.cropCH4,2*.4+.5*1.7);
+ assert.deepEqual(x.ghg.crops.map(x=>x.areaHa),[2,.5]);close(x.ghg.crops[1].ch4,.85);
+ close(x.ghg.TotalEmissionCO2eq-base.ghg.TotalEmissionCO2eq,(2*.4+.5*1.7)*21/1000);
+ close(x.ghg.TotalEmissionCO2eqPerHa,x.ghg.TotalEmissionCO2eq/2.5);
+ close(x.om.annual.Balance,base.om.annual.Balance);
+});
+test('burning or missing/malformed gas inputs cannot silently yield a GHG total',()=>{
  assert.throws(()=>run(d=>d.tables.PRD[0].ToBurning=1),/gate-crop-fuel/);
- x=run(d=>delete d.tables.FRM[0].Residue_N2O_EF);
+ for(const bad of [undefined,null,-.01,'2']){
+  const x=run(d=>{
+   if(bad===undefined)delete d.tables.CRP[0].Crop_CH4_EF;
+   else d.tables.CRP[0].Crop_CH4_EF=bad;
+  });
+  assert.equal(x.ghg.reason,'crop-methane');assert.equal(x.ghg.TotalEmissionCO2eq,null);
+  assert.equal(x.ghg.groups.SumCropEmission,null);assert(Number.isFinite(x.om.annual.Balance));
+ }
+ const x=run(d=>delete d.tables.FRM[0].Residue_N2O_EF);
  assert.equal(x.ghg.TotalEmissionCO2eq,null);assert.equal(x.ghg.groups.ResidueEmission,null);
  assert(Number.isFinite(x.om.annual.Balance));
 });
@@ -84,16 +99,52 @@ test('receiving positive FRT amount with zero declared dry share withholds depen
  assert(x.trace.fertilizer.every(r=>r.amountOM===null&&r.appliedN2O===null&&r.lossOM===null));
  close(x.om.annual.GreenManure,32*.92*.2);close(x.ghg.components.entericCH4,4);
 });
-test('unknown FRT-N interaction does not block the independent OM objective',()=>{
- const x=run(d=>d.tables.FRT[0].ApplicationLoss=.01);
- assert.equal(x.ghg.TotalEmissionCO2eq,null);assert.equal(x.ghg.groups.SumFertilizerEmission,null);
- assert(Number.isFinite(x.om.annual.Balance));
+test('purchased fertilizer GHG preserves the native gross basis with nonzero application loss',()=>{
+ const base=run(),x=run(d=>d.tables.FRT[0].ApplicationLoss=.27);
+ close(x.ghg.groups.SumFertilizerEmission,base.ghg.groups.SumFertilizerEmission);
+ close(x.ghg.TotalEmissionCO2eq,base.ghg.TotalEmissionCO2eq);
+ close(x.om.annual.Balance,base.om.annual.Balance);
+ for(const bad of [undefined,null,-1,1.1]){
+  const x=run(d=>{if(bad===undefined)delete d.tables.FRT[0].ApplicationLoss;else d.tables.FRT[0].ApplicationLoss=bad;});
+  assert.equal(x.ghg.TotalEmissionCO2eq,null);
+  assert.equal(x.ghg.components.fertilizerN2O,null);assert(Number.isFinite(x.om.annual.Balance));
+ }
 });
-test('an unsupported humification rate does not veto an independently computed GHG total',()=>{
- const x=run(d=>d.tables.FRM[0].DigestateHumifCoeff=.6);
- assert.equal(x.om.annual.Balance,null);assert.equal(x.om.reason,'digestate-om');assert(Number.isFinite(x.ghg.TotalEmissionCO2eq));
- const y=run(d=>d.tables.MAN[0].HumificationCoeff=1);
- assert.equal(y.om.annual.Balance,null);assert(Number.isFinite(y.ghg.TotalEmissionCO2eq));
+test('direct crop return uses the recorded coefficient, including explicit zero or one',()=>{
+ const base=run();
+ for(const h of [0,.46,1]){
+  const x=run(d=>d.tables.PRD[0].HumificationCoeff=h);
+  close(x.om.annual.GreenManure,32*.92*h);
+  close(x.om.annual.Balance-base.om.annual.Balance,32*.92*(h-.2));
+  close(x.om.cropInputs.byCropProduct[0].effectiveOM,32*.92*h);
+  close(x.om.cropInputs.byCrop[0].rootStubbleOM,400);
+  close(x.ghg.TotalEmissionCO2eq,base.ghg.TotalEmissionCO2eq);
+ }
+});
+test('missing or invalid active return coefficient withholds only dependent OM results',()=>{
+ for(const h of [undefined,null,-.2,1.3,'0.2']){
+  const x=run(d=>{if(h===undefined)delete d.tables.PRD[0].HumificationCoeff;else d.tables.PRD[0].HumificationCoeff=h;});
+  assert.equal(x.om.annual.GreenManure,null);assert.equal(x.om.annual.Balance,null);
+  assert.equal(x.om.reason,'crop-humification');assert(Number.isFinite(x.ghg.TotalEmissionCO2eq));
+ }
+ const x=run(d=>{d.tables.PRD[0].ToSoil=0;delete d.tables.PRD[0].HumificationCoeff;});
+ close(x.om.annual.GreenManure,0);assert(Number.isFinite(x.om.annual.Balance));
+});
+test('digestate humification is read from input and does not use the direct return coefficient',()=>{
+ const base=run();
+ for(const h of [0,.41,1]){
+  const x=run(d=>d.tables.FRM[0].DigestateHumifCoeff=h), C=x.om.trace.digestateOM*.45;
+  close(x.om.trace.digestateCLoss,C*(1-h));
+  close(x.om.annual.Balance-base.om.annual.Balance,C*(h-.3));
+  close(x.om.annual.GreenManure,base.om.annual.GreenManure);
+  close(x.ghg.TotalEmissionCO2eq,base.ghg.TotalEmissionCO2eq);
+ }
+ for(const h of [undefined,null,-.2,1.1]){
+  const x=run(d=>{if(h===undefined)delete d.tables.FRM[0].DigestateHumifCoeff;else d.tables.FRM[0].DigestateHumifCoeff=h;});
+  assert.equal(x.om.annual.Balance,null);assert.equal(x.om.reason,'digestate-om');assert(Number.isFinite(x.ghg.TotalEmissionCO2eq));
+ }
+ const x=run(d=>d.tables.MAN[0].HumificationCoeff=1);
+ assert.equal(x.om.annual.Balance,null);assert(Number.isFinite(x.ghg.TotalEmissionCO2eq));
 });
 test('this model cannot take archived objective outputs or mutate project inputs',()=>{
  const [d,c]=setup(),n=structuredClone(d),initial=calc(d,c);

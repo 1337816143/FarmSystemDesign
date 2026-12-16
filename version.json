@@ -1,6 +1,6 @@
 {
-  "version": "0.4.27",
-  "name": "FarmDESIGN crop-area diversity and feed self-supply export",
+  "version": "0.4.28",
+  "name": "FarmDESIGN environmental input corrections",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Read Shannon and Margalef indices for supported single-species annual crop activities.",
-    "Download annual and period feed self-supply ratios, with undefined values left empty.",
-    "Run the saved-decision, crop-area and economics workbenches against the built site before deployment."
+    "Use the recorded crop-product and digestate humification coefficients in supported organic-matter goals.",
+    "Use crop methane and purchase-based fertilizer nitrous oxide factors in supported greenhouse-gas goals.",
+    "Recheck objective inputs when a project is replaced, including another file with the same ID."
   ],
-  "engineDigest": "55b523db8cf1ce64d89c53bf1e0b6b7f1c3041b7a7b51a086af819bf1b0f71e7",
+  "engineDigest": "8860f1d0ae4a02f2597b89ad0f6e6160a86c6953e4459b94a380c9a387cb663e",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }
