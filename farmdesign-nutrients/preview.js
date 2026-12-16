@@ -19,6 +19,9 @@ if(!live&&!local){
  const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
  const tx=tuple=>t(...tuple);
  const messages={
+  'gate-input':['核对单一家庭的全年记录、粪肥去向及限值；暂不支持分田块指定自产粪肥。','Check the annual ledger for one household, manure destinations and limits. Field-specific own-manure allocations are not supported.'],
+  'gate-animals':['畜群场外活动、粪肥外运或产地分配方式超出范围。','Check off-farm activity, manure exports and manure site allocations.'],
+  'gate-paths':['有额外台账、秸秆焚烧或薪材用途，无法核对全部外部流向。','Extra ledgers, residue burning or fuelwood prevent a complete boundary check.'],
   'transfer-area':['全场面积与作物轮作台账不一致。','Farm area does not match the rotation ledger.'],
   'transfer-DM':['有鲜重记录的畜产品缺少有效干物率。','An animal product with positive fresh mass lacks a valid dry matter percentage.'],
   'transfer-input':['需要完整的 24 张年表和有效的畜群、作物及产品分配记录。','A complete 24-table farm year and supported herd, crop and product allocations are required.'],
@@ -39,7 +42,8 @@ if(!live&&!local){
   size:['文件大于 8 MiB。','The file is larger than 8 MiB.']
  };
  const notice=(key)=>'<p role="alert" class="fd-alert warning" data-issue="'+esc(key)+'">'+tx(messages[key]||messages.scope)+'</p>';
- const title=mode=>mode==='animalFlows'?t('按产品区分饲喂、家庭自用、外购与可外供量，核算畜群摄入及排出的氮、磷、钾。','Separate feed, home use, purchases and surpluses by product. Track N, P and K intake and excretion.'):
+ const title=mode=>mode==='farmGate'?t('按全场和每公顷核算年度收支。仅限有作物产品、畜群和畜产品记录的种养结合农场，不适用于纯种植农场。家庭消费的氮、磷、钾按全量离场计算，不核算碳。','Annual balances per farm and per hectare require crop, livestock and animal-product records. Crop-only farms are outside scope. All household food N, P and K leave after use. Carbon is not included.'):
+  mode==='animalFlows'?t('按产品区分饲喂、家庭自用、外购与可外供量，核算畜群摄入及排出的氮、磷、钾。','Separate feed, home use, purchases and surpluses by product. Track N, P and K intake and excretion.'):
   mode==='directNpk'?t('分别核算沉降、固氮、侵蚀、作物吸收与直接还土。','Separate deposition, fixation, erosion, crop uptake and direct returns to soil.'):
   mode==='pesticides'?t('按已声明的单位列出购入量和有效成分；不计算施药剂量。','Reports product and active-ingredient purchases using declared units; does not calculate field doses.'):
   mode==='products'?t('调入、调出、饲喂和家庭分配分开。','Shows input, output, feeding and household allocations separately.'):
@@ -60,11 +64,12 @@ if(!live&&!local){
    return '<label><input type="checkbox" name="'+esc(f.key)+'" value="confirmed"'+(current==='confirmed'?' checked':'')+
      (f.required?' required':'')+'><span>'+tx(f.label)+'</span></label>';
   }
-  return '<section class="fd-panel" data-section="'+kind+'"><h2>'+tx(componentLabels[kind])+'</h2><p>'+title(kind)+'</p>'+
+  return '<section class="fd-panel" tabindex="-1" id="np-'+kind+'" data-section="'+kind+'"><h2>'+tx(componentLabels[kind])+'</h2><p>'+title(kind)+'</p>'+
    (!spec?'<p>'+t('请选择项目或虚构示例。','Choose a project or the fabricated example.')+'</p>':spec.blocked?notice(spec.blocked):
     '<form class="np-form" method="dialog" data-component="'+kind+'"><fieldset><legend>'+t('核对输入口径','Confirm the input basis')+
     '</legend>'+spec.fields.map(control).join('')+'</fieldset><button type="submit" class="np-action">'+
     t('核算这一部分','Calculate this section')+'</button></form>')+
+   (kind==='farmGate'?'<a class="np-method-link" href="../docs/FARMDESIGN_FARM_GATE_NPK.md">'+t('收支边界、公式与适用条件','Accounting boundary, formulas and scope')+'</a>':'')+
    (kind==='animalFlows'?'<a class="np-method-link" href="../docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md">'+t('查看畜产品分配与养分换算','Animal product allocations and nutrient conversion')+'</a>':'')+
    (kind==='directNpk'?'<a href="../docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md">'+t('查看分项公式、单位和对照结果','Formulas, units and reference checks')+'</a>':'')+
    (kind==='pesticides'?'<a href="../docs/FARMDESIGN_PESTICIDE_LEDGER.md">'+t('查看原版核对范围与价格限制','Original comparison and price bounds')+'</a>':'')+
@@ -79,8 +84,8 @@ if(!live&&!local){
     (v===lang)+'">'+['中文','English','中英'][i]+'</button>').join('')+'</nav></div>'+
    '<header class="np-header"><div><span class="np-kicker">'+t('独立试算 · 4.21.7.0 输入结构','INDEPENDENT PILOT · 4.21.7.0 INPUT STRUCTURE')+
    '</span><h1>'+t('FarmDESIGN 养分与土壤','FarmDESIGN nutrients and soil')+'</h1><p>'+
-   t('肥料及农药购入、土壤有机质、氮磷钾分项、作物产品和饲喂量分别核算；不运行原程序，不接入面积优化。',
-    'Separate estimates for fertilizer and pesticide purchases, soil organic matter, N/P/K flows, crop products and feed; no original program or area search.')+
+   t('按年度核算肥料及农药购入、土壤有机质、作物和畜产品流向，并在限定条件下核对全场氮磷钾收支。不运行原程序，不接入面积优化。',
+    'Review annual fertilizer and pesticide purchases, soil organic matter, crop and animal products, and scoped farm N/P/K balances. No original program or area search.')+
    '</p><a class="np-method-link" href="../docs/FARMDESIGN_NUTRIENT_PILOT.md">'+t('方法、单位与适用范围','Methods, units and supported scope')+'</a></div></header>'+
    '<section class="fd-panel" aria-labelledby="np-import-heading"><h2 id="np-import-heading" tabindex="-1">'+t('选择项目','Select a project')+'</h2><p>'+
    t('只读取你选择的 NativeTables v1 JSON，不读取已保存的项目，也不上传。','Reads only the selected NativeTables v1 JSON. No access to saved projects or uploads.')+
@@ -88,10 +93,37 @@ if(!live&&!local){
    '<button type="button" id="np-demo" class="np-secondary">'+t('打开虚构示例','Load fabricated example')+'</button></div>'+
    (doc?'<p class="np-note" data-imported data-origin="'+origin+'">'+(origin==='demo'?t('虚构示例。','Fabricated example.'):
      t('本地导入：','Local import: ')+' '+esc(doc.tables.FRM[0].Name||doc.farmId))+'</p>':'')+(inputError?notice(inputError):'')+
+   (doc?'<nav class="np-mininav" aria-label="'+t('核算项目','Calculation sections')+'">'+
+    names.map(k=>'<a href="#np-'+k+'">'+tx(componentLabels[k])+'</a>').join('')+'</nav>':'')+
    '</section><div class="np-cards">'+names.map(form).join('')+'</div>';
   if(focus)root.querySelector(focus)?.focus({preventScroll:true});
  }
+ function gateView(r){
+  const number=v=>esc(v.toLocaleString(lang==='zh'?'zh-CN':'en-US',{maximumSignificantDigits:10}));
+  const metric=c=>c.state==='finite'?'<span class="np-numeric">'+number(c.value)+'</span><small>'+esc(c.unit)+'</small>':
+   '<span class="np-missing">'+tx(c.reason)+'</span>';
+  const flag={below:['低于下限','Below minimum'],above:['超过上限','Above maximum'],within:['区间内','Within range'],
+   unavailable:['未核定','Unavailable']};
+  const groups=r.groups.map(({element:e,name,traces,ratio,bounds:b})=>{
+   const rows=r.rows.filter(x=>x.group===e);
+   const item=(x,i)=>'<tr data-row="'+esc(x.id)+'"'+(i===0?' class="np-gate-total"':'')+'><th scope="row">'+tx(x.label)+'</th>'+
+    x.cells.map(c=>'<td data-state="'+c.state+'">'+metric(c)+'</td>').join('')+'</tr>';
+   const bound=b?'<div class="np-gate-bound" data-gate-bound="'+esc(e)+'" data-status="'+b.status+'"><strong>'+
+    t('设定范围','Saved range')+'</strong> '+number(b.minimum)+' – '+number(b.maximum)+' '+esc(b.unit)+
+    '<span>'+tx(flag[b.status])+'</span></div>':'';
+   const sources='<details class="np-gate-sources"><summary>'+t('查看收支构成','View components')+'</summary>'+
+    traces.map(g=>'<h5>'+tx(g.label)+'</h5><dl>'+g.items.map(c=>'<div><dt>'+tx(c.label)+'</dt><dd>'+metric(c)+'</dd></div>').join('')+'</dl>').join('')+'</details>';
+   return '<section class="np-gate-card np-transfer" data-gate-element="'+esc(e)+'"><h4>'+tx(name)+'</h4>'+
+    '<table><thead><tr><th scope="col">'+t('项目','Item')+'</th>'+rows[0].cells.map(c=>'<th scope="col">'+tx(c.label)+'</th>').join('')+
+    '</tr></thead><tbody>'+[rows[3],rows[1],rows[2],rows[0]].map(item).join('')+'</tbody></table>'+
+    '<div class="np-gate-ratio" data-row="gate-efficiency-'+esc(e)+'">'+tx(ratio.label)+'<span data-state="'+ratio.state+'">'+metric(ratio)+'</span></div>'+
+    bound+sources+'</section>';
+  });
+  return '<h3 tabindex="-1" id="nutrient-result-farmGate">'+tx(r.method)+'</h3><div class="np-gate-cards">'+groups.join('')+
+   '</div><ul class="np-callout">'+r.notes.map(n=>'<li>'+tx(n)+'</li>').join('')+'</ul>';
+ }
  function result(r,kind){
+  if(kind==='farmGate')return gateView(r);
   if(kind==='animalFlows'){
    const groups=[...new Set(r.rows.map(row=>row.group))];
    return '<h3 tabindex="-1" id="nutrient-result-animalFlows">'+tx(r.method)+'</h3><div class="np-transfer-grid">'+groups.map(group=>{

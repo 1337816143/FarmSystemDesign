@@ -1,6 +1,6 @@
 {
-  "version": "0.4.16",
-  "name": "FarmDESIGN saved decisions and limits",
+  "version": "0.4.17",
+  "name": "FarmDESIGN annual farm N, P and K balances",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Open FarmDESIGN → Land limits → Saved decisions and limits. Edit a trial copy or bring in the areas from a selected land combination.",
-    "Check land limits and, when you confirm the inputs, annual labour, operating profit, intake, feed energy and protein limits. Download the changed inputs and the results separately.",
-    "Unchecked limits stay visible. The trial does not change the saved project, run the whole-farm optimizer or rank solutions."
+    "Open FarmDESIGN → Nutrients and soil → Whole-farm N, P and K balances to see annual inputs, outputs and balances across the farm and per hectare.",
+    "Expand the sources of each flow. Compare saved limits only after confirming their per-hectare units. Missing figures remain unresolved.",
+    "The pilot requires both crop and animal products, on-site livestock, retained manure and no household N, P or K recycling. It does not change the decision panel or run optimization."
   ],
-  "engineDigest": "87a8256bdcb4e65c5be9c2b9320e3fd78772c9cac1092275a670137c62cd26be",
+  "engineDigest": "2bb43f719584d692d743bad9f0b4a8e2c217fa131d981bfdf26dac71c79179f6",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

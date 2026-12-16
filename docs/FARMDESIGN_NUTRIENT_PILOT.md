@@ -10,9 +10,9 @@ Open the pilot from FarmDESIGN. Load the fabricated example or select your own N
 | 土壤有机质 / Soil organic matter | 根茬有效有机质输入和原土有机质降解分别列出，不相减为净变化。温度为湿润期均温 °C，湿润期以天计，土层厚度 m、容重 kg/m³。 / Root and stubble effective OM input and existing soil OM decay are separate; this is not net change. Uses moist-period temperature, days, depth and bulk density. |
 | 氮 / Nitrogen | 共生固氮与大气沉降各自报告总氮、扣这一途径后的氮、N₂O、历史 CO₂ 当量（N₂O 系数 310）。排放因子是 N₂O–N 占总氮比例 0–1，不是百分数或 kg N₂O/kg N。 / Two separate pathways; gross and remaining N, N₂O and historical CO₂e factor 310. Factors are gross-N fractions emitted as N₂O–N. |
 
-购入不等于实际施肥，FRT 不补填 CFR。氮沉降已计入旧六源小计，所以本页不再加总。不报全场养分平衡、施肥排放、净土壤有机质变化或全场排放。未确认的值不补零；面积未核准时不报每公顷结果。正购入、干物率填零时，保留实物量，成分待核。
+购入不等于实际施肥，FRT 不补填 CFR。氮沉降已计入旧六源小计，所以本页不再加总。上面三项不报全场养分平衡、施肥排放、净土壤有机质变化或全场排放。未确认的值不补零；面积未核准时不报每公顷结果。正购入、干物率填零时，保留实物量，成分待核。
 
-Gross purchase is not field application. This pilot does not impute CFR from FRT. Atmospheric deposition is already in the earlier six-source subtotal, and is never added here. No whole-farm nutrient balance, fertilizer emission, net soil OM change or total GHG is calculated. Unconfirmed values are not zeros. Without verified area, no rates are reported. A positive product purchase with zero entered DM retains product mass but withholds composition.
+Gross purchase is not field application. This pilot does not impute CFR from FRT. Atmospheric deposition is already in the earlier six-source subtotal, and is never added here. These three components alone do not give a whole-farm nutrient balance, fertilizer emission, net soil OM change or total GHG. Unconfirmed values are not zeros. Without verified area, no rates are reported. A positive product purchase with zero entered DM retains product mass but withholds composition.
 
 合成示例只验证在这组单位和限定条件下的算法与页面。原版计算及优化器整体等价尚未验证。方法依据包括 [Groot、Oomen 和 Rossing (2012)](https://doi.org/10.1016/j.agsy.2012.03.012)、既有 FarmDESIGN 手册单位说明与历史方法。不应把这里的旧排放换算系数当作当前清单规范。
 
@@ -32,7 +32,7 @@ All 36 farm totals and 36 area rates were within the declared numerical toleranc
 
 ## 作物产品的四条流向 / Four crop product flows (v0.4.8)
 
-逐项对照年度产出和七种用途分配：缺口列为调入，未分配余量列为调出，不按农场总量净抵。饲喂量扣除饲喂前损耗，家庭分配单列，不作为家庭实际摄入。按六种成分分别显示全场年量和公顷年量。调入和调出是台账推算，不是已成交的购销量，不用于计算收益或全场养分平衡。
+逐项对照年度产出和七种用途分配：缺口列为调入，未分配余量列为调出，不按农场总量净抵。饲喂量扣除饲喂前损耗，家庭分配单列，不作为家庭实际摄入。按六种成分分别显示全场年量和公顷年量。调入和调出是台账推算，不是已成交的购销量，这四项只列流向，不单独计算收益或全场养分平衡。
 
 在六个已归档 4.21.7.0 原版案例中，将 ImportCrops、ExportCropProducts、CropProductsToAnimals、CropProductsToHousehold 的 288 项次（其中 264 项非零）与原版输出对照，均在预设容差内。与基础核算、土地检查和垫料分项分开列示。
 
@@ -49,3 +49,9 @@ After confirming area and ledgers, inspect 13 components of deposition, fixation
 按畜产品鲜量折算饲喂、家庭自用、外购需求和外供余量，再结合扣除损耗的作物饲料，核算进入畜群的饲料量及粪尿中的氮、磷、钾。另经确认后按饲料消化率计算粪尿干物质、有机质和碳。不含垫料和储存损失。虚构示例的全场面积为 2.5 ha。
 
 Convert fresh animal production into feed, own household use, household purchases and exportable surplus. Add crop feed after losses and estimate excreted N/P/K before bedding or storage. Dry matter, organic matter and carbon require a separate feed digestibility check. The demo uses 2.5 ha.
+
+## [全场氮磷钾收支 / Whole-farm N, P and K balances](FARMDESIGN_FARM_GATE_NPK.md)
+
+限有作物及畜产品记录的种养结合农场。核对全场购入、外供、家庭消费、粪肥和畜群活动范围后，按氮、磷、钾分别计算输入、输出和差额，列出各项构成及输出占输入的比例。另经确认，可对照每公顷差额的上下限。示例面积为 2.5 ha。
+
+For mixed farms with crop and animal-product records, verify transfers, household use, manure destinations and livestock activity. Inspect inputs, outputs, their difference and the output-to-input ratio for each element, with an optional check against saved per-hectare bounds. The example uses 2.5 ha.

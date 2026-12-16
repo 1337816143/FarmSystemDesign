@@ -39,7 +39,7 @@ def verify_nutrient_pilot(browser,base,out,check):
                 const key='farmsystem-shell-'+encodeURIComponent(new URL(scope).pathname)+'-v'+version;
                 if(!(await caches.keys()).includes(key))return false;
                 const active=await caches.open(key);
-                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js','engines/native-npk-direct.js','engines/animal-product-flows.js']
+                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js','engines/native-npk-direct.js','engines/animal-product-flows.js','engines/annual-farm-gate.js']
                     .map(path=>active.match(new URL('./farmdesign-nutrients/'+path,scope).href)))).every(Boolean);
               }''',release))
             c.set_offline(True)
@@ -176,6 +176,55 @@ def verify_nutrient_pilot(browser,base,out,check):
              flow.locator('[data-issue="transfer-area"]').count()==1 and not flow.locator('[data-row]').count()
              and npk.locator('[data-row]').count()==13)
         field('animalFlows','area').fill('2.5');submit('animalFlows')
+        gate=p.locator('[data-results="farmGate"]')
+        def gate_fields(check_limits=True,omit=None):
+            for box in p.locator('[data-component="farmGate"] input[type=checkbox]').all():
+                key=box.get_attribute('name')
+                if key!=omit and (key!='gate-limits' or check_limits):box.check()
+            field('farmGate','area').fill('2.5')
+        p.locator('.np-mininav a[href="#np-farmGate"]').click()
+        gate_fields(False,'gate-household');submit('farmGate',False)
+        test('household boundary must be confirmed for this section',not gate.locator('[data-row]').count())
+        field('farmGate','gate-household').check();submit('farmGate')
+        test('annual farm and area balances and dimensionless ratios, without opting into limits',
+             gate.locator('[data-gate-element]').count()==3 and gate.locator('[data-state="finite"]').count()==27
+             and gate.locator('tr[data-row]').count()==12 and gate.locator('.np-gate-ratio').count()==3
+             and not gate.locator('[data-gate-bound]').count()
+             and all(num in row('gate-Balance.'+e).inner_text() and 'kg '+e+'/ha/year' in row('gate-Balance.'+e).inner_text()
+                     for e,num in [('N','31.3596'),('P','3.1194'),('K','3.0748')]))
+        field('farmGate','gate-limits').check()
+        test('toggling the bound check clears the old balance but not the animal transfer panel',
+             not gate.locator('[data-row]').count() and flow.locator('[data-state="finite"]').count()==72)
+        submit('farmGate')
+        test('only saved per-ha balance constraints, with both violations and a valid range',
+             gate.locator('[data-gate-bound]').evaluate_all('(rows)=>rows.map(el=>[el.dataset.gateBound,el.dataset.status])')
+             ==[['N','above'],['P','within'],['K','below']])
+        gate.locator('.np-gate-cards').screenshot(path=str(out/f'farmdesign-gate-{width}-{lang}.png'),animations='disabled')
+        test('all table headers stay within their rows while scrolling on mobile and desktop',
+             gate.locator('th').evaluate_all("(els)=>els.length===21&&els.every(e=>getComputedStyle(e).position==='static')"))
+        for detail in gate.locator('details.np-gate-sources').all():
+            detail.locator('summary').click()
+        test('each element has separate inputs, outputs and household uses without overflow',
+             gate.locator('dl').count()==9 and gate.locator('dd .np-numeric').count()==32
+             and gate.locator('table,dl,.np-gate-cards').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
+        method=p.locator('#np-farmGate .np-method-link').evaluate("anchor=>anchor.href")
+        assert method==base+'docs/FARMDESIGN_FARM_GATE_NPK.md'
+        guide=c.new_page()
+        response=guide.goto(method)
+        test('method link can be read locally, including offline',
+             response.ok and 'Whole-farm N, P and K balances' in response.text()
+             and (not offline or response.from_service_worker))
+        guide.close()
+        p.locator('[data-lang="zh"]').click()
+        test('balances, units and range verdicts persist across languages',
+             '家庭消费后外排' in gate.inner_text() and '超过上限' in gate.inner_text()
+             and gate.locator('[data-state="finite"]').count()==27)
+        p.locator('[data-lang="'+lang+'"]').click()
+        field('farmGate','area').fill('3');submit('farmGate',False)
+        test('a conflicting area invalidates only the farm-gate panel, also removing verdicts',
+             gate.locator('[data-issue="transfer-area"]').count()==1 and not gate.locator('[data-row],[data-gate-bound]').count()
+             and flow.locator('[data-state="finite"]').count()==72)
+        field('farmGate','area').fill('2.5');submit('farmGate')
         test('no page or value-list horizontal overflow',
              p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
              and p.locator('.np-values').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
@@ -186,11 +235,17 @@ def verify_nutrient_pilot(browser,base,out,check):
              not p.locator('[data-row]').count() and field('imports','area').input_value()==''
              and field('directNpk','area').input_value()=='' and not field('directNpk','npk-ledger').is_checked()
              and not field('imports','row-1').is_checked()
-             and field('animalFlows','area').input_value()=='' and not field('animalFlows','animal-ledgers').is_checked())
+             and field('animalFlows','area').input_value()=='' and not field('animalFlows','animal-ledgers').is_checked()
+             and field('farmGate','area').input_value()=='' and not field('farmGate','gate-household').is_checked())
         purchase_fields();submit('imports')
         test('positive raw mass and unavailable composition are separate; imported names are escaped',
              '120 kg product/year' in row('purchase-1').inner_text() and row('import-N').locator('[data-state="unavailable"]').count()==2
              and not p.locator('#invalid-farmdesign-name').count())
+        gate_fields();submit('farmGate')
+        test('zero dry matter on a positive purchase leaves twelve output-side figures and no range verdict',
+             gate.locator('[data-state="unavailable"]').count()==15 and gate.locator('[data-state="finite"]').count()==12
+             and gate.locator('[data-gate-bound][data-status="unavailable"]').count()==3
+             and gate.locator('dd .np-missing').count()==3)
         d=sample();d['tables']['APR'][0]['ToHomeUse']=35;load(d)
         for key in ('animal-ledgers','animal-fresh','animal-feed','animal-composition','animal-crop-2','animal-dmd'):
             field('animalFlows',key).check()
@@ -200,8 +255,24 @@ def verify_nutrient_pilot(browser,base,out,check):
              row('animal-AnimalProductsToHousehold.N').is_visible() and
              row('animal-AnimalProductImportToHousehold.N').is_visible()
              and '0.634' in row('animal-AnimalsToManure.N').inner_text())
+        gate_fields();submit('farmGate')
+        test('no invented priorities when feed and home uses compete',
+             gate.locator('[data-state="unavailable"]').count()==27 and not gate.locator('[data-state="finite"]').count()
+             and gate.locator('[data-gate-bound][data-status="unavailable"]').count()==3)
+        d=sample();d['tables']['MAN'][0]['FractionToSoil']=.5;load(d)
+        gate_fields();submit('farmGate',False)
+        test('non-retained animal manure blocks the scoped boundary',
+             gate.locator('[data-issue="gate-animals"]').is_visible() and not gate.locator('[data-row]').count())
+        d=sample();d['tables']['APR']=[];load(d)
+        scope=p.locator('#np-farmGate')
+        test('no animal products: explicit mixed-farm and NPK scope, no stale result or new form',
+             scope.locator('[data-issue="transfer-input"]').is_visible()
+             and not scope.locator('form,[data-row],[data-gate-bound]').count()
+             and 'Crop-only farms are outside scope' in scope.inner_text()
+             and 'Carbon is not included' in scope.inner_text()
+             and (lang!='both' or all(t in scope.inner_text() for t in ['不适用于纯种植农场','不核算碳'])))
         d=sample();d['provenance']['version']='4.21.5.0';load(d)
-        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows')
+        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows','farmGate')
         for section_name in blocked_sections:
             section=p.locator('[data-section="'+section_name+'"]')
             warning=section.locator('[data-issue="version"]')

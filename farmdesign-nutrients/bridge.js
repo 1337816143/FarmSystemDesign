@@ -1,3 +1,5 @@
+import {evaluateFarmGateNpk,FARM_GATE_SCHEMA,FARM_GATE_SCOPE,FARM_GATE_UNITS,
+ FARM_GATE_ASSUMPTIONS,FARM_GATE_ROWS} from './engines/annual-farm-gate.js';
 import {TABLES} from '../src/farmdesign/document.js';
 import {digestionProfile,evaluateAnimalProductFlows,ANIMAL_FLOW_NAMES,ANIMAL_FLOW_KEYS,ANIMAL_FLOW_SCHEMA,
  ANIMAL_FLOW_UNITS,ANIMAL_FLOW_SCOPE} from './engines/animal-product-flows.js';
@@ -20,7 +22,8 @@ export const componentLabels={
   products:['作物产品流向','Crop product flows'],
   pesticides:['全场农药购入台账','Whole-farm pesticide ledger'],
   directNpk:['氮、磷、钾分项','Nitrogen, phosphorus and potassium components'],
-  animalFlows:['畜产品与饲料流向','Animal products and feed flows']
+  animalFlows:['畜产品与饲料流向','Animal products and feed flows'],
+  farmGate:['全场氮磷钾收支','Whole-farm N, P and K balances']
 };
 const definitions={
   ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
@@ -55,6 +58,11 @@ const soilNames={
   DepositionCO2eq:['氮沉降途径历史 CO₂ 当量','Historical CO₂e from deposition']
 };
 const reasons={
+ 'gate-zero-DM':['购入量为正而干物率填零。','A positive fertilizer purchase has zero dry matter.'],
+ 'gate-no-purchases':['无购入台账。','Fertilizer purchase ledger missing.'],
+ 'gate-zero-denominator':['输入为零。','Zero inputs.'],
+ 'gate-animal-ledger':['请核对饲料摄入和畜产品养分。','Check nutrient intake and animal products.'],
+ 'gate-component-unavailable':['相应流向缺少可靠的数量或养分含量。','Required transfer or composition is unresolved.'],
  'transfer-confirm-dmd':['未核准饲料能量单位或记录。','Feed energy units or entries not confirmed.'],
  'transfer-no-dmd-profile':['自动消化率口径或返饲产品不在已核对范围。','Unsupported automatic digestibility or re-fed product.'],
  'transfer-home-shortage':['同一畜产品饲喂与家庭自用合计超过自产量，缺口无法可靠分配。','Feed and household claims exceed supply for the same animal product. Allocation of the shortage is unresolved.'],
@@ -207,9 +215,98 @@ function animalFlows(d,areaHa,claims){
  ]};
 }
 
+const gateNutrients=['N','P','K'];
+function gateSpec(d){
+ const check=animalSpecification(d),{HHD,HMR,ANM,MAN,FRT,CMR,ENV}=d.tables;
+ if(check.blocked)return check;
+ if(HHD.length!==1||HMR.length!==1||HMR[0]._Number!==1||!ANM.length||!MAN.length||CMR.length||ENV.length!==1)
+  return {blocked:'gate-input'};
+ const core=check.fields.filter(f=>f.required&&f.key!=='area');
+ const dormant=ANM.filter(v=>v.Whereabouts==='0|0|0|0');
+ if(dormant.length+FRT.length+core.length>250)return {blocked:'row-limit'};
+ const limits=Array.isArray(d.optimization?.indicators)&&d.optimization.indicators.some(x=>
+   x?.Constrain===true&&x.EntityType==='sNPK'&&x.ObjName==='NutrientFlow.Balance'&&gateNutrients.includes(x.Variable));
+ return {fields:[
+  ...core.map(f=>({...f,key:f.key.replace('animal-','gate-')})),
+  checkbox('gate-transfers','已核对全年的购入和外供，无台账外交易、库存变化或额外能源外供。',
+   'All farm imports and exports are recorded, with no inventory changes or additional energy transfers.',true),
+  checkbox('gate-household','家庭消费后，氮、磷、钾按全量离场计算，不计留存或回收还田。',
+   'All N, P and K in household food leave the farm after use, with no retention or recycling.',true),
+  checkbox('gate-manure','已核实畜群全年在场，粪肥不外运、不作燃料。活动时间依次为舍内、放牧、院内和场外年小时数。',
+   'All livestock remain on site. No manure leaves the farm or enters fuel production. Annual hours: stable, pasture, yard, off-farm.',true),
+  checkbox('gate-nitrogen','沉降、固氮以 kg 元素/ha/年计；排放因子为 N₂O–N 占总氮的比例（0–1）。',
+   'Deposition and fixation in kg of element/ha/year; N₂O–N factors are fractions of gross N (0–1).',true),
+  ...FRT.map(row=>checkbox('gate-purchase-'+row.FrtID,'肥料 #'+row.FrtID+' 填全年购入实物量（kg），不使用作物施入量。',
+   'Fertilizer #'+row.FrtID+' is the annual purchase in kg of product, not the amount applied.',true)),
+  ...dormant.map(row=>checkbox('gate-inactive-'+row.AnmID,'畜群 #'+row.AnmID+' 全年未饲养，无产出、返饲或自用。',
+   'Herd #'+row.AnmID+' was inactive all year, with no output, refeeding or household use.',true)),
+  ...(limits?[checkbox('gate-limits','另核对项目中的养分收支上下限：已确认按每公顷每年元素质量（kg）设定。',
+   'Also check saved nutrient balance limits. The limits have been verified as kg of element per hectare per year.')]:[]),
+  areaField(true)
+ ]};
+}
+const gateTraceLabels={
+ ImportCrops:['作物产品调入','Crop product inputs'],
+ AnimalProductImportToHousehold:['家庭所需的外购畜产品','Animal products purchased for home use'],
+ ImportManure:['购入肥料','Fertilizer purchases'],
+ Deposition:['沉降','Deposition'],Fixation:['共生固氮','Symbiotic fixation'],NonSymbFixation:['非共生固氮','Non-symbiotic fixation'],
+ CropProductsToHousehold:['家庭食用的作物产品','Crop products used by household'],
+ AnimalProductsToHousehold:['家庭食用的自产畜产品','Own animal products used by household'],
+ ExportCropProducts:['可外供作物产品','Crop product surplus'],
+ ExportAnimalProducts:['可外供畜产品','Animal product surplus'],ExportHouseholdManure:['家庭消费后外排','Outflow after household use']
+};
+function gateReport(d,areaHa,claims){
+ if(areaHa===null)throw fault('area');
+ const ledger=beddingLedger(d),checkSavedLimits=yes(claims,'gate-limits');
+ let r;
+ try{
+  r=evaluateFarmGateNpk(d,{schema:FARM_GATE_SCHEMA,coverage:FARM_GATE_SCOPE,units:{...FARM_GATE_UNITS},
+   assumptions:{...FARM_GATE_ASSUMPTIONS},areaHa,checkSavedLimits,limitUnits:checkSavedLimits?'elemental-kg-per-ha-per-year':null,
+   tableCounts:Object.fromEntries(Object.entries(d.tables).map(([k,v])=>[k,v.length])),
+   dormantHerdIds:d.tables.ANM.filter(v=>yes(claims,'gate-inactive-'+v.AnmID)).map(v=>v.AnmID),
+   nonProductActivityIds:ledger.nonProductActivityIds,unallocatedFullSelfSupplyProductIds:ledger.unallocatedFullSelfSupplyProductIds});
+ }catch(err){
+  const c=err.code||'';
+  if(c==='transfer-area')throw fault(c);
+  if(c.startsWith('gate-manure')||c.startsWith('gate-animal-')||c==='gate-inactive-herd')throw fault('gate-animals');
+  if(c==='gate-crop-fuel'||c==='gate-external-ledger')throw fault('gate-paths');
+  if(c==='transfer-feed-shortage'||c==='transfer-DM')throw fault(c);
+  throw fault('gate-input');
+ }
+ if(r.scope!==FARM_GATE_SCOPE||r.native!==false||r.nativeParity!==false||r.searchEligible!==false||
+   r.farmId!==d.farmId||r.metrics.length!==24||r.efficiency.length!==3||r.trace.length!==3)throw fault('scope');
+ const map=new Map(r.metrics.map(m=>[m.key,m]));
+ const rows=gateNutrients.flatMap(e=>FARM_GATE_ROWS.map(([key,zh,en])=>{
+  const id=key+'.'+e;
+  return {id:'gate-'+id,group:e,label:[zh,en],cells:[annual,intensity].map((label,i)=>{
+   const m=map.get(id+(i?'PerHa':'')),unit='kg '+e+(i?'/ha/year':'/year');
+   if(m?.unit!==unit||(m.status==='finite'?!Number.isFinite(m.value):m.status!=='unavailable'||m.value!==null||!m.reason))
+    throw fault('scope');
+   return cell(label,m.value,unit,m.reason);
+  })};
+ }));
+ const groups=gateNutrients.map(e=>{
+  const {inputs,outputs,home}=r.trace.find(t=>t.element===e);
+  const ratio=r.efficiency.find(x=>x.element===e);
+  const traces=[['inputs',['输入来源','Inputs'],inputs],['outputs',['输出去向','Outputs'],outputs],
+   ['home',['家庭消费构成','Household uses'],home]].map(([key,label,object])=>({key,label,
+    items:Object.entries(object).map(([k,v])=>cell(gateTraceLabels[k],v,'kg '+e+'/year',
+     k==='ImportManure'?map.get('Inputs.'+e).reason:'gate-component-unavailable'))}));
+  return {element:e,name:beddingNames[e],traces,
+   bounds:r.bounds.find(b=>b.key==='sNPK:NutrientFlow.Balance:'+e)||null,
+   ratio:cell(['输出占输入比例','Output as a share of input'],ratio.value,ratio.unit,ratio.reason)};
+ });
+ return {method:['全场养分收支','Whole-farm nutrient balance'],rows,groups,notes:[
+  ['收支差额为全场输入减输出。作物、饲料和自产粪肥在场内转移时不重复计入。','The balance is farm inputs minus outputs. Internal transfers of crops, feed and own manure are excluded.'],
+  ['家庭外购的畜产品计入输入；家庭消费的氮、磷、钾按全量外排列入输出。','Purchased animal products for the household enter as inputs. All N, P and K used by the household leave as outputs.'],
+  ['收支差额不代表土壤流失量。','Farm balances do not measure soil losses.']
+ ]};
+}
+
 export function specification(section,d){
  if(!keyOK(d))return {blocked:'version'};
  if(section==='pesticides')return pesticideSpecification(d);
+ if(section==='farmGate')return gateSpec(d);
  if(section==='animalFlows')return animalSpecification(d);
  if(section==='directNpk')return npkSpecification(d);
  if(section==='imports'){
@@ -403,6 +500,7 @@ export function calculateComponent(section,d,claims={}){
  if(spec.fields.some(f=>f.required&&(f.number?!claims[f.key]:!yes(claims,f.key))))throw fault('confirmation');
  const entered=typeof claims.area==='string'&&claims.area.trim()?Number(claims.area):NaN;
  const a=Number.isFinite(entered)&&entered>0?entered:null;
+ if(section==='farmGate')return gateReport(d,a,claims);
  if(section==='animalFlows')return animalFlows(d,a,claims);
  if(section==='directNpk')return directNpk(d,a);
  return section==='pesticides'?pesticides(d,claims,a):section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a):section==='products'?products(d,a):soil(d,claims,a);

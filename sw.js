@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.16';
+const VERSION='0.4.17';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -23,6 +23,7 @@ SHELL.push('./src/farmdesign/annual-animal-products-contract.js','./src/farmdesi
 SHELL.push('./src/farmdesign/annual-structure.js','./src/farmdesign/annual-structure-panel.js','./docs/FARMDESIGN_ANNUAL_STRUCTURE.md');
 SHELL.push('./farmdesign-nutrients/index.html','./farmdesign-nutrients/preview.css','./farmdesign-nutrients/preview.js','./farmdesign-nutrients/bridge.js','./farmdesign-nutrients/demo.mjs','./farmdesign-nutrients/engines/fertilizer-imports.js','./farmdesign-nutrients/engines/soil-components.js','./farmdesign-nutrients/engines/bedding-to-manure.js','./farmdesign-nutrients/engines/crop-product-flows.js','./docs/FARMDESIGN_NUTRIENT_PILOT.md');
 SHELL.push('./farmdesign-nutrients/engines/native-npk-direct.js','./docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md');
+SHELL.push('./farmdesign-nutrients/engines/annual-farm-gate.js','./docs/FARMDESIGN_FARM_GATE_NPK.md');
 SHELL.push('./farmdesign-nutrients/engines/animal-product-flows.js','./docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md');
 SHELL.push('./farmdesign-feed/index.html','./farmdesign-feed/pilot.css','./farmdesign-feed/pilot.js','./farmdesign-feed/demo.mjs','./src/farmdesign/annual-feed-intake.js','./docs/FARMDESIGN_ANNUAL_FEED_INTAKE.md','./farmdesign-feed/energy-panel.js','./src/farmdesign/annual-feed-energy.js','./docs/FARMDESIGN_ANNUAL_FEED_ENERGY.md');
 SHELL.push('./src/farmdesign/annual-feed-self-supply.js','./farmdesign-feed/self-supply-panel.js','./docs/FARMDESIGN_ANNUAL_FEED_SELF_SUPPLY.md');
