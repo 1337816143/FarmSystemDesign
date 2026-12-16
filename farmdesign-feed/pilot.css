@@ -76,3 +76,12 @@ td,th{text-align:left;padding:.4rem;border-bottom:1px solid #e2ebe7;white-space:
  #fd-storage-section td{white-space:normal;overflow-wrap:anywhere}
  #fd-storage-section th:first-child{width:23%}
 }
+
+.feed-actions .feed-file{max-width:100%;min-width:0}
+[data-digestate-results]{margin-top:1.1rem}
+.digestate-net{border-left:3px solid #307655;padding-left:.8rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.digestate-net p:first-child{color:#415f55;margin-bottom:.15rem}
+[data-digestate-error]{color:#8b362b}
+[data-digestate-row=ownManure]{color:#19593e;background:#f1f6f2;font-weight:650}
+#fd-digestate-section .feed-scroll{margin:1rem 0}
+@media(max-width:700px){#fd-digestate-section td{flex-wrap:wrap}}

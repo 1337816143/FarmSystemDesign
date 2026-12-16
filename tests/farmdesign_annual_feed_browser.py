@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect
+from farmdesign_crop_digestate_browser import verify_crop_digestate
 
 def verify_annual_feed(browser, base, check):
     site = base.rstrip('/') + '/'
@@ -300,6 +301,7 @@ def verify_annual_feed(browser, base, check):
         page.locator('[name="site-pools"]').uncheck()
         expect(page.locator('#fd-dm-confirm')).to_have_count(0)
         record('wrong area withholds dry matter only; withdrawn location review removes the panel', True)
+        verify_crop_digestate(page, record)
         record('no third-party request, upload, API call, or page error', not problems)
     finally:
         context.close()

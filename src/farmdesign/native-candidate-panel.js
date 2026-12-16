@@ -4,7 +4,9 @@ import {download,esc} from '../utils.js';
 import {digest,TABLES} from './document.js';
 import {fieldPair} from './i18n.js';
 import {inspectDecisionSpace,activeIndicators,requireDecision as check} from './native-decision-contract.js';
-import {reviewSavedDecisions,decisionMeasurementUnit,countIndicatorRoles,savedBalanceFields,savedResidualFields} from './native-candidate-review.js';
+import {reviewTrialWithObjectives,withdrawObjectiveBranch,objectiveBranch,OM_GOAL,GHG_GOAL} from './native-objective-review.js';
+import {objectiveFields,objectiveDeclaration} from './native-objective-forms.js';
+import {decisionMeasurementUnit,countIndicatorRoles,savedBalanceFields,savedResidualFields} from './native-candidate-review.js';
 import {REGULAR_LABOUR_POINTER} from './annual-regular-constraint.js';
 import {PROFIT_POINTER} from './annual-profit-constraint.js';
 import {herdAnnualPanel,emptyHerdAnnual,refreshHerdAnnualForm,herdAnnualDeclaration,runHerdAnnualTrial} from './annual-herd-panel.js';
@@ -16,6 +18,16 @@ const table=(titles,body)=>'<div class="fd-table-scroll bd-annual-result-table">
   titles.map(s=>'<th scope="col">'+esc(s)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 const details=(title,body)=>'<details class="bd-study-details"><summary>'+esc(title)+'</summary>'+body+'</details>';
 const readings={
+  'goal-value':['试算值','Trial value'],
+  'unrecorded-goal-weight':['目标权重未记录','Goal weight not recorded'],
+  'not-confirmed':['待确认','Not confirmed'],
+  'unsupported-goal':['该目标尚未核算','Goal not evaluated'],
+  'zero-dm':['购肥量非零，干物率为零','Positive fertilizer purchase with zero dry matter'],
+  'digestate-om':['消化液有机质待核对','Check digestate organic matter'],
+  'crop-methane':['暂不核算作物甲烷排放','Crop methane pathway not covered'],
+  'field-burning':['暂不核算田间焚烧排放','Field burning pathway not covered'],
+  'ghg-input':['排放数据不全','Incomplete emissions inputs'],
+  'om-input':['有机质数据不全','Incomplete organic matter inputs'],
   'residual-not-confirmed':['待核对土壤收支残差','Confirm soil budget residuals'],
   'residual-outside-scope':['该项目无法核对土壤残差限值','Soil residual limits unavailable for this project'],
   'loss-zero-dm':['已购肥料的干物率为零','Positive fertilizer purchase with zero dry matter'],
@@ -44,6 +56,15 @@ const readings={
   'undefined-frequency':['轮作总面积为零','Zero rotation area']
 };
 const issues={
+  'no-positive-crop-energy':['没有可核算的正值作物发酵产能。','No supported positive crop digestion energy.'],
+  'manure-or-wood':['该项目含粪肥能源用途，不能按单一作物底物核算。','Manure energy use precludes a crop-only energy total.'],
+  'crop-burning-or-wood':['该项目含焚烧或薪柴，不能按作物发酵核算总量。','Burning or fuelwood precludes a crop-digestion-only total.'],
+  'unallocated-energy-product':['完全自给的产品尚未分配用途。','A self-supplied product has no allocation.'],
+  'unallocated-self-supply':['完全自给的产品尚未分配用途，无法核对利润。','An unallocated self-supplied product prevents a profit check.'],
+  'unrecorded-goal-weight':['未记录该目标权重，未核算目标值。','The objective weight is missing; the goal remains unchecked.'],
+  'missing-currency':['项目没有填写币种。','The project has no currency.'],
+  'manure-dm-recipient':['请核对接收垫料和饲喂前损耗的粪池。','Check the pool receiving bedding and pre-intake losses.'],
+  'incomplete-objective-form':['请逐项核实本次试算的目标口径。','Check every declaration for these trial goals.'],
   'transfer-area':['请核对本次试算的全年全场面积（ha）。','Check the annual farm area in this trial (ha).'],
   'incomplete-residual-declaration':['请逐项核对土壤收支、各项符号及每公顷年度限值。','Confirm the complete soil budget, signed terms and annual limits per hectare.'],
   'loss-bedding':['请核对垫料、饲喂损耗及接收粪池。','Check bedding, feed losses and the receiving manure pool.'],
@@ -117,24 +138,30 @@ function measurement(v,t){
   return '<span title="'+esc(num(used)+' '+v.unit)+'">'+shown+' '+esc(unit)+'</span><br>';
 }
 
-function outcomes(r,t){
-  const c=r.counts;
+function outcomes(r,t,objectives){
+  const c=r.counts,goals=new Map(objectives?.rows.map(v=>[v.id,v]));
+  const summary=objectives?.counts;
   const body=r.rows.map(v=>{
     const role=[v.constraint?t('约束','Limit'):'',v.objective?(v.direction==='max'?t('最大化','Maximize'):t('最小化','Minimize')):''].filter(Boolean).join(' · ');
     const label=outcomeName(v,t);
     const range=v.constraint?num(v.minimum)+' – '+num(v.maximum):'—';
-    const value=measurement(v,t);
+    const g=goals.get(v.id),only=g&&!v.constraint;
+    const value=measurement(only?{...v,unit:g.unit,value:g.value}:v,t);
+    const state=only?g.reason||'goal-value':v.reason||v.status;
     return '<tr data-fdr-output="'+v.id+'"><th scope="row" title="'+esc(v.key)+'">'+esc(label)+'<br><small>OUV '+v.id+' · '+esc(role)+'</small></th>'+
-      '<td>'+range+'</td><td>'+value+'<strong>'+esc(read(t,v.reason||v.status))+'</strong></td></tr>';
+      '<td>'+range+'</td><td>'+value+'<strong>'+esc(read(t,state))+'</strong></td></tr>';
   }).join('');
   return '<p data-fdr-report><b>'+t('本次调整 '+r.changedCount+' 项；已核对 '+c.checked+' / '+c.constraints+' 项约束。',
     r.changedCount+' edits. Checked '+c.checked+' / '+c.constraints+' limits.')+'</b> '+
     t('区间内 '+c.within+'，低于下限 '+c.below+'，高于上限 '+c.above+'，未核对 '+c.unverified+'。',
       c.within+' within, '+c.below+' below, '+c.above+' above, '+c.unverified+' unchecked.')+' '+
     (c.objectives?t(c.objectives+' 项目标中，'+c.dual+' 项同时设有约束。',c.dual+' of '+c.objectives+' objectives also have limits.'):'')+'</p>'+
+    (summary?'<p data-fdr-goal-summary>'+t('目标值 '+summary.measured+' / '+summary.objectives+'，其中 '+summary.sharedWithLimits+' 项与已核对的约束共用数值。未核算的目标不按零计。',
+      'Objective values: '+summary.measured+' / '+summary.objectives+'. '+summary.sharedWithLimits+' also serve as checked limits. Missing values are not zeros.')+'</p>':'')+
     table([t('指标及用途','Indicator and role'),t('原定区间','Saved range'),t('核对结果','Result')],body)+
     '<div class="fd-buttons"><button data-fdr-report-download type="button">'+t('导出本次核对记录','Download review')+
-    '</button>'+(r.changedCount?'<button data-fdr-copy type="button">'+t('导出试算输入副本','Download trial input copy')+'</button>':'')+'</div>';
+    '</button>'+(summary?'<button data-fdr-goal-download type="button">'+t('导出本次目标值','Download objective values')+'</button>':'')+
+    (r.changedCount?'<button data-fdr-copy type="button">'+t('导出试算输入副本','Download trial input copy')+'</button>':'')+'</div>';
 }
 
 function intakeForm(doc,t){
@@ -183,14 +210,45 @@ async function nutrientForm(doc,t,branch){
     '</fieldset><div class="fd-buttons"><button type="submit">'+action+'</button></div></form>';
 }
 
+function objectiveForm(doc,t,branch){
+  const environment=branch==='environment';
+  const keys=activeIndicators(doc).filter(r=>objectiveBranch(r)===branch).map(r=>r.key);
+  const label=environment?[keys.includes(OM_GOAL)?t('有机质收支','OM balance'):null,
+    keys.includes(GHG_GOAL)?t('温室气体排放','GHG emissions'):null].filter(Boolean).join(' · '):
+    t('作物发酵产能','Crop digestion energy');
+  const spec=objectiveFields(doc,branch);
+  if(spec.blocked){
+    const reason=Object.hasOwn(issues,spec.blocked)?t(...issues[spec.blocked]):
+      t('请核对全年种养台账和场内粪肥去向。','Check the full crop, herd and manure ledgers.');
+    return '<p>'+esc(label)+'：'+esc(reason)+'</p>';
+  }
+  const action=environment?t('核算环境目标值','Calculate environmental goals'):
+    t('核算作物发酵产能','Calculate crop digestion energy');
+  const help=environment?t('按全场面积核算每公顷年度值。此处不核对土壤或全场养分限值。',
+    'Use the full farm area for annual values per hectare. Soil and farm nutrient limits are separate.'):
+    t('按投料量、甲烷体积和低位热值计算全年产能（MJ/年），不含饲料能量。',
+    'Use substrate amounts, methane volume and lower heating value. Annual production in MJ, not feed energy.');
+  const counts=Object.entries(doc.tables).map(([k,rows])=>k+' '+rows.length).join(' · ');
+  const body='<form method="dialog" data-fdr-goal="'+branch+'" autocomplete="off"><fieldset><legend>'+esc(label)+
+    '</legend><p>'+esc(help)+'</p><p>'+esc(counts)+'</p>'+
+    spec.fields.map(f=>{
+      const name=esc(f.key),text=esc(t(...f.label));
+      return f.number?'<div class="bd-annual-fields"><label>'+text+'<input required type="number" step="any" min="0" name="'+name+'"></label></div>':
+        '<label class="bd-annual-check"><input required type="checkbox" name="'+name+'" value="confirmed"><span>'+text+'</span></label>';
+    }).join('')+
+    '</fieldset><div class="fd-buttons"><button type="submit">'+esc(action)+'</button></div></form>';
+  return details(label,body);
+}
+
 async function confirmationForms(doc,r,t){
   const keys=new Set(r.rows.filter(v=>v.constraint).map(v=>v.key));
   const eligible=!annualEligibility(doc),sections=[];
+  const goalKeys=new Set(r.rows.map(objectiveBranch).filter(Boolean));
   const feed=r.rows.some(v=>v.constraint&&v.entity==='sFeed')&&doc.provenance?.version==='4.21.7.0'&&
     doc.runtimeOptions?.networkMetrics==='None'&&Object.keys(TABLES).every(k=>Array.isArray(doc.tables[k]));
   if(eligible&&keys.has(REGULAR_LABOUR_POINTER))sections.push(details(t('核对常规用工','Check regular labour'),
     herdAnnualPanel(doc,emptyHerdAnnual(),'en',t)));
-  if(eligible&&keys.has(PROFIT_POINTER))sections.push(details(t('核对经营利润（须确认收支）','Check profit (financial confirmation required)'),
+  if(eligible&&(keys.has(PROFIT_POINTER)||goalKeys.has('profitRun')))sections.push(details(t('核对经营利润（须确认收支）','Check profit (financial confirmation required)'),
     annualPanel(doc,emptyAnnual(),'en',t)));
   const intake=feed?intakeForm(doc,t):null;
   if(intake)sections.push(details(t('核对饲料偏差','Check feed deviations'),intake.html));
@@ -210,6 +268,12 @@ async function confirmationForms(doc,r,t){
     sections.push('<p>'+t('土壤残差需另核对消化率、接收垫料的粪池和土壤收支分项。',
       'Soil residuals also require digestion, a receiving pool for bedding and soil budget components.')+'</p>');
   }
+  for(const branch of ['cropEnergy','environment']){
+    if(goalKeys.has(branch)){
+      try{sections.push(objectiveForm(doc,t,branch));}
+      catch{sections.push('<p>'+t('目标值需要完整的年度输入。','Objective values require complete annual inputs.')+'</p>');}
+    }
+  }
   return {intake,html:sections.length?'<p>'+t('按本次试算输入逐项确认，修改试算值后须重新核对。','Confirm the trial data below. Edits clear these confirmations.')+'</p>'+sections.join(''):''};
 }
 
@@ -226,7 +290,8 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
           'Only trial areas are replaced. Other edits are kept. Copy again to use a different combination.')+'</p>':'')+
     variables(doc,space,t)+'<p role="status" data-fdr-note></p><div data-fdr-forms></div><div data-fdr-results></div>'+
     '<footer><a href="./docs/FARMDESIGN_SAVED_DECISIONS.md" target="_blank" rel="noopener noreferrer">'+
-    t('试算范围与核对方法','Scope and checks')+'</a></footer>';
+    t('试算范围与核对方法','Scope and checks')+'</a> · <a href="./docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md" target="_blank" rel="noopener noreferrer">'+
+    t('目标值的口径','Objective definitions')+'</a></footer>';
   const find=s=>root.querySelector(s),note=find('[data-fdr-note]'),input=find('[data-fdr-input]'),
     forms=find('[data-fdr-forms]'),results=find('[data-fdr-results]');
   const live=id=>!signal.aborted&&id===revision;
@@ -268,6 +333,10 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
           const declaration=annualDeclaration(trial,annualDraft(form));
           check(declaration.finance,'no-cost-input');
           next.profitRun=await runAnnualTrial(trial,declaration);
+        }else if(form.matches('[data-fdr-goal]')){
+          const branch=form.dataset.fdrGoal;
+          check(form.checkValidity(),'incomplete-objective-form');
+          next[branch]=await objectiveDeclaration(trial,branch,Object.fromEntries(new FormData(form)),inputs.hash);
         }else if(form.matches('[data-fdr-intake]')){
           next.feed={sourceInputDigest:inputs.hash,intake:inputs.intake.declare(form)};
         }else if(form.matches('[data-fdr-balance]')){
@@ -280,13 +349,13 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
         }else return;
       }
       if(!live(id))return;
-      const checked=await reviewSavedDecisions(doc,request,next);
+      const checked=await reviewTrialWithObjectives(doc,request,next);
       if(!live(id))return;
       const {document:trial,review:r}=checked;
       if(form===input){
         const prepared=await confirmationForms(trial,r,t);
         if(!live(id))return;
-        inputs={...prepared,doc:trial,hash:r.editedInputDigest,baseline:r.rows};
+        inputs={...prepared,doc:trial,hash:r.editedInputDigest,baseline:r.rows,goalBase:checked.objectives};
         forms.innerHTML=inputs.html;
         // These independent forms use the annual contracts for this copy only.
         const btn=find('[data-annual-run]');
@@ -312,7 +381,7 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
         }
       }
       evidence=next;current=checked;
-      results.innerHTML=outcomes(r,t);
+      results.innerHTML=outcomes(r,t,checked.objectives);
       note.textContent=t('已核对 '+r.counts.checked+' / '+r.counts.constraints+' 项约束。详见下表。',
         'Checked '+r.counts.checked+' / '+r.counts.constraints+' limits. See the table below.');
     }catch(e){if(live(id))fail(e);}
@@ -327,13 +396,16 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
   // or restore the previous value of the failed branch.
   function withdraw(form){
     revision++;note.textContent='';
-    let stale;
+    let stale,branch;
     if(form.matches('[data-herd-annual-form]')){
-      delete evidence.herdRun;stale=['labour'];
+      delete evidence.herdRun;stale=['labour'];branch='herdRun';
     }else if(form.matches('[data-annual-form]')){
-      delete evidence.profitRun;stale=['profit'];
+      delete evidence.profitRun;stale=['profit'];branch='profitRun';
     }else if(form.matches('[data-fdr-balance]')){
-      delete evidence.balance;stale=['balance'];
+      delete evidence.balance;stale=['balance'];branch='balance';
+    }else if(form.matches('[data-fdr-goal]')){
+      branch=form.dataset.fdrGoal;
+      if(branch==='cropEnergy'||branch==='environment')delete evidence[branch];
     }else if(form.matches('[data-fdr-residual]')){
       delete evidence.residual;stale=['residual'];
     }else if(form.matches('[data-fdr-intake]')){
@@ -343,8 +415,12 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
       if(evidence.feed)delete evidence.feed.energy;
       stale=['energy'];
     }
-    const active=current?.review;
-    if(active&&stale&&active.sources.some(s=>stale.includes(s.group))){
+    const active=current?.review,targets=current?.objectives;
+    const discard=active&&stale&&active.sources.some(s=>stale.includes(s.group));
+    const dropTarget=branch&&targets?.rows.some(r=>r.evidenceDigest&&
+      objectiveBranch({...r,objective:true,constraint:r.alsoLimit})===branch);
+    if(discard||dropTarget){
+      stale=stale||[];
       const affected={'annual-labour-not-confirmed':'labour','annual-profit-not-confirmed':'profit',
         'intake-not-confirmed':'intake','energy-not-confirmed':'energy','balance-not-confirmed':'balance',
         'residual-not-confirmed':'residual'};
@@ -354,8 +430,9 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
       });
       const sources=active.sources.filter(s=>!stale.includes(s.group));
       const view={...active,sources,rows,counts:countIndicatorRoles(rows)};
-      current={...current,review:view};
-      results.innerHTML=outcomes(view,t);
+      const objectives=dropTarget?withdrawObjectiveBranch(targets,inputs.goalBase,branch):targets;
+      current={...current,review:view,objectives};
+      results.innerHTML=outcomes(view,t,objectives);
     }
     setBusy(false);
   }
@@ -396,6 +473,8 @@ export async function mountDecisionReview(root,doc,t,signal,selectedLand){
     const name='farmdesign-'+doc.farmId;
     if(btn.matches('[data-fdr-copy]')&&current.review.changedCount)
       download(name+'-trial-input.json',JSON.stringify(current.document,null,2));
+    if(btn.matches('[data-fdr-goal-download]')&&current.objectives)
+      download(name+'-objective-values.json',JSON.stringify(current.objectives,null,2));
     if(btn.matches('[data-fdr-report-download]'))
       download(name+'-decision-review.json',JSON.stringify(current.review,null,2));
   },{signal});

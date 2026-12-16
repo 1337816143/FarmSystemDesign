@@ -19,6 +19,7 @@ out = args.output.resolve()
 out.mkdir(exist_ok=True, parents=True)
 site = root / '_site' if args.built else root
 script = """
+import {trialGoals} from './tests/fixtures/farmdesign-goals-synthetic.mjs';
 import {syntheticAnnualHerd} from './tests/fixtures/farmdesign-herd-synthetic.mjs';
 import {syntheticAnnualExample} from './tests/fixtures/farmdesign-annual-synthetic.mjs';
 import {artificialLand} from './tests/fixtures/farmdesign-land-fabricated.mjs';
@@ -62,7 +63,16 @@ mixed.optimization.variables=structuredClone(nutrient.optimization.variables);
 mixed.optimization.indicators.push({...role(mixed,'SumArea','Farm','Area',2,3),Objective:false});
 for(const table of Object.values(mixed.tables))for(const row of table)if('FrmID' in row)row.FrmID=mixed.farmId;
 for(const row of [...mixed.optimization.variables,...mixed.optimization.indicators])row.CasID=mixed.farmId;
-console.log(JSON.stringify({herd,budget,feed,land,nutrient,uncertain,mixed}));
+const objectives=trialGoals();
+const budgetGoal=structuredClone(budget);
+Object.assign(budgetGoal.optimization.indicators[0],{Constrain:false,Weight:0});
+const methane=structuredClone(budgetGoal),t=methane.tables;
+Object.assign(t.FRM[0],{ProportionCH4inBiogas:.6,LowerHeatingValueCH4:35.8});
+t.MAN=[{ManID:4,FrmID:methane.farmId,FractionToBiogas:0,FractionToFirewood:0}];
+Object.assign(t.PRD[0],{PrdID:31,AshContent:20,ToHomeUse:75,ToEnergyProduction:25,DegradationRateEP:.5,FullSelfSupply:true});
+methane.optimization.variables=methane.optimization.variables.slice(0,1);
+methane.optimization.indicators[0]={...role(methane,'EnergyFlow','EnergyProduction','TotalEnergyProduced',0,3),Constrain:false,Weight:0};
+console.log(JSON.stringify({herd,budget,feed,land,nutrient,uncertain,mixed,objectives,budgetGoal,methane}));
 """
 examples = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=root))
 
@@ -147,6 +157,11 @@ def verify(browser, width, lang, offline):
             !!await caches.match('./farmdesign-nutrients/bridge.js')&&
             !!await caches.match('./farmdesign-nutrients/engines/annual-farm-gate.js')&&
             !!await caches.match('./farmdesign-nutrients/engines/annual-soil-losses.js')&&
+            !!await caches.match('./src/farmdesign/native-objective-review.js')&&
+            !!await caches.match('./src/farmdesign/native-objective-forms.js')&&
+            !!await caches.match('./src/farmdesign/annual-crop-energy-objective.js')&&
+            !!await caches.match('./farmdesign-nutrients/engines/annual-environmental-objectives.js')&&
+            !!await caches.match('./docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md')&&
             !!await caches.match('./docs/FARMDESIGN_SAVED_DECISIONS.md')"""),'offline review assets')
     open_review()
     report = download('report-download')
@@ -394,6 +409,93 @@ def verify(browser, width, lang, offline):
     ok(not data('panel').count(),'unmounted')
     open_review()
     ok(not data('copy').count() and not data('forms').locator('input:checked').count(),'fresh review after tab change')
+    saved=load('objectives')
+    initial=download('goal-download')
+    ok(initial['counts']['objectives']==3 and initial['counts']['measured']==0 and
+       all(r['value'] is None for r in initial['rows']),'no saved numbers passed off as trial goals')
+    gate,gate_limits,gate_area,gate_submit=balance_inputs()
+    gate_area.fill('2.5')
+    gate_limits.check()
+    gate_submit.click()
+    before=download('goal-download')
+    checks_before=download('report-download')
+    ok(before['counts']['measured']==1 and before['counts']['sharedWithLimits']==1 and
+       before['rows'][0]['value']==checks_before['rows'][0]['value'],'a shared limit and goal use the same value')
+    env=show_form('[data-fdr-goal="environment"]')
+    ok(not env.locator('input:checked').count() and not env.locator('[name=area]').input_value()
+       and not env.locator('[name=loss-limits]').count(),'environment form has no inherited area, limits or claims')
+    ok(env.evaluate('e=>e.scrollWidth<=e.clientWidth+2') and page.evaluate(
+       'document.documentElement.scrollWidth<=innerWidth+1'),'environment controls fit the viewport')
+    def tick(form):
+        form.evaluate("""f=>{for(const e of f.querySelectorAll('input[type=checkbox]'))if(!e.checked)e.click()}""")
+    tick(env)
+    env_area=env.locator('[name=area]')
+    env_area.fill('2.5')
+    submit=env.locator('button[type=submit]')
+    submit.click()
+    goals=download('goal-download')
+    ok(goals['counts']==dict(objectives=3,measured=3,sharedWithLimits=1,objectiveOnly=2,unverified=0) and
+       goals['ranking']=='not-assessed' and not goals['searchEligible'] and not goals['nativeParity'],
+       'two standalone goals, one shared limit, no ranking or solver')
+    ok([r['id'] for r in goals['rows']]==[1,512,39] and [r['weight'] for r in goals['rows']]==[0,0,0] and
+       [r['direction'] for r in goals['rows']]==['min','min','max'],'preserve project order, zero weights and direction')
+    ok(goals['rows'][1]['value']>0 and goals['rows'][2]['value']<0 and
+       't CO2eq/ha/year' in data('output="512"').inner_text() and 'kg OM/ha/year' in data('output="39"').inner_text(),
+       'per-hectare gas and signed OM in the original rows')
+    ok(download('report-download')==checks_before and all(r['limitStatus'] is None for r in goals['rows'][1:]),
+       'objective-only calculations cannot turn on a limit')
+    env.locator('[name=ghg-equivalents]').uncheck()
+    ok(download('goal-download')==before and download('report-download')==checks_before,'withdraw environmental terms without losing N')
+    env.locator('[name=ghg-equivalents]').check()
+    env_area.fill('3')
+    submit.click()
+    ok(download('goal-download')==before and download('report-download')==checks_before,'a bad area leaves other values intact')
+    env_area.fill('2.5')
+    submit.click()
+    ok(download('goal-download')==goals,'fresh declaration restores identical values')
+    gate_limits.uncheck()
+    remaining=download('goal-download')
+    ok(remaining['rows'][1:]==goals['rows'][1:] and remaining['rows'][0]['value'] is None,
+       'withdrawing N limits keeps both independent environmental goals')
+    edit(2,1.4)
+    modified=download('goal-download')
+    ok(modified['editedInputDigest']!=goals['editedInputDigest'] and modified['counts']['measured']==0 and
+       not data('forms').locator('input:checked').count() and all(not e.input_value() for e in
+       data('forms').locator('[name=area]').all()),'a trial edit clears every goal and old units')
+    env=show_form('[data-fdr-goal="environment"]')
+    tick(env)
+    env.locator('[name=area]').fill('2.9')
+    env.locator('button[type=submit]').click()
+    fresh=download('goal-download')
+    ok(fresh['counts']['measured']==2 and fresh['rows'][2]['value']!=goals['rows'][2]['value']
+       and snapshot()==saved,'new area recalculated, original unchanged')
+    saved=load('budgetGoal')
+    prior=download('report-download')
+    form=show_form('[data-fdr-forms] [data-annual-form]')
+    for name in ['coverage','finance','no-other-ledgers']:
+        form.locator('[name="'+name+'"]').check()
+    form.locator('[name="currency-mode"]').select_option('literal-source-only')
+    form.locator('[name="currency-source"]').fill('USD')
+    form.locator('[name="FRT-0"]').select_option('kg/kg')
+    form.locator('[name="PST-0"]').select_option('litre/litre')
+    form.locator('button[type=submit]').click()
+    profit=download('goal-download')
+    ok(profit['rows'][0]['value']==470 and profit['rows'][0]['limitStatus'] is None and
+       'USD/year' in data('output="25"').inner_text() and prior==download('report-download'),
+       'annual profit as a goal without activating a saved interval')
+    form.locator('[name=finance]').uncheck()
+    ok(download('goal-download')['rows'][0]['value'] is None and snapshot()==saved,'withdraw standalone finance')
+    saved=load('methane')
+    crop=show_form('[data-fdr-goal="cropEnergy"]')
+    ok(not crop.locator('input:checked').count() and crop.evaluate('e=>e.scrollWidth<=e.clientWidth+2'),
+       'crop digestion uses separate, empty controls')
+    tick(crop)
+    crop.locator('button[type=submit]').click()
+    bio=download('goal-download')
+    ok(abs(bio['rows'][0]['value']-180.432)<1e-8 and 'MJ/year' in data('output="25"').inner_text(),
+       'crop methane gross energy, not feed energy')
+    crop.locator('[name=methane-crops]').uncheck()
+    ok(download('goal-download')['counts']['measured']==0 and snapshot()==saved,'withdraw energy, no stored writes')
     ok(not failures,'no unexpected request or page error')
     context.close()
     return {'width':width,'language':lang,'offline':offline,'passed':len(checks),'checks':checks}

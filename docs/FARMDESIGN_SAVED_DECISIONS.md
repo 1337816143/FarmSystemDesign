@@ -1,8 +1,8 @@
 # 项目决策与约束 / Saved decisions and limits
 
-FarmDESIGN → 土地约束试算 → **项目决策与约束（可选）**。按原项目的变量和范围试改输入。选择“核对试算输入”后，在下方按需确认本次副本的用工、经营利润、分期饲料、全场养分收支或土壤收支条件。未确认的指标不填零。可把上方选中的面积组合复制到本表，保留其他试算值。切换组合不自动覆盖已复制的面积。原项目和已保存方案不变。输入副本与核对记录可分别下载。
+FarmDESIGN → 土地约束试算 → **项目决策与约束（可选）**。按原项目的变量和范围试改输入。选择“核对试算输入”后，在下方按需确认本次副本的用工、经营利润、分期饲料、全场养分收支或土壤收支条件。未确认的指标不填零。可把上方选中的面积组合复制到本表，保留其他试算值。切换组合不自动覆盖已复制的面积。原项目和已保存方案不变。可分别下载输入副本、约束核对记录和[目标值](FARMDESIGN_OBJECTIVE_EVIDENCE.md)。
 
-FarmDESIGN → Land limits → **Saved decisions and limits (optional)**. Edit a trial copy of the saved decisions, then check the trial inputs. Confirm any applicable annual labour, operating profit, feed, farm nutrient balance and soil budget declarations for this copy. Copying a selected land combination transfers only the areas, once. Other trial inputs are retained. No automatic search or ranking takes place. The report and changed inputs are separate local downloads.
+FarmDESIGN → Land limits → **Saved decisions and limits (optional)**. Edit a trial copy of the saved decisions, then check the trial inputs. Confirm any applicable annual labour, operating profit, feed, farm nutrient balance and soil budget declarations for this copy. Copying a selected land combination transfers only the areas, once. Other trial inputs are retained. No automatic search or ranking takes place. Download the changed inputs, limit report and [objective values](FARMDESIGN_OBJECTIVE_EVIDENCE.md) separately.
 
 ## 决策与指标 / Decisions and outcomes
 
@@ -11,8 +11,8 @@ FarmDESIGN → Land limits → **Saved decisions and limits (optional)**. Edit a
 - A decision is projected only by its declared identity and unit, never by a user-selected table path. The annual checks have narrower coverage than the input editor. For instance, entering off-farm hours does not establish a supported annual labour calculation. Bedding supply is in kg DM/head/day; fixed crop product uses are in kg DM/year. Self-supply uses relative weights. The export retains the input key as unit; measurementUnit spells out the basis.
 - The interactive copy supports up to 256 declared variables, 512 active outcome rows and 2,000 crop-area records. The underlying annual modules retain their own coverage and unit limits. Each edit invalidates previously checked trial declarations and results, even when another saved activity has the same name. Changing tabs discards the local trial. Withdrawing an optional declaration or a failed resubmission removes only that check and its dependants. Withdrawing intake also removes energy and protein; confirmed labour, profit and land results on the same input are retained.
 - The review stores the canonical source and edited input digests, ordered trial vector digest and complete saved settings digest. Selected settings are retained as recorded; MultiFactor is not interpreted as an observed population size. Nothing is inferred about seed support or the order of original optimizer dimensions.
-- 量值与上下限按未舍入的数值比较。约数带 ≈，导出文件保留原精度。记录中的下限余量＝试算值－下限，上限余量＝上限－试算值。负数表示超出对应一侧。原土地与饲料显示在边界有微小浮点容差；若该规则和严格闭区间判断不一致，合并记录标为“临界值待核对”。仅作为目标的行只保留原定方向与权重，不计算目标值。仅对启用约束的行核对范围，不排序；未接入、零分母或缺失单位不作为通过。
-- The calculation never takes Original or a saved objective value as a measurement. Unsupported output rows remain visible. Objective-only rows retain direction and weight, without a numerical result. Only enabled limits are tested. An upper or lower bound check is not a native optimizer verdict. The review does not infer whole-farm feasibility, reproduce adjustments by the original solver or estimate a Pareto front.
+- 量值与上下限按未舍入的数值比较。约数带 ≈，导出文件保留原精度。记录中的下限余量＝试算值－下限，上限余量＝上限－试算值。负数表示超出对应一侧。原土地与饲料显示在边界有微小浮点容差；若该规则和严格闭区间判断不一致，合并记录标为“临界值待核对”。约束核对记录只保存目标的原定方向与权重；单独导出目标值时还会列出已确认的试算结果。仅对启用约束的行核对范围，不排序；未接入、零分母或缺失单位不作为通过。
+- The calculation never takes Original or a saved objective value as a measurement. Unsupported output rows remain visible. The limit report retains the saved direction and weight for objective-only rows. The separate objective report includes their trial values where confirmed. Only enabled limits are tested. An upper or lower bound check is not a native optimizer verdict. The review does not infer whole-farm feasibility, reproduce adjustments by the original solver or estimate a Pareto front.
 
 ## 全场养分收支限值 / Farm nutrient balance limits
 

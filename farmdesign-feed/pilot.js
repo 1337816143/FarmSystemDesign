@@ -11,6 +11,9 @@ import {calculateDryMatter,dryMatterReady,renderDryMatterPanel} from './manure-d
 
 import {storageReady,calculateStorage,renderStoragePanel} from './manure-storage-panel.js';
 
+import {cropDigestateDemo} from './crop-digestate-demo.mjs';
+import {digestateReady,calculateDigestate,renderDigestatePanel} from './crop-digestate-panel.js';
+
 const root=document.querySelector('#feed-pilot');
 const languages=['zh','en','both'];
 let lang=new URLSearchParams(location.search).get('lang');
@@ -23,13 +26,16 @@ let dmEpoch=0,dm=emptyDM();
 function emptyDM(){return {checked:new Set(),area:'',report:null,error:'',busy:false};}
 let storageEpoch=0,storage=emptyStorage();
 function emptyStorage(){return {checked:new Set(),report:null,error:'',busy:false};}
-function resetStorage(){storageEpoch++;storage=emptyStorage();}
+let digestateEpoch=0,digestate=emptyStorage();
+function resetDigestate(){digestateEpoch++;digestate=emptyStorage();}
+function resetStorage(){storageEpoch++;storage=emptyStorage();resetDigestate();}
 function resetDM(){dmEpoch++;dm=emptyDM();resetStorage();}
 function emptySites(){return {checked:new Set(),report:null,error:'',busy:false};}
 function resetSites(){sitesEpoch++;sites=emptySites();resetDM();}
 function sitesMarkup(){
  const panel=renderSitesPanel(sites,current,enabled(),{t,esc,n});
- const next=dm.report?'<div id="fd-storage-section">'+renderStoragePanel(storage,current,{t,esc,n})+'</div>':'';
+ const own=storage.report?renderDigestatePanel(digestate,current,{t,esc,n}):'';
+ const next=dm.report?'<div id="fd-storage-section">'+renderStoragePanel(storage,current,{t,esc,n})+own+'</div>':'';
  return panel+(sites.report?'<div id="fd-dm-section">'+renderDryMatterPanel(dm,current,{t,esc,n})+next+'</div>':'');
 }
 function emptySelf(){return {checked:false,report:null,error:'',busy:false};}
@@ -137,7 +143,8 @@ function render() {
   '<button type="button" class="feed-tab" data-feed-demo>'+t('载入虚构示例','Load fabricated example')+'</button>'+
   '<button type="button" class="feed-tab" data-self-demo>'+t('载入自产与外购混合示例','Load mixed-source example')+'</button>'+
   '<button type="button" class="feed-tab" data-site-demo>'+t('载入畜群场所示例','Load herd location example')+'</button>'+
-  '<button type="button" class="feed-tab" data-dm-demo>'+t('载入粪肥干物质示例（2.25 公顷）','Load manure dry matter example (2.25 ha)')+'</button><label class="feed-file">'+
+  '<button type="button" class="feed-tab" data-dm-demo>'+t('载入粪肥干物质示例（2.25 公顷）','Load manure dry matter example (2.25 ha)')+'</button>'+
+  '<button type="button" class="feed-tab" data-digestate-demo>'+t('载入作物发酵示例（2.25 公顷）','Load crop digester example (2.25 ha)')+'</button><label class="feed-file">'+
   t('选择 NativeTables v1 JSON','Choose NativeTables v1 JSON')+' <input id="fd-feed-import" type="file" accept=".json,application/json"></label></div>'+source+
   '<div id="fd-feed-errors" aria-live="polite">'+(error?'<p role="alert" data-feed-error>'+t(...(err[error]||err.invalid))+'</p>':'')+
   '</div>'+count+form+'</section><div id="fd-feed-output">'+results(report)+'</div><div id="fd-feed-energy-section">'+energyMarkup()+'</div><div id="fd-self-section">'+selfMarkup()+'</div>'+
@@ -147,6 +154,13 @@ function notifyError(code){error=Object.hasOwn(err,code)?code:'invalid';render()
 root.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button)return;
  if(languages.includes(button.dataset.lang)){lang=button.dataset.lang;render();return;}
+ if(button.hasAttribute('data-digestate-demo')){
+  reset();try{
+   begin(cropDigestateDemo(),lang==='en'?'Fabricated crop digester example (2.25 ha)':'虚构作物发酵示例（2.25 公顷） / Fabricated crop digester example (2.25 ha)');
+   render();root.querySelector('#fd-feed-file-heading')?.focus();
+  }catch(e){notifyError(e.code);}
+  return;
+ }
  if(button.hasAttribute('data-dm-demo')){
   reset();try{
    begin(manureDryMatterDemo(),lang==='en'?'Fabricated manure example (2.25 ha)':'虚构粪肥示例（2.25 公顷） / Fabricated manure example (2.25 ha)');
@@ -217,7 +231,13 @@ root.addEventListener('change',async event=>{
   root.querySelector('#fd-dm-section')?.remove();
   root.querySelector('#fd-site-output').textContent='';
   root.querySelector('#fd-site-calculate').disabled=!siteReady(current,sites.checked);
+ }else if(input.type==='checkbox'&&input.form?.id==='fd-digestate-confirm'&&storage.report){
+  if(input.checked)digestate.checked.add(input.name);else digestate.checked.delete(input.name);
+  digestateEpoch++;digestate.busy=false;digestate.report=null;digestate.error='';
+  root.querySelector('#fd-digestate-output').textContent='';
+  root.querySelector('#fd-digestate-calculate').disabled=!digestateReady(digestate);
  }else if(input.type==='checkbox'&&input.form?.id==='fd-storage-confirm'&&dm.report){
+  resetDigestate();root.querySelector('#fd-digestate-section')?.remove();
   if(input.checked)storage.checked.add(input.name);else storage.checked.delete(input.name);
   storageEpoch++;storage.busy=false;storage.report=null;storage.error='';
   root.querySelector('#fd-storage-output').textContent='';
@@ -232,11 +252,25 @@ root.addEventListener('change',async event=>{
  }
 });
 root.addEventListener('submit',async event=>{
+ if(event.target.id==='fd-digestate-confirm'){
+  event.preventDefault();
+  if(!enabled()||!sites.report||!dm.report||!storage.report||digestate.busy||!digestateReady(digestate))return;
+  const token=++digestateEpoch,snapshot=current,intake=intakeDeclaration(snapshot),checked=new Set(sites.checked);
+  digestate.busy=true;digestate.report=null;digestate.error='';render();
+  try{
+   const result=await calculateDigestate(snapshot,intake,checked,dm,storage,digestate);
+   if(digestateEpoch!==token)return;
+   digestate.busy=false;digestate.report=result;render();root.querySelector('#fd-digestate-results')?.focus();
+  }catch(e){
+   if(digestateEpoch===token){digestate.busy=false;digestate.error=e.code||'invalid';render();root.querySelector('#fd-digestate-heading')?.focus();}
+  }
+  return;
+ }
  if(event.target.id==='fd-storage-confirm'){
   event.preventDefault();
   if(!enabled()||!sites.report||!dm.report||storage.busy||!storageReady(storage))return;
   const token=++storageEpoch,snapshot=current,intake=intakeDeclaration(snapshot),checked=new Set(sites.checked);
-  storage.busy=true;storage.report=null;storage.error='';render();
+  resetDigestate();storage.busy=true;storage.report=null;storage.error='';render();
   try{
    const result=await calculateStorage(snapshot,intake,checked,dm,storage);
    if(storageEpoch!==token)return;

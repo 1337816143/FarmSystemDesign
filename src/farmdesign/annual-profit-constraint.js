@@ -52,7 +52,14 @@ function profitLedger(diagnostics,value){
     profit===value&&profit===ledger.OperatingProfit,'unreconciled-profit');
   return ledger;
 }
-export async function reviewAnnualOperatingProfit(document,annualRun){
+// Separate entry points: an objective does not create a limit or change a saved switch.
+export function reviewAnnualOperatingProfit(document,annualRun){
+  return reviewProfit(document,annualRun,false);
+}
+export function reviewAnnualProfitOnly(document,annualRun){
+  return reviewProfit(document,annualRun,true);
+}
+async function reviewProfit(document,annualRun,goalOnly){
   const d=structuredClone(document),run=structuredClone(annualRun);
   check(d?.provenance?.version===version&&d?.runtimeOptions?.networkMetrics==='None','unsupported-annual-origin');
   check(run?.schema==='FarmSystemDesign.FarmDESIGN.AnnualStructureRun'&&run.schemaVersion===1&&
@@ -62,7 +69,11 @@ export async function reviewAnnualOperatingProfit(document,annualRun){
   const sourceInputDigest=await digest(d);
   check(run.sourceInputDigest===sourceInputDigest,'stale-annual-result');
   const roles=activeIndicators(d),row=roles.find(r=>r.key===PROFIT_POINTER);
-  check(row?.constraint,'no-active-operating-profit-limit');
+  if(goalOnly){
+    check(row?.objective&&!row.constraint&&row.direction==='max','unsupported-profit-objective');
+    const saved=d.optimization.indicators.filter(r=>r.OuvID===row.id);
+    check(saved.length===1&&Number.isFinite(saved[0].Weight),'ambiguous-profit-objective');
+  }else check(row?.constraint,'no-active-operating-profit-limit');
   const verified=await runAnnualTrial(d,run.declaration);
   check(canonical(verified)===canonical(run),'inconsistent-annual-result');
   const {result,declaration}=verified,finance=declaration.finance;
@@ -74,25 +85,33 @@ export async function reviewAnnualOperatingProfit(document,annualRun){
   check(metric?.status==='finite'&&metric.source===ANNUAL_PROFILE&&metric.unit===unit&&
     Number.isFinite(metric.value),'invalid-annual-measurement');
   const {value}=metric,ledger=profitLedger(result.diagnostics,value);
-  return {schema:'FarmSystemDesign.FarmDESIGN.OperatingProfitLimit',schemaVersion:1,
+  return {schema:goalOnly?'FarmSystemDesign.FarmDESIGN.OperatingProfitObjective':
+    'FarmSystemDesign.FarmDESIGN.OperatingProfitLimit',schemaVersion:1,
     native:false,nativeParity:false,searchEligible:false,verifiedForEdits:false,
     wholeFarmFeasibility:'not-assessed',ranking:'not-assessed',
     farmId:d.farmId,sourceInputDigest,sourceRunDigest:await digest(verified),
     declaration,engine:result.engine,engineVersion:result.engineVersion,scope:verified.scope,
     profile:ANNUAL_PROFILE,originalReference:version,metricKey,unit,value,ledger,
-    outputIndicator:row,status:status(value,row),otherLimitsNotChecked:roles.filter(r=>r.constraint).length-1,
+    outputIndicator:row,status:goalOnly?null:status(value,row),
+    otherLimitsNotChecked:roles.filter(r=>r.constraint).length-(goalOnly?0:1),
     objectivesNotRanked:roles.filter(r=>r.objective).length,warnings:result.warnings};
 }
 
 /** Optional local QA only. Never take a bound decision from a stored Original. */
-export async function compareArchivedOperatingProfit(document,annualRun,originalInputBytes,originalOutputBytes){
+export function compareArchivedOperatingProfit(document,annualRun,originalInputBytes,originalOutputBytes){
+  return compareProfit(document,annualRun,originalInputBytes,originalOutputBytes,false);
+}
+export function compareArchivedProfitOnly(document,annualRun,originalInputBytes,originalOutputBytes){
+  return compareProfit(document,annualRun,originalInputBytes,originalOutputBytes,true);
+}
+async function compareProfit(document,annualRun,originalInputBytes,originalOutputBytes,goalOnly){
   const bytes=new Uint8Array(originalOutputBytes);
-  const [review,archive]=await Promise.all([reviewAnnualOperatingProfit(document,annualRun),
+  const [review,archive]=await Promise.all([reviewProfit(document,annualRun,goalOnly),
     auditOriginalPair(originalInputBytes,bytes)]);
   check(archive.farmId===review.farmId&&archive.sourceInputDigest===review.sourceInputDigest,
     'different-archived-input');
   const item=archive.rows.find(r=>r.key===PROFIT_POINTER),row=review.outputIndicator;
-  check(item?.id===row.id&&item.unit===review.unit&&item.constraint&&
+  check(item?.id===row.id&&item.unit===review.unit&&item.constraint===!goalOnly&&
     item.minimum===row.minimum&&item.maximum===row.maximum,'unmatched-annual-reference');
   const original=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   const econ=original.modules?.EconResults;
@@ -105,10 +124,10 @@ export async function compareArchivedOperatingProfit(document,annualRun,original
     check(Number.isFinite(ref),'missing-profit-reference-term');
     return {key,withinTolerance:match(v,ref),bitIdentical:Object.is(v,ref)};
   });
-  const referenceStatus=status(item.referenceValue,item);
+  const referenceStatus=goalOnly?null:status(item.referenceValue,item);
   return {...review,comparison:{rawInputDigest:archive.rawInputDigest,rawOutputDigest:archive.rawOutputDigest,
     archiveIdentity:archive.archiveIdentity,recordedValue:item.referenceValue,
     bitIdentical:Object.is(review.value,item.referenceValue),withinTolerance:match(review.value,item.referenceValue),
     terms,allTermsWithinTolerance:terms.every(term=>term.withinTolerance),
-    boundStatusMatches:review.status===referenceStatus,referenceStatus}};
+    boundStatusMatches:goalOnly?null:review.status===referenceStatus,referenceStatus}};
 }

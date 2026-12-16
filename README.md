@@ -1,8 +1,12 @@
-# FarmSystem Design · v0.4.21 研究预览
+# FarmSystem Design · v0.4.22 研究预览
 
 新版从互动地图进入，顶部切换图谱、案例农场、方案、模型及研究路线，完整目录按需打开。沿用原有数据、模型和各工作区存档格式。
 
 在线入口：https://1337816143.github.io/FarmSystemDesign/
+
+v0.4.22：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 土地约束试算 →「项目决策与约束（可选）」中，试改允许调整的变量，核对相关条件，查看并导出本次[目标值](docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md)。每次只核算一个方案，不搜索或排名。
+
+在饲料页面选择「载入作物发酵示例」，核对作物发酵残余和储后粪肥对全场自产粪肥干物质、有机质与碳的贡献。[示例与计算方法](docs/FARMDESIGN_CROP_DIGESTATE.md)。
 
 v0.4.21：在 [FarmDESIGN](https://1337816143.github.io/FarmSystemDesign/?fd=browser#farmdesign) → 年度核算 →「家庭食物供给与自给率」运行独立水果和牛奶示例，或载入支持的 4.21.7.0 年度项目。按食物组查看家庭分配鲜重和自产占比，对照蛋白质、脂肪、磷和钾的年供给量与已分类食品产出。[计算方法与范围](docs/FARMDESIGN_HOUSEHOLD_FOOD.md)。
 

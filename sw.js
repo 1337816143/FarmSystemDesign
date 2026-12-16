@@ -1,5 +1,5 @@
 /* Only same-origin app assets. Never bulk-download/cache OpenStreetMap raster tiles. */
-const VERSION='0.4.21';
+const VERSION='0.4.22';
 const SCOPE=new URL(self.registration.scope),SCOPE_KEY=encodeURIComponent(SCOPE.pathname);
 const CACHE=`farmsystem-shell-${SCOPE_KEY}-v${VERSION}`;
 const LANGUAGE_SHELL=['./src/editorial-shell.js','./src/workbench-shell.js','./src/display-language.js','./src/farmdesign/i18n.js','./src/offline-language.js','./src/route-b-language.js'];
@@ -9,6 +9,8 @@ SHELL.push('./src/farmdesign/annual-regular-constraint.js','./src/farmdesign/ann
 SHELL.push('./src/farmdesign/annual-profit-constraint.js','./src/farmdesign/annual-profit-panel.js','./docs/FARMDESIGN_OPERATING_PROFIT_LIMIT.md');
 SHELL.push('./docs/FARMDESIGN_NATIVE_DECISION_REPLAY.md','./src/farmdesign/land-interval-panel.js','./src/farmdesign/land-interval-probe.js','./src/farmdesign/native-decision-contract.js','./src/farmdesign/native-reference-replay.js');
 SHELL.push('./src/farmdesign/native-candidate-panel.js','./src/farmdesign/native-candidate-review.js','./docs/FARMDESIGN_SAVED_DECISIONS.md');
+SHELL.push('./src/farmdesign/native-objective-review.js','./src/farmdesign/native-objective-forms.js','./src/farmdesign/annual-crop-energy-objective.js');
+SHELL.push('./farmdesign-nutrients/engines/annual-environmental-objectives.js','./docs/FARMDESIGN_CROP_ENERGY_OBJECTIVE.md','./docs/FARMDESIGN_ENVIRONMENTAL_OBJECTIVES.md','./docs/FARMDESIGN_OBJECTIVE_EVIDENCE.md');
 SHELL.push('./src/map-tools.js','./src/model-provenance.js','./docs/MODEL_VERSION_REGISTER.md',...FARMSTEPS_SHELL,'./src/twin/model.js','./src/twin/ui.js','./docs/research/CASE_VILLAGE_DIGITAL_TWIN.md');
 SHELL.push('./src/study-records.js','./src/study-ui.js','./src/working-context.js','./src/scenario-batch.js','./src/scenario-batch-ui.js','./src/study-worker.js');
 SHELL.push(...LANGUAGE_SHELL,'./src/spatial-inputs.js','./data/derived/spatial-inputs-2025.json','./src/atlas-status.js','./src/local-classification.js','./src/coverage-panel.js','./src/cover-summary.js','./src/landcover-layer.js','./src/regional-raster.js','./src/regional-atlas-layers.js','./vendor/geotiff.js','./vendor/proj4.js');
@@ -32,6 +34,7 @@ SHELL.push('./farmdesign-feed/index.html','./farmdesign-feed/pilot.css','./farmd
 SHELL.push('./src/farmdesign/annual-feed-self-supply.js','./farmdesign-feed/self-supply-panel.js','./docs/FARMDESIGN_ANNUAL_FEED_SELF_SUPPLY.md');
 SHELL.push('./farmdesign-nutrients/engines/manure-dry-matter.js','./farmdesign-feed/manure-dry-matter-demo.mjs','./farmdesign-feed/manure-dry-matter-panel.js','./docs/FARMDESIGN_MANURE_DRY_MATTER.md');
 SHELL.push('./farmdesign-nutrients/engines/manure-storage.js','./farmdesign-feed/manure-storage-panel.js','./docs/FARMDESIGN_MANURE_STORAGE.md');
+SHELL.push('./farmdesign-nutrients/engines/crop-digestate.js','./farmdesign-feed/crop-digestate-panel.js','./farmdesign-feed/crop-digestate-demo.mjs','./docs/FARMDESIGN_CROP_DIGESTATE.md');
 SHELL.push('./src/farmdesign/annual-manure-sites.js','./farmdesign-feed/manure-sites-panel.js','./docs/FARMDESIGN_ANNUAL_MANURE_SITES.md');
 SHELL.push('./src/farmdesign/native-pesticide-ledger.js','./docs/FARMDESIGN_PESTICIDE_LEDGER.md');
 SHELL.push('./src/farmdesign/release-evidence.js','./docs/FARMDESIGN_BROWSER_RELEASE.md');
