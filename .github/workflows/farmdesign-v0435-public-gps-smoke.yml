@@ -1,0 +1,80 @@
+name: FarmSystemDesign v0.4.35 official GPS smoke
+on:
+  push:
+    branches: ['qa/farmdesign-v0435-public-gps-smoke']
+permissions:
+  contents: read
+jobs:
+  public:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/farmdesign-v0435-public-gps-smoke'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the smoke is tied to the expected exact official deployment
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -p HEAD | sed -n '/^$/q;s/^parent //p')" = "da4bf87f84c217bb579cb4a66381295ea62baa11"
+          git update-index --force-remove -- .github/workflows/farmdesign-v0435-public-gps-smoke.yml
+          test "$(git write-tree)" = "77e254a4b5d1236bafd11383201a6c3f6369825c"
+          python - <<'PY'
+          import hashlib,json,urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+          base='https://1337816143.github.io/FarmSystemDesign/'
+          expect={
+            'src/map-geolocation.js':'9fd3508d9112eb7401ed5baca9dfc8d7df4b657eb1498e6d0237f76f3be0c671','src/map-tools.js':'747299024be1e003bc7e6c4c0760680890e076daba54731b1038d342ee4c195c',
+            'src/map.js':'15f2345ec699919546c35a13b3cee2d75e46c3e6baf319f1221e7c978dd6df07','src/hainan-atlas.js':'c11bf0654a0b2343c70dfe3ade02ee9ce7fa5d0c37c871525e70d403b803a4dc','src/app.js':'20756e5cb2d0f54d0acb5bebdbccb411231139dfab680e435948885568ba5f86',
+            'redesign.css':'30bdb06e72962747e8a8f740b88442837dbe2bfcd7de52eb13eeacf915f11fa8','sw.js':'7ba2e972bf2f90c8f1c36e225fc829383741d2f019da919ae526c6f5a72a438d',
+          }
+          def fetch(path):
+            request=urllib.request.Request(base+path,headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
+            with urllib.request.urlopen(request,timeout=22) as r:
+              assert r.status==200 and r.url.startswith(base)
+              return r.read()
+          version=json.loads(fetch('version.json'))
+          assert version['version']=='0.4.35' and version['commit']=='da4bf87f84c217bb579cb4a66381295ea62baa11'
+          manifest=json.loads(fetch('offline-manifest.json'))
+          assert manifest['version']=='0.4.35' and manifest['id']=='035e9d7d3ce6428c035c0f61766f37d22338f18f6d58b8eb746c17b71c1d00f5'
+          assert manifest['totalFiles']==len(manifest['entries'])==2718
+          assert hashlib.sha256(json.dumps(manifest['entries'],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==manifest['id']
+          with ThreadPoolExecutor(max_workers=5) as pool:
+            for path,raw in zip(expect,pool.map(fetch,expect)):
+              assert hashlib.sha256(raw).hexdigest()==expect[path],path
+          print('Official domain matches the exact commit, 2718 asset manifest and all 7 GPS/map source assets.')
+          PY
+      - name: Use hosted Chrome when installed, with official Chromium fallback
+        run: |
+          set -euo pipefail
+          python -m pip install playwright
+          browser=""
+          for name in google-chrome google-chrome-stable chromium chromium-browser; do
+            candidate="$(command -v "$name" || true)"
+            if [ -n "$candidate" ] && "$candidate" --version; then browser="$candidate"; break; fi
+          done
+          if [ -n "$browser" ]; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$browser" >> "$GITHUB_ENV"
+          else
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Confirm native permission, real offline routing, local-only position, and viewport on official Pages
+        run: |
+          python tests/map_geolocation_browser.py --base https://1337816143.github.io/FarmSystemDesign/ --output "$RUNNER_TEMP/gps-public.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'gps-public.json').read_text())
+          assert r['version']=='0.4.35' and r['routePrefix']=='/FarmSystemDesign/'
+          assert r['publicSite'] is True and r['externalStage2'] is False and r['browser']
+          assert [(c['width'],c['language'],c['offline'],len(c['passed'])) for c in r['contexts']]==[
+             (1280,'both',False,48),(1100,'en',False,15),(360,'zh',True,20)]
+          assert r['total']==83 and r['group']=='all'
+          print('Official Pages: 83 true-browser GPS checks passed, synthetic position and mock tile providers only.')
+          PY
