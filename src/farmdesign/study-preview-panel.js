@@ -10,7 +10,7 @@ export function studyPreviewPanel(state,lang,t,action) {
     <p>${t('重新核算后再查看专项结果。','Recalculate to see the component results.')}</p>
     ${action('calculate',t('重新核算','Recalculate'),'primary')}</section>`;
   if(state.studyError) return `<section class="fd-panel"><h2>${t('专项核算不可用','Component accounting unavailable')}</h2>
-    <p>${esc(state.studyError)}</p></section>`;
+    <p>${t('无法对当前输入生成专项结果。基础核算仍可查看。','Component methods could not read the current inputs. Basic results remain available.')}</p></section>`;
   const {household,digestion,emissions,unchangedPublishedInput,farmId}=state.study;
   const buttons=(key,caption,style='',disabled=false)=>action(key,caption,style,disabled||!!state.busy);
   const display=value=>Math.abs(value)>=1e12?value.toExponential(4):readable(value);

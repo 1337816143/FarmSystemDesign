@@ -1,3 +1,10 @@
+## v0.4.33 · 2026-12-16
+
+- FarmDESIGN 概览的四项读数统一使用等宽数字，不改数值、精度或单位。
+- 工作台的导入、保存等消息跟随当前语言；从年度饲料或养分页返回时保留语言选择。海南图谱的图层、边界和覆盖清单补齐双语标签。
+- The four FarmDESIGN dashboard values use regular, aligned digits without changing values, precision or units.
+- Workbench messages follow the active language across imports and saves. The feed and nutrient pages preserve the language on return, and the Hainan atlas shows both labels for layer, boundary and coverage controls. Accounting and optimization are unchanged.
+
 ## v0.4.32 · 2026-12-16
 
 - 养分与土壤：在碳流向下列饲料至畜产品、粪肥与购肥计入土壤、作物净产出的三个碳比例，标明各自的分子和分母。每个比例只列一次。
