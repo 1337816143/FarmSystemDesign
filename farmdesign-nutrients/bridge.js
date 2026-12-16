@@ -1,3 +1,6 @@
+import {TABLES} from '../src/farmdesign/document.js';
+import {digestionProfile,evaluateAnimalProductFlows,ANIMAL_FLOW_NAMES,ANIMAL_FLOW_KEYS,ANIMAL_FLOW_SCHEMA,
+ ANIMAL_FLOW_UNITS,ANIMAL_FLOW_SCOPE} from './engines/animal-product-flows.js';
 import {evaluatePesticideLedger} from '../src/farmdesign/native-pesticide-ledger.js';
 import {evaluateCropProductFlows} from './engines/crop-product-flows.js';
 import {evaluateBeddingToManure, BEDDING_DECLARATION} from './engines/bedding-to-manure.js';
@@ -16,7 +19,8 @@ export const componentLabels={
   bedding:['作物垫料与饲喂前损耗','Crop bedding and pre-intake feed loss'],
   products:['作物产品流向','Crop product flows'],
   pesticides:['全场农药购入台账','Whole-farm pesticide ledger'],
-  directNpk:['氮、磷、钾分项','Nitrogen, phosphorus and potassium components']
+  directNpk:['氮、磷、钾分项','Nitrogen, phosphorus and potassium components'],
+  animalFlows:['畜产品与饲料流向','Animal products and feed flows']
 };
 const definitions={
   ImportedKg:['购入实物','Product purchased','kg product/year'],ImportedDM:['干物质','Dry matter','kg DM/year'],
@@ -51,6 +55,11 @@ const soilNames={
   DepositionCO2eq:['氮沉降途径历史 CO₂ 当量','Historical CO₂e from deposition']
 };
 const reasons={
+ 'transfer-confirm-dmd':['未核准饲料能量单位或记录。','Feed energy units or entries not confirmed.'],
+ 'transfer-no-dmd-profile':['自动消化率口径或返饲产品不在已核对范围。','Unsupported automatic digestibility or re-fed product.'],
+ 'transfer-home-shortage':['同一畜产品饲喂与家庭自用合计超过自产量，缺口无法可靠分配。','Feed and household claims exceed supply for the same animal product. Allocation of the shortage is unresolved.'],
+ 'transfer-negative-residual':['畜产品中该元素多于饲料摄入量，请核对产量或饲料台账。','Animal product content exceeds recorded feed intake. Check production and feed inputs.'],
+ 'transfer-missing-composition':['缺少本项所需的灰分或元素含量。','An ash or elemental concentration is missing.'],
  'incomplete-direct-component':['该分项所需的数量、含量或因子缺失或无效。','A required quantity, concentration or factor is missing or invalid.'],
  'product-amount-or-unit-unconfirmed':['数量或质量、体积单位尚未核准。','Quantity or its mass/volume unit is unconfirmed.'],
  'one-or-more-product-concentrations-unconfirmed':['至少一项有效成分浓度、数量或单位未核准。','A quantity, concentration or concentration unit is unconfirmed.'],
@@ -136,9 +145,72 @@ function npkSpecification(d){
   areaField(true)
  ]};
 }
+
+const animalPaths=['ROT','RCR','CRP','PRD','ANM','APR','ARR'];
+function animalSpecification(d){
+ const ledger=beddingLedger(d);
+ if(!ledger||!Object.keys(TABLES).every(k=>Array.isArray(d.tables[k]))||Object.keys(d.tables).length!==24||
+    !d.tables.APR.length||!d.tables.PRD.length)return {blocked:'transfer-input'};
+ const non=ledger.nonProductActivityIds,free=ledger.unallocatedFullSelfSupplyProductIds;
+ if(non.length+free.length>250)return {blocked:'bedding-row-limit'};
+ const profile=digestionProfile(d.tables),extra=[];
+ if(profile&&profile.zeros.length+profile.blanks.length+non.length+free.length<=250){
+  extra.push(checkbox('animal-dmd','另算粪尿干物质、有机质与碳：已核实饲料能量口径为 '+profile.basis+'。返饲自产奶按原版计入全部奶干物质。',
+   'Also estimate excreta dry matter, organic matter and C: feed basis checked as '+profile.basis+'. Re-fed milk enters at its full dry weight.'));
+  for(const id of profile.blanks)extra.push(checkbox('animal-system-'+id,'作物产品 #'+id+' 的饲料标识为空，已核实按本场能量单位输入。',
+   'I verified that crop product #'+id+' with no feed label uses the farm energy unit.'));
+  for(const id of profile.zeros)extra.push(checkbox('animal-zero-'+id,'作物产品 #'+id+' 的能量输入确为零。',
+   'I verified that crop product #'+id+' has a literal zero energy input.'));
+ }
+ const counts=animalPaths.map(k=>k+' '+d.tables[k].length).join(' · ');
+ return {fields:[
+  checkbox('animal-ledgers','同一农场、同一年，保留全部 24 张表及空表。核对记录：'+counts+'。',
+    'All 24 tables, including empty tables, cover one farm and year. Check row counts: '+counts+'.',true),
+  checkbox('animal-fresh','畜产品用 kg 鲜重/头/天，按 365 天计；饲喂、自用为 kg 鲜重/年。可用比例和非放牧期分配比例取 0–1，屠宰率取百分数。',
+    'Animal product output in kg fresh/head/day over 365 days. Feed and home use in kg fresh/year. Marketable and non-grazing fractions 0–1, carcass in percent.',true),
+  checkbox('animal-feed','作物鲜产量用 kg/ha/年，普通用途用 kg 干物质/年，完全自给使用相对权重。饲料损耗为饲喂前干物质的百分数。',
+    'Fresh crop yield in kg/ha/year. Fixed allocations in kg DM/year, full self-supply as relative weights. Feed loss as a percentage of crop feed DM before intake.',true),
+  checkbox('animal-composition','干物率按鲜重百分数；灰分和元素氮、磷、钾按干重百分数；碳按有机质的 50% 折算。',
+    'Dry matter as percent of fresh mass; ash and elemental N/P/K as percent of dry matter. Carbon is half of organic matter.',true),
+  ...non.map(id=>checkbox('animal-crop-'+id,'确认作物 #'+id+' 占地但无产品。','Confirm crop #'+id+' occupies land but has no product.',true)),
+  ...free.map(id=>checkbox('animal-product-'+id,'确认完全自给产品 #'+id+' 未分配去向。','Confirm full self-supply product #'+id+' has no assigned use.',true)),
+  ...extra,areaField(true)
+ ]};
+}
+function animalFlows(d,areaHa,claims){
+ if(areaHa===null)throw fault('area');
+ const ledger=beddingLedger(d);
+ let r;
+ try{
+  const profile=digestionProfile(d.tables);
+  const digestion=profile&&yes(claims,'animal-dmd')?{basis:profile.basis,confirmed:true,
+   blankIds:profile.blanks.filter(id=>yes(claims,'animal-system-'+id)),
+   zeroIds:profile.zeros.filter(id=>yes(claims,'animal-zero-'+id))}:null;
+  r=evaluateAnimalProductFlows(d,{digestion,schema:ANIMAL_FLOW_SCHEMA,coverage:'complete-same-farm-year',areaHa,
+   units:{...ANIMAL_FLOW_UNITS},tableCounts:Object.fromEntries(Object.keys(TABLES).map(k=>[k,d.tables[k].length])),
+   nonProductActivityIds:ledger.nonProductActivityIds,unallocatedFullSelfSupplyProductIds:ledger.unallocatedFullSelfSupplyProductIds});
+ }catch(e){throw fault(['transfer-area','transfer-feed-shortage','transfer-DM'].includes(e.code)?e.code:'transfer-input');}
+ if(r.scope!==ANIMAL_FLOW_SCOPE||r.native!==false||r.nativeParity!==false||r.searchEligible!==false||
+   r.farmId!==d.farmId||r.metrics.length!==2*ANIMAL_FLOW_KEYS.length)throw fault('scope');
+ const map=new Map(r.metrics.map(x=>[x.key,x]));
+ const rows=ANIMAL_FLOW_KEYS.map(key=>{
+  const [group,element]=key.split('.'),names=ANIMAL_FLOW_NAMES[group];
+  return {id:'animal-'+key,group,groupLabel:names,elementLabel:beddingNames[element],label:names.map((v,i)=>v+' · '+beddingNames[element][i]),cells:[annual,intensity].map((label,i)=>{
+   const x=map.get(key+(i?'PerHa':'')),unit='kg '+element+(i?'/ha/year':'/year');
+   if(x?.unit!==unit||(x.status==='finite'?!Number.isFinite(x.value):x.status!=='unavailable'||x.value!==null||!x.reason))throw fault('scope');
+   return cell(label,x.value,unit,x.reason);
+  })};
+ });
+ return {method:['畜产品、饲料与粪尿养分','Animal products, feed and excreted nutrients'],rows,notes:[
+   ['畜产品先按品种核算自用、调入或余量，不能用一种产品的结余弥补另一种产品的缺口。','Uses and surpluses are calculated per product. A surplus of one product cannot cover a shortage of another.'],
+   ['饲料总量包括扣除损耗的作物饲料和畜产品饲料。粪尿中的氮、磷、钾按饲料摄入量减去可用畜产品所含元素量计算，未加垫料，未扣后续损失。','Total feed combines net crop feed and animal products. Excreted N, P and K equal intake less the elements in marketable animal products, before bedding and later losses.']
+ ]};
+}
+
 export function specification(section,d){
  if(!keyOK(d))return {blocked:'version'};
  if(section==='pesticides')return pesticideSpecification(d);
+ if(section==='animalFlows')return animalSpecification(d);
  if(section==='directNpk')return npkSpecification(d);
  if(section==='imports'){
   const frt=Array.isArray(d.tables.FRT)?d.tables.FRT:[];
@@ -331,6 +403,7 @@ export function calculateComponent(section,d,claims={}){
  if(spec.fields.some(f=>f.required&&(f.number?!claims[f.key]:!yes(claims,f.key))))throw fault('confirmation');
  const entered=typeof claims.area==='string'&&claims.area.trim()?Number(claims.area):NaN;
  const a=Number.isFinite(entered)&&entered>0?entered:null;
+ if(section==='animalFlows')return animalFlows(d,a,claims);
  if(section==='directNpk')return directNpk(d,a);
  return section==='pesticides'?pesticides(d,claims,a):section==='imports'?imports(d,claims,a):section==='bedding'?bedding(d,a):section==='products'?products(d,a):soil(d,claims,a);
 }

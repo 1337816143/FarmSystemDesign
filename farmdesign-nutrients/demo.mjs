@@ -2,15 +2,21 @@
 export function input(){
  const farmId=91877,F=x=>({FrmID:farmId,...x});
  return {schema:'FarmSystemDesign.FarmDESIGN.NativeTables',schemaVersion:1,farmId,provenance:{version:'4.21.7.0',kind:'synthetic'},runtimeOptions:{networkMetrics:'None'},tables:{
-  FRM:[F({Name:'Fabricated nutrient farm',Fixation_N2O_EF:.035,Deposition_N2O_EF:.7/15})],ECN:[F({EcnID:1})],
+  FRM:[F({Name:'Fabricated nutrient farm',IntakeSystem:'SV',EnergySystem:'NE',EnergyUnit:'VEM',ProteinSystem:'DVE',CalculateDMD:true,Fixation_N2O_EF:.035,Deposition_N2O_EF:.7/15})],ECN:[F({EcnID:1,Currenc:null,LabourHerdConstant:0})],
   ENV:[F({EnvID:1,TextureFactor:1,MoistPeriodPf35:365,MeanTemperature:9.5,ActiveOM:2,OmDegradationRate:2,SoilDepth:.2,BulkDensity:1000,NDeposition:6,
     PDeposition:2,KDeposition:3,NonSymbFixation:1.25,ErosionAmount:.2,ErosionNContent:.15,ErosionPContent:.08,ErosionKContent:.5})],
   ROT:[F({RotID:1}),F({RotID:2})],
-  PRD:[F({PrdID:1,CrpID:1,FreshYield:500,DMContent:25,FullSelfSupply:false,AshContent:8,FeedLoss:5,
+  PRD:[F({PrdID:1,CrpID:1,FreshYield:500,FeedEvaluationSystem:'SV; NE (VEM); DVE; DMD auto',VEM:571.5,DMContent:25,FullSelfSupply:false,AshContent:8,FeedLoss:5,
     ToSoil:0,ToAnimals:40,ToBedding:20,ToHomeUse:0,ToBurning:0,ToFireWood:0,ToEnergyProduction:0,
     NContent:2,PContent:.3,KContent:.5})],
   CRP:[F({CrpID:1,EffOrganicMatter:200,NFixation:30}),F({CrpID:2,EffOrganicMatter:0,NFixation:0})],
   RCR:[{RcrID:1,RotID:1,CrpID:1,Area:1},{RcrID:2,RotID:2,CrpID:1,Area:1},{RcrID:3,RotID:2,CrpID:2,Area:.5}],
+  ANM:[F({AnmID:1,AnmNumber:1,ReplacementRate:0})],
+  APR:[F({AprID:1,AnmID:1,ProductType:'Milk',FeedEvaluationSystem:'SV; NE (VEM); DVE; DMD auto',FullSelfSupply:false,Production:.1,MarketableProportion:1,
+    FractionNonGrazPeriod:.4,ToAnimals:5,ToHomeUse:11.5,DMContent:20,AshContent:10,NContent:2,PContent:.5,KContent:1}),
+    F({AprID:2,AnmID:1,ProductType:'Meat',FullSelfSupply:false,Production:0,MarketableProportion:0,
+    FractionNonGrazPeriod:0,ToAnimals:0,ToHomeUse:6,DMContent:30,AshContent:10,NContent:3,PContent:2,KContent:1})],
+  ARR:[],MAN:[],CMR:[],PST:[],CPR:[],GRP:[],GCR:[],MCH:[],BLD:[],HHD:[],HMR:[],DRI:[],DRF:[],
   FRT:[F({FrtID:1,Name:'Fabricated A',Amount:120,DMContent:50,NContent:10,PContent:5,KContent:1,OMContent:20}),
        F({FrtID:2,Name:'Fabricated B',Amount:80,DMContent:25,NContent:5,PContent:2,KContent:3,OMContent:20})],
   CFR:[{CfrID:1,CrpID:1,FrtID:1,Amount:9000}]

@@ -27,3 +27,13 @@
 .np-form fieldset{border:0;margin:0;padding:0;min-inline-size:0}
 .np-form legend{font-size:.86rem;font-weight:650}
 .np-results h3:focus{outline:2px solid #7a9e80;outline-offset:3px}
+
+.np-cards [data-section="animalFlows"]{grid-column:1/-1}
+.np-transfer-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));align-items:start}
+.np-transfer{border:1px solid #dbe5de;border-radius:7px;min-width:0;overflow-wrap:anywhere}
+.np-transfer summary{cursor:pointer;color:#20533f;font-size:.91rem;font-weight:650;line-height:1.45;padding:12px;background:#f2f7ef}
+.np-transfer table{table-layout:fixed;width:100%;border-collapse:collapse;font-size:.81rem;line-height:1.4}
+.np-transfer th,.np-transfer td{border-top:1px solid #dbe5de;padding:7px;vertical-align:middle;overflow-wrap:anywhere}
+.np-transfer th{text-align:left;color:#486459}.np-transfer th:first-child{width:clamp(5.6rem,30%,9rem)}
+.np-transfer td small{display:block;color:#516e63;font-size:.7rem}.np-transfer td .np-numeric{font-variant-numeric:tabular-nums}
+@media(max-width:460px){.np-transfer th,.np-transfer td{padding:5px}.np-transfer .np-numeric{font-size:.79rem}.np-transfer th:first-child{width:30%;font-size:.74rem}}

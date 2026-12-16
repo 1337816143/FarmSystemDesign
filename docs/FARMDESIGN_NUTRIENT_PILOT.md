@@ -43,3 +43,9 @@ Product-level shortages and surpluses form the inferred inflows and outflows; th
 核对农场面积、环境、作物与产品台账后，分列沉降、固氮、侵蚀、作物吸收及作物产品直接还土的 13 个分项。净沉降氮和净共生固氮与上面的氮途径重合，不重复加总。作物产品直接还土只含磷和钾。详见[分项、单位和核对结果](FARMDESIGN_DIRECT_NPK_COMPONENTS.md)。
 
 After confirming area and ledgers, inspect 13 components of deposition, fixation, erosion, uptake and direct return. Net N deposition and fixation repeat the soil panel; do not add them twice. Direct returns cover P and K. The results do not establish a complete nutrient balance.
+
+## [畜产品与饲料流向 / Animal products and feed flows](FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md)
+
+按畜产品鲜量折算饲喂、家庭自用、外购需求和外供余量，再结合扣除损耗的作物饲料，核算进入畜群的饲料量及粪尿中的氮、磷、钾。另经确认后按饲料消化率计算粪尿干物质、有机质和碳。不含垫料和储存损失。虚构示例的全场面积为 2.5 ha。
+
+Convert fresh animal production into feed, own household use, household purchases and exportable surplus. Add crop feed after losses and estimate excreted N/P/K before bedding or storage. Dry matter, organic matter and carbon require a separate feed digestibility check. The demo uses 2.5 ha.

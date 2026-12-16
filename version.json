@@ -1,6 +1,6 @@
 {
-  "version": "0.4.13",
-  "name": "FarmDESIGN feed self-supply and operating profit limits",
+  "version": "0.4.14",
+  "name": "FarmDESIGN animal products, feed and excreta flows",
   "channel": "research-preview",
   "releasedOn": "2026-12-16",
   "modelVersion": "screening-0.2.3",
@@ -10,10 +10,10 @@
   "storageVersion": 2,
   "commit": "local-preview",
   "changes": [
-    "Compare the farm-sourced share of intake, feed structure, energy and protein for grazing, non-grazing and the full year. No percentage is reported when supply is zero.",
-    "Review the operating profit limit in the original currency, with crop and animal margins and nine cost items. An objective alone does not trigger a limit check.",
-    "Both checks run locally on the current input. They do not change the whole-farm optimizer."
+    "In Nutrients and soil, distinguish animal products used for feed or at home, household purchases, and surplus available for export.",
+    "Compare feed reaching the herd with livestock excreta before bedding and storage. The optional dry matter calculation supports four automatic digestibility profiles.",
+    "These local calculations do not cover total manure, the farm nutrient balance or optimization."
   ],
-  "engineDigest": "85929275a9d65436c9526dbe3f6bec2336948768b71b07728799be0345ee82b5",
+  "engineDigest": "d6c249d2a5294ca004c7d5a758d24f378eeed956a2ea76a676284b841a632627",
   "spatialInputVersion": "spatial-inputs-2025-r1"
 }

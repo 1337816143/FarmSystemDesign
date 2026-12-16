@@ -39,7 +39,7 @@ def verify_nutrient_pilot(browser,base,out,check):
                 const key='farmsystem-shell-'+encodeURIComponent(new URL(scope).pathname)+'-v'+version;
                 if(!(await caches.keys()).includes(key))return false;
                 const active=await caches.open(key);
-                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js','engines/native-npk-direct.js']
+                return (await Promise.all(['index.html','preview.js','bridge.js','demo.mjs','engines/fertilizer-imports.js','engines/soil-components.js','engines/bedding-to-manure.js','engines/crop-product-flows.js','engines/native-npk-direct.js','engines/animal-product-flows.js']
                     .map(path=>active.match(new URL('./farmdesign-nutrients/'+path,scope).href)))).every(Boolean);
               }''',release))
             c.set_offline(True)
@@ -56,7 +56,8 @@ def verify_nutrient_pilot(browser,base,out,check):
         def row(id):return p.locator('[data-row="'+id+'"]')
         def submit(scope,ready=True):
             p.locator('[data-component="'+scope+'"] button[type=submit]').click()
-            if ready:p.locator('[data-results="'+scope+'"] [data-row]').first.wait_for()
+            if ready and scope=='animalFlows':row('animal-AnimalsToManure.N').wait_for()
+            elif ready:p.locator('[data-results="'+scope+'"] [data-row]').first.wait_for()
         def load(d):
             p.locator('#np-project').set_input_files({'name':'fabricated-nutrients.json','mimeType':'application/json','buffer':json.dumps(d).encode()})
             p.locator('[data-imported][data-origin="import"]').wait_for()
@@ -140,6 +141,41 @@ def verify_nutrient_pilot(browser,base,out,check):
              npk.locator('[data-issue="npk-area"]').count()==1 and not npk.locator('[data-row]').count()
              and row('FixationN').count()==1)
         field('directNpk','area').fill('2.5');submit('directNpk')
+        for key in ('animal-ledgers','animal-fresh','animal-feed','animal-composition'):
+            field('animalFlows',key).check()
+        field('animalFlows','area').fill('2.5');submit('animalFlows',False)
+        test('animal flows require their own confirmation for non-product crops',
+             not row('animal-FeedToAnimals.DM').count())
+        field('animalFlows','animal-crop-2').check();submit('animalFlows')
+        test('optional unconfirmed digestion withholds DM, OM and carbon without suppressing NPK',
+             row('animal-AnimalsToManure.DM').locator('[data-state="unavailable"]').count()==2
+             and '0.634' in row('animal-AnimalsToManure.N').inner_text())
+        field('animalFlows','animal-dmd').check();submit('animalFlows')
+        flow=p.locator('[data-results="animalFlows"]')
+        test('six animal flow groups and 36 component rows, with excreted N rather than total manure',
+             flow.locator('details').count()==6 and flow.locator('[data-row]').count()==36
+             and flow.locator('[data-state="finite"]').count()==72
+             and '0.634' in row('animal-AnimalsToManure.N').inner_text()
+             and '0.2536' in row('animal-AnimalsToManure.N').inner_text()
+             and '20' in row('animal-AnimalsToManure.DM').inner_text()
+             and '18.38' in row('animal-AnimalsToManure.OM').inner_text()
+             and not flow.locator('[data-row*="TotalManure"]').count())
+        for detail in flow.locator('details').all():
+            if detail.get_attribute('open') is None:
+                detail.locator('summary').click()
+        test('transfer tables fit and keep product uses separate from the net feed intake',
+             '39' in row('animal-FeedToAnimals.DM').inner_text() and
+             '0.054' in row('animal-AnimalProductImportToHousehold.N').inner_text()
+             and flow.locator('table').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
+        p.locator('[data-lang="zh"]').click()
+        test('language change keeps all 72 verified nutrient values and hides no warnings',
+             flow.locator('[data-state="finite"]').count()==72 and '粪尿' in flow.inner_text())
+        p.locator('[data-lang="'+lang+'"]').click()
+        field('animalFlows','area').fill('3');submit('animalFlows',False)
+        test('conflicting area invalidates just the animal transfer panel',
+             flow.locator('[data-issue="transfer-area"]').count()==1 and not flow.locator('[data-row]').count()
+             and npk.locator('[data-row]').count()==13)
+        field('animalFlows','area').fill('2.5');submit('animalFlows')
         test('no page or value-list horizontal overflow',
              p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
              and p.locator('.np-values').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'))
@@ -149,13 +185,23 @@ def verify_nutrient_pilot(browser,base,out,check):
         test('new input clears results, area and old unit assumptions',
              not p.locator('[data-row]').count() and field('imports','area').input_value()==''
              and field('directNpk','area').input_value()=='' and not field('directNpk','npk-ledger').is_checked()
-             and not field('imports','row-1').is_checked())
+             and not field('imports','row-1').is_checked()
+             and field('animalFlows','area').input_value()=='' and not field('animalFlows','animal-ledgers').is_checked())
         purchase_fields();submit('imports')
         test('positive raw mass and unavailable composition are separate; imported names are escaped',
              '120 kg product/year' in row('purchase-1').inner_text() and row('import-N').locator('[data-state="unavailable"]').count()==2
              and not p.locator('#invalid-farmdesign-name').count())
+        d=sample();d['tables']['APR'][0]['ToHomeUse']=35;load(d)
+        for key in ('animal-ledgers','animal-fresh','animal-feed','animal-composition','animal-crop-2','animal-dmd'):
+            field('animalFlows',key).check()
+        field('animalFlows','area').fill('2.5');submit('animalFlows')
+        test('competing home and feed claims open two unresolved groups and never select a split',
+             flow.locator('[data-state="unavailable"]').count()==24 and
+             row('animal-AnimalProductsToHousehold.N').is_visible() and
+             row('animal-AnimalProductImportToHousehold.N').is_visible()
+             and '0.634' in row('animal-AnimalsToManure.N').inner_text())
         d=sample();d['provenance']['version']='4.21.5.0';load(d)
-        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk')
+        blocked_sections=('imports','soil','bedding','products','pesticides','directNpk','animalFlows')
         for section_name in blocked_sections:
             section=p.locator('[data-section="'+section_name+'"]')
             warning=section.locator('[data-issue="version"]')

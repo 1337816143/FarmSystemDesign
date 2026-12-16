@@ -19,6 +19,10 @@ if(!live&&!local){
  const t=(zh,en)=>esc(lang==='en'?en:lang==='both'&&zh!==en?zh+' / '+en:zh);
  const tx=tuple=>t(...tuple);
  const messages={
+  'transfer-area':['全场面积与作物轮作台账不一致。','Farm area does not match the rotation ledger.'],
+  'transfer-DM':['有鲜重记录的畜产品缺少有效干物率。','An animal product with positive fresh mass lacks a valid dry matter percentage.'],
+  'transfer-input':['需要完整的 24 张年表和有效的畜群、作物及产品分配记录。','A complete 24-table farm year and supported herd, crop and product allocations are required.'],
+  'transfer-feed-shortage':['畜产品饲喂量超过可用自产量，未核定外购饲喂的分配方式。','Animal-product feed exceeds own production. Allocation of outside feed purchases is unresolved.'],
   'npk-input':['缺少有效的农场、环境或作物台账，或项目不符合本项要求。','The farm, environment or crop records are incomplete, invalid or outside scope.'],
   'npk-area':['全场面积与轮作台账不符，未计算各项流量。','No flows calculated: farm area differs from the rotation ledger.'],
   'pesticide-input':['同一年度的农药台账不完整或口径不符。','The pesticide ledger is incomplete or outside the annual scope.'],
@@ -35,7 +39,8 @@ if(!live&&!local){
   size:['文件大于 8 MiB。','The file is larger than 8 MiB.']
  };
  const notice=(key)=>'<p role="alert" class="fd-alert warning" data-issue="'+esc(key)+'">'+tx(messages[key]||messages.scope)+'</p>';
- const title=mode=>mode==='directNpk'?t('分别核算沉降、固氮、侵蚀、作物吸收与直接还土。','Separate deposition, fixation, erosion, crop uptake and direct returns to soil.'):
+ const title=mode=>mode==='animalFlows'?t('按产品区分饲喂、家庭自用、外购与可外供量，核算畜群摄入及排出的氮、磷、钾。','Separate feed, home use, purchases and surpluses by product. Track N, P and K intake and excretion.'):
+  mode==='directNpk'?t('分别核算沉降、固氮、侵蚀、作物吸收与直接还土。','Separate deposition, fixation, erosion, crop uptake and direct returns to soil.'):
   mode==='pesticides'?t('按已声明的单位列出购入量和有效成分；不计算施药剂量。','Reports product and active-ingredient purchases using declared units; does not calculate field doses.'):
   mode==='products'?t('调入、调出、饲喂和家庭分配分开。','Shows input, output, feeding and household allocations separately.'):
   mode==='bedding'?t('单列垫料和饲喂前损耗，不作还田量。','Crop bedding and feed loss are separate from field application.'):
@@ -60,6 +65,7 @@ if(!live&&!local){
     '<form class="np-form" method="dialog" data-component="'+kind+'"><fieldset><legend>'+t('核对输入口径','Confirm the input basis')+
     '</legend>'+spec.fields.map(control).join('')+'</fieldset><button type="submit" class="np-action">'+
     t('核算这一部分','Calculate this section')+'</button></form>')+
+   (kind==='animalFlows'?'<a class="np-method-link" href="../docs/FARMDESIGN_ANIMAL_PRODUCT_FLOWS.md">'+t('查看畜产品分配与养分换算','Animal product allocations and nutrient conversion')+'</a>':'')+
    (kind==='directNpk'?'<a href="../docs/FARMDESIGN_DIRECT_NPK_COMPONENTS.md">'+t('查看分项公式、单位和对照结果','Formulas, units and reference checks')+'</a>':'')+
    (kind==='pesticides'?'<a href="../docs/FARMDESIGN_PESTICIDE_LEDGER.md">'+t('查看原版核对范围与价格限制','Original comparison and price bounds')+'</a>':'')+
    '<div class="np-results" data-results="'+kind+'" aria-live="polite">'+
@@ -86,6 +92,22 @@ if(!live&&!local){
   if(focus)root.querySelector(focus)?.focus({preventScroll:true});
  }
  function result(r,kind){
+  if(kind==='animalFlows'){
+   const groups=[...new Set(r.rows.map(row=>row.group))];
+   return '<h3 tabindex="-1" id="nutrient-result-animalFlows">'+tx(r.method)+'</h3><div class="np-transfer-grid">'+groups.map(group=>{
+    const items=r.rows.filter(row=>row.group===group);
+    const labels=items[0].groupLabel;
+    const note=items.some(row=>row.cells.some(cell=>cell.state!=='finite'));
+    return '<details class="np-transfer"'+(note||group==='AnimalsToManure'||group==='FeedToAnimals'?' open':'')+'><summary>'+tx(labels)+
+     (note?' · '+t('部分待核','Partial'):'')+'</summary><table><thead><tr><th scope="col">'+t('成分','Component')+'</th>'+
+     items[0].cells.map(x=>'<th scope="col">'+tx(x.label)+'</th>').join('')+'</tr></thead><tbody>'+
+     items.map(row=>'<tr data-row="'+esc(row.id)+'"><th scope="row">'+tx(row.elementLabel)+'</th>'+
+     row.cells.map(c=>'<td data-state="'+c.state+'">'+(c.state==='finite'?'<span class="np-numeric">'+
+      esc(c.value.toLocaleString(lang==='zh'?'zh-CN':'en-US',{maximumSignificantDigits:10}))+'</span><small>'+esc(c.unit)+'</small>':
+      '<span class="np-missing">'+tx(c.reason)+'</span>')+'</td>').join('')+'</tr>').join('')+
+      '</tbody></table></details>';
+   }).join('')+'</div><ul class="np-callout">'+r.notes.map(n=>'<li>'+tx(n)+'</li>').join('')+'</ul>';
+  }
   return '<h3 tabindex="-1" id="nutrient-result-'+kind+'">'+tx(r.method)+'</h3><ul class="np-rows">'+r.rows.map(row=>'<li class="np-row" data-row="'+esc(row.id)+'">'+
    '<h4>'+tx(row.label)+'</h4><div class="np-values">'+row.cells.map(c=>'<div data-state="'+c.state+'"><small>'+tx(c.label)+'</small>'+
     (c.state==='finite'?'<span class="np-numeric">'+esc(c.value.toLocaleString(lang==='zh'?'zh-CN':'en-US',{maximumSignificantDigits:10}))+' '+esc(c.unit)+'</span>':
