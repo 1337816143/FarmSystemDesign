@@ -22,7 +22,7 @@ P.add_argument('--group',choices=('all','desktop','english','mobile'),default='a
 ARGS=P.parse_args()
 SITE=ROOT/'_site' if ARGS.built else ROOT
 BASE=ARGS.base
-VERSION='0.4.35'
+VERSION='0.4.36'
 PROVIDERS={'geo-a.example.test','geo-b.example.test'}
 TILE=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=')
 POINT={'latitude':46.234567,'longitude':6.123456,'accuracy':72}
@@ -369,6 +369,9 @@ def contexts(b,notes):
                 ok(close_view(el.evaluate(VIEW),view) and el.evaluate(NEAR) is not None and
                    not any(urlsplit(url).hostname in PROVIDERS for url in external[before:]),
                    part+' new custom provider remains blocked after local GPS, with no tile request')
+                key(el,'osm').click()
+                state(el,'layer-locked')
+                expect(key(el,'osm')).to_have_attribute('aria-pressed','false')
                 if part=='atlas':
                     for mode in ('imagery','classes2025','crops2025'):
                         layer=pg.locator('[data-atlas="'+mode+'"]');layer.click()
@@ -376,10 +379,9 @@ def contexts(b,notes):
                         expect(layer).to_have_attribute('aria-pressed','false')
                     expect(pg.locator('[data-atlas="landcover"]')).to_have_attribute('aria-pressed','true')
                 else:
-                    for mode in ('osm','regional'):
-                        layer=pg.locator('[data-basemap="'+mode+'"]');layer.click()
-                        state(el,'layer-locked')
-                        expect(layer).not_to_have_class('active')
+                    layer=pg.locator('[data-basemap="regional"]');layer.click()
+                    state(el,'layer-locked')
+                    expect(layer).not_to_have_class('active')
                     class_select=pg.locator('#spatial-data-mode')
                     class_select.select_option('classes2025')
                     state(el,'layer-locked')

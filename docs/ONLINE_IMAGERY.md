@@ -14,7 +14,11 @@
 
 My location asks the browser for a position only when you select it. The blue dot and circle indicate the position and the browser's estimated accuracy. Permission denied, timeout or an unavailable location does not move the map. With an online layer active, select Show on online map to allow a move; normal tile requests can reveal the nearby viewport to that provider. To switch to a different online layer while showing your position, first select Reset view, then choose the layer and request your location again. The site does not put the location into browser storage, projects, exported files, or shareable URLs. Reset view removes the marker and restores the main Hainan view or the selected case extent. If that selection has no parcels, it uses the dataset extent. Thematic coverage does not change.
 
-“在线底图”接收授权的公开 HTTPS XYZ（含 `{z}/{x}/{y}`）或 EPSG:3857 的 WMS 1.1.1 地址。选择在线服务后，网站**不把浏览限制在海南**；实际覆盖及最高真实分辨率由提供方决定。显示必填的署名；请求仅限当前视图，不预取、不接入模型，不收入离线包。线上图层可以关闭，原专题与证据恢复可见。暂不接受含密钥或查询参数的地址。OpenStreetMap（OSM）是在线矢量街道底图的渲染，不是卫星影像。可直接切换 [EOxCloudless 2025](https://cloudless.eox.at/) 全球 Sentinel-2 背景，原生仍为约 10 m，覆盖和颜色与本站专题拼图不同，仅在线使用，并遵照 [EOX 非商业许可](https://cloudless.eox.at/license-non-commercial)。高分 Esri 示例打开提供方查看器，而非本站复制或缓存。
+“在线底图”接收授权的公开 HTTPS XYZ（含 `{z}/{x}/{y}`）或 EPSG:3857 的 WMS 1.1.1 地址。选择在线服务后，网站**不把浏览限制在海南**；实际覆盖及最高真实分辨率由提供方决定。显示必填的署名；请求仅限当前视图，不预取、不接入模型，不收入离线包。线上图层可以关闭，原专题与证据恢复可见。暂不接受含密钥或查询参数的地址。可直接切换 [EOxCloudless 2025](https://cloudless.eox.at/) 全球 Sentinel-2 背景，原生仍为约 10 m，覆盖和颜色与本站专题拼图不同，仅在线使用，并遵照 [EOX 非商业许可](https://cloudless.eox.at/license-non-commercial)。高分 Esri 示例打开提供方查看器，而非本站复制或缓存。
+
+在两张地图上点「OSM 底图 / OSM map」即可打开 OpenStreetMap 标准街道底图，不用填写地址、图层参数或密钥；可平移到海南之外。再次点击恢复原专题图层和开启前的视窗。全部瓦片未能加载或断网时恢复原图并显示原因，可手动重试；部分瓦片未加载会提示。原有边界、绘图和测距保留。OSM 是以矢量地图数据渲染的在线街道底图，非卫星影像。
+
+OSM requests use the official HTTPS tile server and normal browser referrer and HTTP-cache behavior. A visible attribution links to [OpenStreetMap contributors and licensing](https://www.openstreetmap.org/copyright). The site fetches only the current viewport, does not prefetch or download OSM tiles for offline use, and does not add these tiles to the service-worker cache or models. Follow the [OSMF Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/). Use [Fix the map](https://www.openstreetmap.org/fixthemap) to report OpenStreetMap data issues.
 
 ## 更高分辨率来源
 
