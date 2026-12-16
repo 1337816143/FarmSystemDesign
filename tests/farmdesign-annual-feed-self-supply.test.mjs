@@ -5,7 +5,7 @@ import {feedDemo,mixedFeedDemo} from '../farmdesign-feed/demo.mjs';
 import {FEED_INTAKE_SCHEMA,FEED_INTAKE_UNITS} from '../src/farmdesign/annual-feed-intake.js';
 import {FEED_ENERGY_SCHEMA,FEED_ENERGY_UNITS} from '../src/farmdesign/annual-feed-energy.js';
 import {evaluateAnnualFeedSelfSupply,FEED_SELF_SCHEMA,FEED_SELF_UNITS} from '../src/farmdesign/annual-feed-self-supply.js';
-import {calculateSelfSupply,renderSelfPanel} from '../farmdesign-feed/self-supply-panel.js';
+import {calculateSelfSupply,renderSelfPanel,selfSupplyCsv} from '../farmdesign-feed/self-supply-panel.js';
 
 const claims=d=>structuredClone([{
  schema:FEED_INTAKE_SCHEMA,sourceComplete:true,periodsReviewed:true,units:FEED_INTAKE_UNITS,
@@ -180,4 +180,31 @@ test('UI uses an explicit declaration, current input digest and separately cache
   assert.ok(sw.includes("'./"+name+"'"));assert.ok(readFileSync(new URL('../'+name,import.meta.url)).length>0);
  }
  assert.equal(renderSelfPanel({},null,null,{}),'');
+});
+
+test('bilingual CSV keeps units and scoped results, without releasing input or computing again',()=>{
+ const result=run(mixedFeedDemo());
+ result.privateInput='=WEBSERVICE("secret")';
+ const csv=selfSupplyCsv(result);
+ assert.ok(csv.startsWith('\uFEFF'));
+ const lines=csv.split('\r\n');
+ assert.equal(lines.length,13);
+ assert.match(lines[1],/"全年 \/ Year","EDM","采食量指标 \/ Intake","kg EDM\/year","180","440"/);
+ assert.deepEqual(lines.slice(1).map(s=>s.split('","')[0].slice(1)),
+  [...Array(4).fill('全年 / Year'),...Array(4).fill('放牧期 / Grazing'),...Array(4).fill('非放牧期 / Non-grazing')]);
+ assert.doesNotMatch(csv,/private|secret|farmId|products|FarmSystemDesign/);
+ assert.ok(lines.some(s=>s.includes('"1,000 Mcal/year"')||s.includes('"GJ/year"')||s.includes('"kVEM/year"')||s.includes('"kg TDN/year"')));
+});
+test('CSV leaves undefined shares empty and denies unsupported injected fields',()=>{
+ const result=run(mixedFeedDemo());
+ const g=result.periods[0].indicators.STR;
+ Object.assign(g,{percent:null,status:'signed-or-cancelled',own:-1,available:0});
+ assert.match(selfSupplyCsv(result),/"-1","0","","有符号供给或相抵 \/ Signed or cancelled supply"/);
+ Object.assign(g,{percent:null,status:'no-supply',own:0,available:0});
+ assert.match(selfSupplyCsv(result),/"0","0","","无供给 \/ No supply"/);
+ for(const invalidate of [x=>x.periods.pop(),x=>x.periods[0].period='=HYPERLINK("no")',x=>x.annual.indicators.CP.unit='   =no',
+  x=>x.annual.indicators.CP.status='constructor',x=>x.annual.indicators.CP.own='=no',x=>x.annual.indicators.CP.percent=Infinity]){
+  const copy=structuredClone(result);invalidate(copy);
+  assert.throws(()=>selfSupplyCsv(copy),/Invalid feed self-supply/);
+ }
 });
