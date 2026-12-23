@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import {makeOfflineManifest} from './offline-manifest.mjs';
 const target='_site';fs.rmSync(target,{recursive:true,force:true});fs.mkdirSync(target);
-for(const p of ['index.html','offline.html','styles.css','studio.css','research.css','language.css','redesign.css','route-b-lab.css','farmdesign-nutrients','farmdesign-feed','vendor','version.json','CHANGELOG.md','GLOSSARY.md','icon.svg','manifest.webmanifest','sw.js','src','data','docs'])fs.cpSync(p,`${target}/${p}`,{recursive:true});
+for(const p of ['index.html','offline.html','styles.css','studio.css','research.css','language.css','redesign.css','route-b-lab.css','farmdesign-nutrients','farmdesign-feed','hainan-agriculture','vendor','version.json','CHANGELOG.md','GLOSSARY.md','icon.svg','manifest.webmanifest','sw.js','src','data','docs'])fs.cpSync(p,`${target}/${p}`,{recursive:true});
 fs.mkdirSync(`${target}/route-b`,{recursive:true});
 fs.cpSync('farmdesign.css',`${target}/farmdesign.css`);
 fs.cpSync('farmsteps.css',`${target}/farmsteps.css`);

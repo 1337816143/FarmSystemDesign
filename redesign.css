@@ -1067,3 +1067,8 @@ body.fdx-app .map-layer-bar select { max-width: 100%; min-width: 0; }
 .studio-map .map-osm-footer{display:none}
 .studio-map:has(.map-osm-active) .map-evidence-footer>.map-osm-footer{display:inline-flex}
 .studio-map:has(.map-osm-active) .map-evidence-footer>:is(span:first-child,.resolution-note){display:none}
+
+/* Standalone regional statistics page, alongside the existing atlas actions. */
+body.fdx-app .fdx-hero-actions .fdx-profile-link{display:inline-flex;align-items:center;justify-content:center;gap:.35em;min-height:44px;padding:8px 12px;color:var(--green-dark,#225f49);font-size:13px;font-weight:720;text-align:center;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+body.fdx-app .fdx-hero-actions .fdx-profile-link:focus-visible{outline:2px solid var(--green-dark,#225f49);outline-offset:2px;border-radius:6px}
+@media(max-width:560px){body.fdx-app .fdx-hero-actions .fdx-profile-link{min-height:40px;padding-inline:4px}}
