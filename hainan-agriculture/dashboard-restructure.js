@@ -21,7 +21,7 @@ const original=(id)=>document.getElementById(id);
 const replace=(el,children)=>{el.textContent='';el.append(...children);};
 
 const main=original('main'), root=document.documentElement;
-const HAINAN_DASHBOARD_UI_VERSION='v5.33';
+const HAINAN_DASHBOARD_UI_VERSION='v5.34';
 const legacyNav=document.querySelector('.nav'), origSources=original('sources'), edition=document.querySelector('.profile-source-notice');
 
 
@@ -161,6 +161,81 @@ function start(){
   const unit=E('p',{class:'hn-subnotes'},lang('面积单位：万亩；百分比为原表占同一全省总量。','Areas in units of 10,000 mu; percentages share one provincial denominator.'));
   stage.append(stageGrid,unit,links([['#h517-perennial-stage','打开所有树龄与阶段原表','Open all stand-age and stage tables']]));
   hosts.get('stage').append(stage);
+
+  // Corporate certification boundary and specific plots are separate from the existing province cohorts.
+  const fscPrimary='https://www.hirub.cn/14913.html';
+  const fscMonitor='https://www.hirub.cn/14914.html';
+  const fscLocal='https://www.hirub.cn/14621.html';
+  const ying='https://onlinelibrary.wiley.com/doi/10.1002/ece3.74539';
+  const wen='https://files.sciengine.com/pdfs/2095-1108/B409B06FBAE94A90B54D5A80B1E1D605.pdf';
+  const deep=(url,phrase)=>url+'#:~:text='+encodeURIComponent(phrase);
+  const launch={target:'_blank',rel:'noopener noreferrer'};
+  const valLink=(url,txt)=>E('a',{href:url,...launch,class:'hn-sole-value'},txt);
+  const agTab=(titleZ,titleE,id,descZ,descE)=>E('section',{class:'hn-plate',id},[
+    heading('h3',titleZ,titleE),label(descZ,descE,'hn-subnotes')
+  ]);
+  const fscAge=agTab('海南橡胶集团认证经营域：乔木林龄组','Certified company holdings: age of all tree stands','h534-fsc-tree-age',
+    '企业认证经营域内全部乔木林，含橡胶及其他树种。不是橡胶专属年龄、割龄或全省分布；组别沿用企业原报告。','All tree stands in the company’s certified holdings, including rubber and other species. These are not rubber-specific ages, tapping ages or province-wide estimates. Original age classes are retained.');
+  fscAge.append(E('p',{class:'hn-subnotes'},[
+    E('span',{class:'hn-sole-value'},'2022'), ' ',...lang('基年；经营口径','base year; reported scope'),' · ',
+    valLink(deep(fscPrimary,'14家分公司所经营林地面积'),'14'),' ',...lang('家认证分公司','certified branches')
+  ]));
+  const cohortData=[
+    ['幼龄林','Young','23005.1','22.4'],['中龄林','Middle-aged','10946.2','10.7'],
+    ['近熟林','Near mature','10065.7','9.8'],['成熟林','Mature','23428.2','22.8'],
+    ['过熟林','Overmature','35161.4','34.3']
+  ];
+  const ageGrid=E('div',{class:'hn-swatches','aria-label':'乔木林分龄组，占同一报告分母 / Share of all tree stands by age class'});
+  for(const [z,e,ha,pct] of cohortData) {
+    ageGrid.append(E('div',{class:'chart-row'},[
+      E('span',{class:'metric'},lang(z,e)),
+      E('span',{class:'bar','aria-hidden':'true'},E('i',{style:'--fill:#8f7144;--w:'+Number(pct)+'%;'})),
+      E('a',{href:deep(fscPrimary,ha),...launch,class:'end hn-sole-value','data-hn-company-row':ha},[
+        Number(ha).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}),E('small',{},pct+'%')
+      ])
+    ]));
+  }
+  fscAge.append(ageGrid,E('p',{class:'hn-subnotes'},[
+    ...lang('单位公顷。乔木林面积','Hectares. Total tree stands'),' ',
+    valLink(deep(fscPrimary,'乔木林共102606.5'),'102,606.5'),' · ',
+    ...lang('其中橡胶面积（无分龄）','Rubber area (no age breakdown)'),' ',
+    valLink(deep(fscPrimary,'橡胶面积98803.5'),'98,803.5')
+  ]),label('各龄组原分项与原合计存在末位舍入差，均按原报告保留。','Original group areas and the published total differ by rounding; neither was adjusted.','hn-subnotes'),links([['#h534-age-source','看来源与口径','Sources and definitions']]));
+  hosts.get('stage').append(fscAge);
+
+  const observed=agTab('经营现场与样地：不要并入全省数据','Reported operations and plot observations, kept outside province totals','h534-real-production-sites',
+    '企业年度干胶、林下实际经营例和试验样地为不同口径。各数值可打开原资料，不把地块面积与企业干胶相除。','Annual company dry rubber, observed understory operations and research plots use distinct scopes. Each value links to the source; plot area is not a denominator for company production.');
+  const cases=[
+    ['2022','认证范围实际干胶产量','Dry rubber reported in the certification scope','68,765','t',deep(fscMonitor,'68765')],
+    ['2022–2023.05','八一分公司走访例：香蕉','Bayi field example: banana','1,288','mu',deep(fscMonitor,'种植香蕉1288亩')],
+    ['2022–2023.05','西培分公司走访例：香蕉','Xipei field example: banana','208','mu',deep(fscMonitor,'种植香蕉208亩')],
+    ['2022–2023.05','红林分公司走访例：香蕉','Honglin field example: banana','302.6','mu',deep(fscMonitor,'302.6亩')],
+    ['2022–2023.05','中坤分公司走访例：益智','Zhongkun field example: Alpinia oxyphylla','150','mu',deep(fscMonitor,'种植益智150亩')],
+    ['2022–2023.05','西达分公司走访例：食用菌','Xida field example: edible mushrooms','384','mu',deep(fscMonitor,'种植食用菌384亩')],
+    ['2022–2023.05','西达分公司走访例：凤梨（南大、向阳）','Xida field example: pineapple (Nanda and Xiangyang)','539.8','mu',deep(fscMonitor,'种植凤梨539.8亩')],
+    ['2021','八一橡胶林间作：甘蔗','Bayi rubber understory: sugarcane','466','mu',deep(fscLocal,'间种甘蔗466亩')],
+    ['2021','八一橡胶林间作：南瓜','Bayi rubber understory: pumpkin','238','mu',deep(fscLocal,'南瓜238亩')],
+    ['2023','鹦哥岭经营槟榔林的样地林龄','Age in managed areca plots at Yinggeling','19–20','years',deep(ying,'are commercial forests that have been managed')],
+    ['2023','鹦哥岭已弃管槟榔林的样地林龄','Age in abandoned areca plots at Yinggeling','≈19','years',deep(ying,'were formerly commercial forests managed by local villagers')],
+    ['2022','文昌花后观察中的槟榔树龄','Age of areca palms used for post-flowering observation in Wenchang','8','years',wen+'#page=2']
+  ];
+  const cap=E('thead');const trh=E('tr');
+  [['时间','Period'],['现场及口径','Site and scope'],['原数','Published value']].forEach(([z,e])=>trh.append(E('th',{scope:'col'},lang(z,e))));
+  cap.append(trh);
+  const caseBody=E('tbody');
+  const unitNames={mu:['亩','mu'],years:['年','years'],t:['吨','t']};
+  for(const [time,z,e,n,u,url] of cases) {
+    caseBody.append(E('tr',{},[
+      E('td',{class:'hn-sole-value'},time),
+      E('th',{scope:'row'},lang(z,e)),
+      E('td',{},[valLink(url,n),' ',...lang(...unitNames[u])])
+    ]));
+  }
+  observed.append(E('div',{class:'h57-scroll'},E('table',{class:'hn-located-table'},[cap,caseBody])),
+    label('经营例的时间为报告调查窗，不代表每块地的调查日；不相加。鹦哥岭为样地对照、文昌为观测用植株；都不是槟榔起果年龄或省域比例。','The survey window is not a verified plot date, and the examples must not be added. The areca figures describe research plots and plants, not the first fruiting age or a provincial distribution.','hn-subnotes'),
+    links([['#h534-age-source','看原始记录口径','Open source details']]));
+  hosts.get('systems').append(observed);
+
 
   const recordHead=E('div',{class:'hn-section-heading'},[
     heading('h2','完整数据表与原始记录','Complete data tables and records'),
@@ -326,6 +401,24 @@ function start(){
     label('按原发布的地域、时间、单位和产品状态使用数据；估算、收购报价、实际成交和全产业链产值不能互换。','Keep every measure with its published geography, period, unit and product form. Estimates, quotes, transactions and whole-chain values are not interchangeable.')
   ]);
   methods.append(mh,edition);
+  const stageSources=agTab('企业林龄、干胶与槟榔样地的出处','Sources for company age, dry rubber and areca plots','h534-age-source',
+    '企业监测摘要重复列出同龄组，年龄图只记方案摘要一次。生产总量与地块不混，生产目标另不作实绩。','The monitoring summary repeats the same cohorts; the chart credits them once. Production totals and local sites are not merged, and targets are excluded from observations.');
+  stageSources.append(links([
+    [deep(fscPrimary,'乔木林按龄组结构划分'),'经营方案摘要 §2.2.3','Management-plan summary, section 2.2.3'],
+    [deep(fscMonitor,'68765'),'森林监测：干胶实际产量','Forest monitoring: actual dry rubber production'],
+    [deep(fscMonitor,'森林认证工作小组通过走访了解到'),'森林监测：真实林下经营走访','Forest monitoring: observed understory operations'],
+    [deep(fscLocal,'间种甘蔗466亩'),'八一基地原项','Bayi branch original record'],
+    [deep(ying,'Plot Set-Up and Survey'),'鹦哥岭论文原方法 §2.2','Yinggeling paper, methods section 2.2'],
+    [wen+'#page=2','文昌论文原对象与方法','Wenchang paper, original subjects and methods']
+  ]));
+
+  stageSources.append(E('p',{class:'hn-subnotes'},[
+    ...lang('同域橡胶面积原稿互异：经营方案写','Rubber area differs between the original records: the management plan prints'),' ',
+    valLink(deep(fscPrimary,'橡胶面积98803.5'),'98,803.5'),' ',...lang('公顷；监测摘要写','hectares; the monitoring summary prints'),' ',
+    valLink(deep(fscMonitor,'橡胶树9880.35'),'9,880.35'),' ',...lang('公顷。后者仅作来源冲突保留，不混龄组或产量。','hectares. The second value is preserved as a source conflict and is not used for age or output.')
+  ]));
+  methods.append(stageSources);
+
   const formerProfile=E('details',{class:'hn-plate',id:'hn-former-profile-header'},[
     E('summary',{},lang('原页面标题与专题目录','Original page headings and topic index')),
     previousBrand,previousTag,previousDeck,legacyNav
