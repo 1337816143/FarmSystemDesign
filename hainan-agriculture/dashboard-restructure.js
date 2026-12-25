@@ -21,7 +21,7 @@ const original=(id)=>document.getElementById(id);
 const replace=(el,children)=>{el.textContent='';el.append(...children);};
 
 const main=original('main'), root=document.documentElement;
-const HAINAN_DASHBOARD_UI_VERSION=document.querySelector('meta[name="hainan-data-edition"]')?.content||'v5.34.1';
+const HAINAN_DASHBOARD_UI_VERSION=document.querySelector('meta[name="hainan-data-edition"]')?.content||'v5.35';
 const legacyNav=document.querySelector('.nav'), origSources=original('sources'), edition=document.querySelector('.profile-source-notice');
 
 
@@ -236,12 +236,63 @@ function start(){
     links([['#h534-age-source','看原始记录口径','Open source details']]));
   hosts.get('systems').append(observed);
 
+  // Public policy quotas and a reported local planting are independent data collections.
+  const planNotice25='https://agri.hainan.gov.cn/hnsnyt/xxgk/tzgg/xztz/202506/t20250625_3885823.html';
+  const planNotice26='https://agri.hainan.gov.cn/hnsnyt/xxgk/tzgg/xztz/202607/t20260701_4102420.html';
+  const baishaNotice='https://www.hainanfp.com/xinwen/2026/show-15315.html';
+  const plan25=[
+    ['72,800',deep(planNotice25,'72800')],
+    ['210,600',deep(planNotice25,'210600.00')],
+    ['11,000',deep(planNotice25,'11000.00')]
+  ];
+  const plan26=[
+    ['30,000',deep(planNotice26,'30000')],
+    ['179,900',deep(planNotice26,'179900.00')],
+    ['7,497',deep(planNotice26,'7497.00')]
+  ];
+  const baishaArea=deep(baishaNotice,'267亩南椰薯标准化种植基地');
+  const sourceTable=(columns,rows)=>{
+    const th=E('tr',{},columns.map(([z,e])=>E('th',{scope:'col'},lang(z,e))));
+    return E('div',{class:'h57-scroll'},E('table',{class:'hn-located-table'},[E('thead',{},th),E('tbody',{},rows)]));
+  };
+  const plans=agTab('橡胶更新与抚育：省级计划任务','Rubber replanting and upkeep: provincial plan targets','h535-rubber-plan',
+    '海南省农业农村厅、财政厅附件原表。任务面积不是完成面积；资金是中央分配额，不是实际支出。','Original annexes from Hainan’s agriculture and finance departments. Areas are targets, not completed areas; funding is a central allocation, not expenditure.');
+  const planRows=[
+    ['2025',plan25,planNotice25,'2025-06-19'],
+    ['2026',plan26,planNotice26,'2026-07-01']
+  ].map(([year,metrics,notice,date])=>E('tr',{'data-hn-plan-year':year},[
+    E('th',{scope:'row'},E('time',{datetime:String(year),class:'hn-sole-value'},year)),
+    ...metrics.map(([val,href])=>E('td',{'data-hn-release-figure':'rubber-plan'},valLink(href,val))),
+    E('td',{},[valLink(notice,date)])
+  ]));
+  plans.append(sourceTable([
+    ['任务年度','Plan year'],['更新种植（亩）','Replanting / planting (mu)'],['抚育管理（亩）','Upkeep (mu)'],
+    ['中央分配（万元）','Central allocation (CNY 10,000)'],['发布日','Publication date']
+  ],planRows),label('后一年度的更新任务含新种植；抚育可重复覆盖先前定植地，不跨年加总。这里没有树龄、开割或产量数据。','Replanting in the later notice includes new planting. Upkeep can cover previously planted parcels, so do not sum across years. These figures do not measure tree age, tapping, or production.','hn-subnotes'),
+    links([['#h535-sources','查看任务表和个案原出处','Open these original sources']]));
+  hosts.get('territory').append(plans);
+  stage.append(links([['#h535-rubber-plan','另看橡胶更新与抚育计划','View the separate rubber replanting plans']]));
+
+  const baisha=agTab('胶园间作现场：白沙照明村','Rubber intercropping on the ground: Zhaoming, Baisha','h535-baisha-case',
+    '白沙融媒体中心实地报道：七坊镇照明村在宽窄行橡胶下种植南椰薯，报道时已到收获期。','Baisha’s local media centre reported an established Nanyeshu tuber planting under rubber in alternating wide and narrow rows. Harvest season had begun when it was reported.');
+  baisha.append(sourceTable([['报道日期','Reported date'],['地点与种植结构','Place and configuration'],['已建面积','Established area']],[
+    E('tr',{'data-hn-site-case':'baisha-zhaoming'},[
+      E('td',{},E('time',{datetime:'2026-02-24',class:'hn-sole-value'},'2026-02-24')),
+      E('th',{scope:'row'},lang('白沙七坊镇照明村：宽窄行橡胶 × 南椰薯','Zhaoming village, Qifang, Baisha: rubber in wide and narrow rows × Nanyeshu tuber')),
+      E('td',{'data-hn-release-figure':'baisha-case'},[valLink(baishaArea,'267'),' ',...lang('亩','mu')])
+    ])
+  ]),label('面积只指这一处已建南椰薯种植基地，不是白沙胶园间作总面积。报道的预期产值和务工机会不作实绩。','Area refers to this established tuber-growing site, not all rubber intercropping in Baisha. Expected output value and job opportunities are not observed results.','hn-subnotes'),
+    links([['#h535-sources','查看来源与口径','Sources and definitions']]));
+  hosts.get('systems').append(baisha);
+
+
 
   const recordHead=E('div',{class:'hn-section-heading'},[
     heading('h2','完整数据表与原始记录','Complete data tables and records'),
     label('以下按主题收纳原表、调查与经营记录。各条保留统计范围、日期、产品状态和链接；原有交互不变。','Browse official tables, surveys and farm records by topic. Coverage, period, product form, source links and existing controls are retained.')
   ]);
   records.append(recordHead);
+  records.append(links([['#h535-rubber-plan','橡胶更新与抚育原数表','Rubber replanting and upkeep figures'],['#h535-baisha-case','白沙照明村个案原数','Zhaoming field-case figure']]));
   const cards=[
     ['crops','作物完整统计','Complete crop statistics','面积、产量、量纲与单位分列','Area, production and units kept separate'],
     ['hn-economy-full','经济数据与核算','Economic data and calculations','现价、公报、推算和报道分别列','Official values, calculations and reports remain separate'],
@@ -418,6 +469,16 @@ function start(){
     valLink(deep(fscMonitor,'橡胶树9880.35'),'9,880.35'),' ',...lang('公顷。后者仅作来源冲突保留，不混龄组或产量。','hectares. The second value is preserved as a source conflict and is not used for age or output.')
   ]));
   methods.append(stageSources);
+  const localPlanSources=agTab('省级橡胶任务与白沙间作：来源','Sources: provincial rubber plans and Baisha intercropping','h535-sources',
+    '两份政府原表为中央资金及任务分配表；白沙为县融媒体署名的现场报道。两者不相加，也不修改已有龄组、收获和投产记录。','The two government annexes report central allocations and assigned tasks. The separate Baisha report documents one field site. None is combined with age, harvest, or bearing-area records.');
+  localPlanSources.append(links([
+    [deep(planNotice25,'210600.00'),'较早一年度：两厅通知与原表合计行','Earlier plan: joint notice and annex totals'],
+    [deep(planNotice26,'179900.00'),'后一年度：两厅通知与原表合计行','Later plan: joint notice and annex totals'],
+    [baishaArea,'白沙融媒体：照明村实建基地原段','Baisha media centre: original paragraph on the established base'],
+    ['#h535-rubber-plan','回到任务原数表','Return to the plan figures'],
+    ['#h535-baisha-case','回到现场面积表','Return to the field-case figure']
+  ]));
+  methods.append(localPlanSources);
 
   const formerProfile=E('details',{class:'hn-plate',id:'hn-former-profile-header'},[
     E('summary',{},lang('原页面标题与专题目录','Original page headings and topic index')),
