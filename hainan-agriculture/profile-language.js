@@ -2,10 +2,13 @@ import {preferredLanguage,selectLanguage,watchLanguage,displayText} from '../src
 
 const labels = new Map(Object.entries({
  '跳到正文':'Skip to content','海南农业结构':'Hainan Agricultural Profile','2016–2025 年海南作物生产与经济贡献对比':'Hainan crop production and economic contribution, 2016–2025',
- '园地、林地、耕地合计':'Orchards, woodland and cultivated land','占调查土地 · 2022':'Share of surveyed land · 2022','种植业产值':'Crop-sector output value','占全省农林牧渔业 · 2025':'Share of agriculture, forestry, livestock and fisheries · 2025',
+ '园地、林地、耕地合计':'Orchards, woodland and cultivated land','占调查土地 · 2022':'Share of surveyed land · 2022','种植业产值':'Crop-sector output value','占农林牧渔业总产值 · 2025':'Share of agriculture, forestry, livestock and fisheries output · 2025','占全省农林牧渔业 · 2025':'Share of agriculture, forestry, livestock and fisheries · 2025',
  '章节':'Sections','十年比较':'Ten-year comparison','经济贡献':'Economic contribution','收购价格':'Purchase prices','重点树种':'Priority tree crops','土地':'Land','产值构成':'Output by sector','作物附表':'Crop tables','林下经济':'Understory economy','来源':'Sources','打印 / PDF':'Print / PDF','回到顶部 ↑':'Back to top ↑',
  '作物比较 · 海南全省':'Crop comparison · Hainan Province','哪些作物占主要地位？':'Which crops account for the most area and production?','面积：':'Area:','产量：':'Production:','海南作物分类和原表':'Official crop categories and source tables',
  '收获面积':'Harvested area','产量':'Production','产值':'Output value','重量 · 万吨':'By mass · 10,000 tonnes','椰果 · 亿个':'Coconuts · 100 million nuts','分作物':'By crop','农业各行业':'By sector','单一作物':'Individual crops','统计分类':'Statistical categories','展开分类原表':'Open official crop categories',
+ '打印 / PDF':'Print / PDF','数据出处':'Source','出处':'Source','海南':'Hainan','农业数据图谱':'Agricultural data atlas','（合计）':' (total)',
+ '主要作物产量（重量）':'Major crops by weight','椰子果实产量':'Coconut production by count','海南农业各行业总产值':'Hainan agricultural output by sector','主要作物产值（可核实的年份）':'Crop output values in verified years',
+ '只绘收获面积，不混入播种、种植总面积和挂果面积。相邻有数据才连线。':'Harvested area only, excluding sown, planted and bearing area. A line connects only adjacent years with data.',
  '恢复默认':'Reset selection','全选本组':'Select all','清空':'Clear','主要作物收获面积':'Harvested area of major crops','主要作物产量':'Production of major crops','主要作物产值':'Output value of major crops',
  '悬停、轻触或用键盘聚焦数据点，可查看实际数值。':'Hover, tap or focus a data point to see its value.','请选择至少一个品项。':'Select at least one item.','所选品项没有当前口径的已核实数值。可切换指标或查看下方说明。':'No verified values are available for this selection. Change the metric or check the notes.',
  '数据明细':'Data table','同一张表核对各作物':'Compare crops in the same table','排序':'Sort','2025 年高到低':'2025, high to low','按品项顺序':'Default item order','按有数据的年数':'Number of years with data','同年三指标':'Three measures in one year','年份':'Year','选择同年对照年份':'Year for comparison','显示无数据项':'Show items without data','导出当前 CSV':'Export current CSV',
@@ -39,7 +42,34 @@ function translated(s,context){
   return s;
 }
 function display(source,context){
+ const key=source.trim();
+ if(context?.id==='v4-chart-sub'){
+   const info=key.match(/^单位：([^·｜]+?)( · 当年价)?｜勾选 (\d+) 项 · 当前有数据 (\d+) 项$/u);
+   if(info&&mode!=='zh'){
+     const [,unit,current,selected,withData]=info;
+     const name=labels.get(unit.trim())??unit;
+     if(mode==='en')return 'Unit: '+name+(current?' · Current prices':'')+' | '+selected+' selected · '+withData+' with data';
+     return '单位 / Unit: '+name+(current?' · 当年价 / Current prices':'')+' | '+selected+' 已选 / selected · '+withData+' 有数据 / with data';
+   }
+ }
+ if(context?.closest('#v4-point')&&mode!=='zh'){
+   const u=key.match(/^([\d,.]+)\s+(万亩|万吨|亿个|亿元)$/u);
+   if(u)return u[1]+' '+(mode==='both'?u[2]+' / ':'')+labels.get(u[2]);
+   const yr=key.match(/^(20\d\d) · (.+)$/u);
+   if(yr&&labels.has(yr[2]))return yr[1]+' · '+(mode==='both'?yr[2]+' / ':'')+labels.get(yr[2]);
+ }
  const en=translated(source,context);
+ if(mode==='both'){
+  const fixed={
+    '2016–2025 年海南作物生产与经济贡献对比':'2016–2025 · 海南作物生产与经济贡献对比 / Hainan crop production and economic contribution',
+    '占调查土地 · 2022':'占调查土地 / Share of surveyed land · 2022',
+    '价格资料 · 2016—2026':'2016–2026 · 收购价格资料 / Procurement price records',
+    '2016—2026：所选来源的已核年份覆盖':'2016–2026 · 所选来源的已核年份覆盖 / Verified coverage of the selected source',
+    '占全省农林牧渔业 · 2025':'占全省农林牧渔业 / Share of agriculture, forestry, livestock and fisheries · 2025',
+    '占农林牧渔业总产值 · 2025':'占农林牧渔业总产值 / Share of agriculture, forestry, livestock and fisheries output · 2025'
+  }[source.trim()];
+  if(fixed)return source.replace(source.trim(),fixed);
+ }
  return mode==='en'?en:mode==='both'&&en!==source?source.trim()+' / '+en.trim():source;
 }
 function optionValue(el){
@@ -70,8 +100,8 @@ function render(next){
   mode=next;
   document.documentElement.lang=mode==='en'?'en':'zh-CN';
   document.querySelector('.profile-bar').dataset.mode=mode;
-  const edition=document.querySelector('.profile-source-notice strong')?.textContent.match(/v\d+\.\d+(?:\.\d+)?/)?.[0]||'v5.31';
- document.title=displayText(mode,`海南农业结构 · ${edition}`,`Hainan Agricultural Profile · ${edition}`);
+  const edition='v5.33';
+ document.title=mode==="both"?`海南农业数据库 / Hainan agricultural database · ${edition}`:displayText(mode,`海南农业数据库 · ${edition}`,`Hainan agricultural database · ${edition}`);
   document.getElementById('profile-back-label').textContent=displayText(mode,'返回海南图谱','Back to Hainan atlas');
   document.getElementById('profile-back').href='../?lang='+mode+'#atlas';
   document.querySelectorAll('[data-profile-copy]').forEach(el=>el.hidden=mode!=='both'&&el.dataset.profileCopy!==mode);
