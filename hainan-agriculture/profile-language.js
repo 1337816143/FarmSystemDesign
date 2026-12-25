@@ -100,7 +100,7 @@ function render(next){
   mode=next;
   document.documentElement.lang=mode==='en'?'en':'zh-CN';
   document.querySelector('.profile-bar').dataset.mode=mode;
-  const edition='v5.33';
+  const edition=document.querySelector('meta[name="hainan-data-edition"]')?.content||'v5.34.1';
  document.title=mode==="both"?`海南农业数据库 / Hainan agricultural database · ${edition}`:displayText(mode,`海南农业数据库 · ${edition}`,`Hainan agricultural database · ${edition}`);
   document.getElementById('profile-back-label').textContent=displayText(mode,'返回海南图谱','Back to Hainan atlas');
   document.getElementById('profile-back').href='../?lang='+mode+'#atlas';

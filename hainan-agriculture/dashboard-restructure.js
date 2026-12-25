@@ -21,7 +21,7 @@ const original=(id)=>document.getElementById(id);
 const replace=(el,children)=>{el.textContent='';el.append(...children);};
 
 const main=original('main'), root=document.documentElement;
-const HAINAN_DASHBOARD_UI_VERSION='v5.34';
+const HAINAN_DASHBOARD_UI_VERSION=document.querySelector('meta[name="hainan-data-edition"]')?.content||'v5.34.1';
 const legacyNav=document.querySelector('.nav'), origSources=original('sources'), edition=document.querySelector('.profile-source-notice');
 
 
