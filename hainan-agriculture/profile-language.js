@@ -70,7 +70,8 @@ function render(next){
   mode=next;
   document.documentElement.lang=mode==='en'?'en':'zh-CN';
   document.querySelector('.profile-bar').dataset.mode=mode;
-  document.title=displayText(mode,'海南农业结构 · v5.31','Hainan Agricultural Profile · v5.31');
+  const edition=document.querySelector('.profile-source-notice strong')?.textContent.match(/v\d+\.\d+(?:\.\d+)?/)?.[0]||'v5.31';
+ document.title=displayText(mode,`海南农业结构 · ${edition}`,`Hainan Agricultural Profile · ${edition}`);
   document.getElementById('profile-back-label').textContent=displayText(mode,'返回海南图谱','Back to Hainan atlas');
   document.getElementById('profile-back').href='../?lang='+mode+'#atlas';
   document.querySelectorAll('[data-profile-copy]').forEach(el=>el.hidden=mode!=='both'&&el.dataset.profileCopy!==mode);
