@@ -285,6 +285,78 @@ function start(){
     links([['#h535-sources','查看来源与口径','Sources and definitions']]));
   hosts.get('systems').append(baisha);
 
+  // v5.36: original table additions only. Keep observed events and model estimates apart.
+  const localRubberSix='https://rdswxb.hainanu.edu.cn/fileRDSWXB/journal/article/rdswxb/2026/2/PDF/20240185-pan.pdf#page=2';
+  const localRubberSeven=deep('https://castjournals.cast.org.cn/joweb/rdzwxb/CN/1276204434132701448','2004年种植，2011年开割');
+  const lixinFirst=deep('https://ty.sanya.gov.cn/tyqsite/jrty/202609/2d3cf3a4854c45b2bc7ecdeeb782e338.shtml','204亩示范片区首批鲜果开收');
+  const yucaiFirst=deep('https://agri.hainan.gov.cn/hnsnyt/ywdt/zwdt/202508/t20250801_3906178.html','约有25万株槟榔首次不同程度挂果');
+  const arecaProv='https://www.hainan.gov.cn/hainan/tjgb/202602/c0b4affd6aaf4abda22466486cf4de43/files/faa1328e022c4a89924117280baa3321.pdf#page=7';
+  const arecaBulletin='https://news.hndaily.cn/resfile/2026-02-25/005/hnrb20260225005.pdf#page=1';
+  const nitrogenOrigin='https://www.plantnutrifert.org/cn/article/pdf/preview/10.11674/zwyf.2024202.pdf#page=7';
+  const nitrogenMethod='https://www.plantnutrifert.org/cn/article/pdf/preview/10.11674/zwyf.2024202.pdf#page=4';
+  const releaseVal=(href,value,key)=>E('td',{'data-hn-v536-value':key},valLink(href,value));
+
+  const arecaChange=agTab('海南槟榔产量：公报同比','Hainan areca production: official year-on-year change','h536-areca-output-source',
+    '面积、产量仍使用全省统计月报原行。这里仅增加公报同一产量指标的同比，不把收获面积、投产面积或种植面积混用。','The existing provincial bulletin remains the source for area and output. This adds only the year-on-year change in that output, without mixing harvested, bearing or planted areas.');
+  arecaChange.append(sourceTable([['统计年','Year'],['指标','Measure'],['同比','Year-on-year']],[
+    E('tr',{},[
+      E('td',{},[valLink(arecaBulletin,'2025')]),
+      E('th',{scope:'row'},lang('全省槟榔产量','Province-wide areca output')),
+      releaseVal(arecaBulletin,'+7.2%','areca-yoy')
+    ])
+  ]),links([[arecaProv,'海南统计月报：收获面积与产量原表','Hainan statistical bulletin: harvested area and output'],['#h536-sources','查看来源与口径','Sources and definitions']]));
+  hosts.get('crop').append(arecaChange);
+
+  const nitrogen=agTab('海南作物每公顷施氮量：调查与模型','Nitrogen applied per hectare: survey and model estimates','h536-n-input',
+    '李伟芳等原表选列。按纯氮计，单位为 kg N/ha。调查现状来自研究，模型定额是测算结果，不是实测投入、地块施肥处方或行政限额。','Selected rows from Li and colleagues’ original table. Units are kg N/ha. Survey estimates describe reported inputs; model quotas are neither observed applications nor field prescriptions or regulatory limits.');
+  const nRows=[
+    ['areca','槟榔','Areca',403,286],
+    ['mango','芒果','Mango',254,240],
+    ['banana','香蕉','Banana',805,689],
+    ['pineapple','菠萝','Pineapple',921,515],
+    ['lychee','荔枝','Lychee',344,415],
+    ['longan','龙眼','Longan',791,309],
+    ['pepper','胡椒','Black pepper',471,236]
+  ];
+  nitrogen.append(sourceTable([['作物','Crop'],['调查投入现状','Surveyed application'],['研究模型定额','Modelled quota']],
+    nRows.map(([key,z,e,observed,quota])=>E('tr',{'data-hn-v536-crop':key},[
+      E('th',{scope:'row'},lang(z,e)),
+      releaseVal(nitrogenOrigin,observed,'observed-n'),
+      releaseVal(nitrogenOrigin,quota,'modelled-n')
+    ]))
+  ),links([['#h536-sources','查看出处与定额计算说明','Sources and quota definitions']]));
+  hosts.get('crop').append(nitrogen);
+
+  const localRubber=agTab('儋州胶园：定植与首次开割记录','Danzhou rubber plots: planting and first tapping','h536-rubber-first-tapping',
+    '两项研究记录的是两处实际样地，不能推作儋州或全省开割年龄或面积。','Two studies report two distinct field sites. These dates do not establish a tapping age or area for Danzhou or the province.');
+  localRubber.append(sourceTable([['试验场地块','Research plot'],['定植年','Planting year'],['开始开割年','First tapping year']],[
+    E('tr',{'data-hn-v536-plot':'six'},[
+      E('th',{scope:'row'},[...lang('热科院儋州试验场六队，树位','CATAS Danzhou station, Team Six, tree location'),' ',valLink(localRubberSix,'6903')]),
+      releaseVal(localRubberSix,'2002','planted'),releaseVal(localRubberSix,'2009','tapped')
+    ]),
+    E('tr',{'data-hn-v536-plot':'seven'},[
+      E('th',{scope:'row'},lang('热科院儋州试验场七队，高、中产组样地','CATAS Danzhou station, Team Seven, high- and medium-yield study plots')),
+      releaseVal(localRubberSeven,'2004','planted'),releaseVal(localRubberSeven,'2011','tapped')
+    ])
+  ]),links([['#h536-sources','查看两处样地的独立原出处','Separate original sources for both plots']]));
+  hosts.get('stage').append(localRubber);
+
+  const fieldStages=agTab('三亚林下经营：当期现场记录','Sanya understory sites: reported production milestones','h536-sanya-actual-stages',
+    '两处地点的现场进度单列；不把初次挂果、首批采收或示范面积换算成年产量和利润。','These are reported milestones for two specific sites. First fruiting, first harvest and demonstration area are not converted into annual output or profit.');
+  fieldStages.append(sourceTable([['现场组合','Field configuration'],['报道日期','Report date'],['实际报道的进度','Reported milestone']],[
+    E('tr',{'data-hn-v536-site':'lixin'},[
+      E('th',{scope:'row'},lang('天涯立新村：橡胶下种虎乳灵芝','Lixin, Tianya: tiger-milk mushroom under rubber')),
+      releaseVal(lixinFirst,'2026-09-11','field-report-date'),
+      E('td',{},[link(lixinFirst,'首批已开始采收','First batch harvest began',launch),' · ',...lang('同一示范片区，不重复计面积','Same demonstration site; no additional area counted')])
+    ]),
+    E('tr',{'data-hn-v536-site':'yucai'},[
+      E('th',{scope:'row'},lang('三亚育才：榴莲、槟榔和低层凤梨','Yucai, Sanya: durian, areca and lower-layer pineapple')),
+      releaseVal(yucaiFirst,'2025-08-01','field-report-date'),
+      E('td',{'data-hn-v536-value':'first-fruiting'},[valLink(yucaiFirst,'≈250,000'),' ',...lang('株槟榔首次不同程度挂果（经营方报告）','areca palms fruited for the first time to varying degrees, according to the operator')])
+    ])
+  ]),links([['#h536-sources','查看现场报道原段','Original field reports']]));
+  hosts.get('systems').append(fieldStages);
+
 
 
   const recordHead=E('div',{class:'hn-section-heading'},[
@@ -293,6 +365,13 @@ function start(){
   ]);
   records.append(recordHead);
   records.append(links([['#h535-rubber-plan','橡胶更新与抚育原数表','Rubber replanting and upkeep figures'],['#h535-baisha-case','白沙照明村个案原数','Zhaoming field-case figure']]));
+
+  records.append(links([
+    ['#h536-areca-output-source','槟榔产量官方同比','Official areca output change'],
+    ['#h536-n-input','作物施氮调查及模型值','Surveyed and modelled nitrogen data'],
+    ['#h536-rubber-first-tapping','儋州两处胶园定植及开割','Planting and first tapping in two Danzhou plots'],
+    ['#h536-sanya-actual-stages','三亚林下经营现场','Sanya understory milestones']
+  ]));
   const cards=[
     ['crops','作物完整统计','Complete crop statistics','面积、产量、量纲与单位分列','Area, production and units kept separate'],
     ['hn-economy-full','经济数据与核算','Economic data and calculations','现价、公报、推算和报道分别列','Official values, calculations and reports remain separate'],
@@ -479,6 +558,25 @@ function start(){
     ['#h535-baisha-case','回到现场面积表','Return to the field-case figure']
   ]));
   methods.append(localPlanSources);
+
+  const v536Sources=agTab('本批新增原始资料：作物与现场','Original sources for crop and site records','h536-sources',
+    '省级槟榔月报和公报此表未注明产量鲜干，不能乘鲜果价格。胶园时点和三亚现场不代表全省；研究氮肥定额与调查投入是不同口径。','The provincial areca tables do not specify fresh or dry product, so the output is not multiplied by fresh fruit prices. Local rubber and Sanya records are not province-wide. Study-modelled nitrogen quotas are separate from surveyed applications.');
+  v536Sources.append(links([
+    [arecaProv,'省统计月报：槟榔收获面积及产量','Provincial statistical bulletin: areca harvested area and output'],
+    [arecaBulletin,'省统计公报：槟榔产量及同比原表','Provincial communiqué: original areca output and change'],
+    [localRubberSix,'儋州试验场六队：王梦月等原方法','Danzhou Team Six: Wang et al., original methods'],
+    [localRubberSeven,'儋州试验场七队：詹杉等原方法','Danzhou Team Seven: Zhan et al., original methods'],
+    [lixinFirst,'天涯区政府转载：立新村首批采收原段','Tianya district government: original Lixin harvest report'],
+    [yucaiFirst,'海南省农业农村厅：育才槟榔首次挂果原段','Hainan agriculture department: original Yucai fruiting report'],
+    [nitrogenOrigin,'李伟芳等：施氮调查与模型定额原表','Li et al.: original survey and modelled quota table'],
+    [nitrogenMethod,'李伟芳等：定额估算与统计方法','Li et al.: quota estimation and statistical methods']
+  ]),links([
+    ['#h536-areca-output-source','回到槟榔数据','Return to areca data'],
+    ['#h536-n-input','回到施氮数据','Return to nitrogen figures'],
+    ['#h536-rubber-first-tapping','回到开割记录','Return to tapping records'],
+    ['#h536-sanya-actual-stages','回到三亚现场','Return to Sanya milestones']
+  ]));
+  methods.append(v536Sources);
 
   const formerProfile=E('details',{class:'hn-plate',id:'hn-former-profile-header'},[
     E('summary',{},lang('原页面标题与专题目录','Original page headings and topic index')),
