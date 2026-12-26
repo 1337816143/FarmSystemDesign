@@ -857,6 +857,73 @@ function start(){
   ]));
   hosts.get('stage').append(seasonPanel);
 
+  const h541Data={"sanya":[{"year":2024,"published":"2025-01-27T17:25+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2024lsgcrdzwjsgsc/202501/3ce5b17d39ff423b834e1c9b2e4ec995.shtml","crop":"菠萝","area":"2281","output":"2409","area_pct":"447.1","output_pct":"131.1","output_linked_existing":false},{"year":2024,"published":"2025-01-27T17:25+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2024lsgcrdzwjsgsc/202501/3ce5b17d39ff423b834e1c9b2e4ec995.shtml","crop":"芒果","area":"359427","output":"474838","area_pct":"-2.9","output_pct":"1.2","output_linked_existing":false},{"year":2024,"published":"2025-01-27T17:25+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2024lsgcrdzwjsgsc/202501/3ce5b17d39ff423b834e1c9b2e4ec995.shtml","crop":"香蕉","area":"7382","output":"22556","area_pct":"-9.7","output_pct":"-15.2","output_linked_existing":false},{"year":2024,"published":"2025-01-27T17:25+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2024lsgcrdzwjsgsc/202501/3ce5b17d39ff423b834e1c9b2e4ec995.shtml","crop":"火龙果","area":"5677","output":"16221","area_pct":"-2.8","output_pct":"-7.3","output_linked_existing":false},{"year":2024,"published":"2025-01-27T17:25+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2024lsgcrdzwjsgsc/202501/3ce5b17d39ff423b834e1c9b2e4ec995.shtml","crop":"天然橡胶（干胶）","area":"127098","output":"6846.93","area_pct":"16.8","output_pct":"-4.5","output_linked_existing":false},{"year":2024,"published":"2025-01-27T17:25+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2024lsgcrdzwjsgsc/202501/3ce5b17d39ff423b834e1c9b2e4ec995.shtml","crop":"椰子（果实）","area":"12257","output":"829.22","area_pct":"-4.0","output_pct":"-0.7","output_linked_existing":false},{"year":2024,"published":"2025-01-27T17:25+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2024lsgcrdzwjsgsc/202501/3ce5b17d39ff423b834e1c9b2e4ec995.shtml","crop":"槟榔（干果）","area":"87762","output":"24793","area_pct":"0.9","output_pct":"3.6","output_linked_existing":false},{"year":2025,"published":"2026-01-30T17:28+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2025lsgcrdzwjsgsc/202601/040e209416134ee78596577519cf6af3.shtml","crop":"菠萝","area":"1212","output":"2028","area_pct":"-46.9","output_pct":"-15.8","output_linked_existing":false},{"year":2025,"published":"2026-01-30T17:28+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2025lsgcrdzwjsgsc/202601/040e209416134ee78596577519cf6af3.shtml","crop":"芒果","area":"361419","output":"492610","area_pct":"0.6","output_pct":"3.7","output_linked_existing":true},{"year":2025,"published":"2026-01-30T17:28+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2025lsgcrdzwjsgsc/202601/040e209416134ee78596577519cf6af3.shtml","crop":"香蕉","area":"6012","output":"15579","area_pct":"-18.6","output_pct":"-30.9","output_linked_existing":false},{"year":2025,"published":"2026-01-30T17:28+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2025lsgcrdzwjsgsc/202601/040e209416134ee78596577519cf6af3.shtml","crop":"火龙果","area":"5349","output":"11640","area_pct":"-5.8","output_pct":"-28.2","output_linked_existing":false},{"year":2025,"published":"2026-01-30T17:28+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2025lsgcrdzwjsgsc/202601/040e209416134ee78596577519cf6af3.shtml","crop":"天然橡胶（干胶）","area":"149489","output":"7521.62","area_pct":"17.6","output_pct":"9.9","output_linked_existing":true},{"year":2025,"published":"2026-01-30T17:28+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2025lsgcrdzwjsgsc/202601/040e209416134ee78596577519cf6af3.shtml","crop":"椰子（果实）","area":"13048","output":"946.81","area_pct":"6.5","output_pct":"14.2","output_linked_existing":true},{"year":2025,"published":"2026-01-30T17:28+08:00","link":"https://tjj.sanya.gov.cn/tjjsite/2025lsgcrdzwjsgsc/202601/040e209416134ee78596577519cf6af3.shtml","crop":"槟榔（干果）","area":"95280","output":"21925.60","area_pct":"8.6","output_pct":"-11.6","output_linked_existing":true}],"orchards":[{"公告":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7471&m=content","定位深链":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7471&m=content#:~:text=158%20%E6%A0%AA","挂牌期":["2026-09-15","2026-09-28"],"地块":"海口三江镇丁荣水库南侧007165，独立槟榔园","实际数据":{"挂牌园地面积亩":"26.71","槟榔株数原口径约":158,"树龄年":25,"原列阶段":"盛产期"},"限制":"套种香蕉只是公告描述的将来选择，未见现有香蕉或真实间作，未见首次结果年和产量。"},{"公告":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7676&m=content","定位深链":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7676&m=content#:~:text=1638%E6%A0%AA","挂牌期":["2026-11-03","2026-11-16"],"地块":"海口红旗镇/三江镇项目组，0331526的槟榔种植分宗ZZ-09","实际数据":{"槟榔区面积亩":"131.74","1至4年组原株数":1638,"25年组原株数":2511},"限制":"没有两个组各自的面积或产量，也不对25年组擅加盛产期；同宗其他作物分区不能视作间作；官方数量树龄以林业调查、现场为准，评估仅抽盘。"},{"公告":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7483&m=content","定位深链":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7483&m=content#:~:text=1638%E6%A0%AA","挂牌期":["2026-09-17","2026-09-30"],"地块":"0331526同宗在九月的较大整体挂牌（非又一园）","实际数据":{"整个挂牌租区面积亩":"217.17","槟榔1至4年约株数":1638,"槟榔25年约株数":2511,"香蕉1.5年约株数":720},"限制":"两个槟榔批次和十一月ZZ-09相同，只保整体/子区口径差别、不叠加。全宗内还有其他作物，不能从项目册推成既有共栽。"},{"公告":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7665&m=content","定位深链":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7665&m=content#:~:text=145%20%E6%A0%AA","挂牌期":["2026-10-30","2026-11-12"],"地块":"三江镇丁荣水库南侧0123889的幼龄槟榔种植分宗ZZ-07","实际数据":{"面积亩":"7.47","原列幼龄株数":145,"同宗先公告7471年龄年":"1–2"},"限制":"同样来自一档林业摸查，不另计作独立生育记录；未计挂牌底价是估价口径，不等同绝无产量。"},{"公告":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7676&m=content","定位深链":"https://www.hncq.cn/index.php?a=show&c=index&catid=79&id=7676&m=content#:~:text=2265","挂牌期":["2026-11-03","2026-11-16"],"地块":"红旗镇、三江镇项目的另一宗ZZ-03白心番石榴园008096","实际数据":{"树龄年":7,"原列挂果株数":2265,"面积亩":"50.18"},"限制":"挂牌所见挂果不等于确知首次结果/采摘，也不是槟榔冠层配套的现场证据。"}]};
+  const h541CropEN={'菠萝':'Pineapple','芒果':'Mango','香蕉':'Banana','火龙果':'Dragon fruit','天然橡胶（干胶）':'Natural rubber (dry)','椰子（果实）':'Coconut fruit','槟榔（干果）':'Arecanut (dry)'};
+  const h541OutUnit=[['吨','t'],['万个','10,000 fruit']];
+  const n541=(v)=>{const d=v.includes('.')?v.split('.')[1].length:0; return Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});};
+  const annual541=agTab('三亚：七种作物年末面积与产量','Sanya: year-end area and output for seven crops','h541-sanya-annual',
+   '市统计局原表。面积采用原表“播种（累计）/期末收获面积”合列，不是种植总面积；椰子计果数，其他作物按重量。年度为原统计年，不是次年发布年。',
+   'Original Sanya Statistics Bureau releases. The area column is the source’s combined cumulative-sown / end-period-harvested field, not total planted area. Coconut is counted as fruit; other products are measured by weight. Years are observation years, not publication years.');
+  const numeric541=(q,k,suffix='')=>{
+   const v=q[k];
+   return E('td',{'data-h541-number':k},[valLink(deep(q.link,v),n541(v)+suffix)]);
+  };
+  const annualYears=[2024,2025];const outputExisting={'芒果':0,'天然橡胶（干胶）':1,'槟榔（干果）':2,'椰子（果实）':3};
+  const t541=sourceTable([['统计年','Year'],['作物','Crop'],['原表面积（亩）','Reported area (mu)'],['产量','Output'],['产量单位','Output unit'],['面积同比','Area YoY'],['产量同比','Output YoY']],h541Data.sanya.map(q=>{
+    const initial=(q.crop==='椰子（果实）')?1:0;
+    let yd;
+    if(q.output_linked_existing) {
+      yd=E('td',{'data-h541-existing-output':String(outputExisting[q.crop])},[
+        link('#h538-sanya-cumulative','查看已列的全年累计','See existing full-year total')]);
+      yd.querySelector('a').addEventListener('click',()=>seasonChoice.querySelector('[data-h538-mode="cumulative"]').click());
+    }else yd=numeric541(q,'output');
+    return E('tr',{'data-h541-sanya-year':String(q.year),'data-h541-crop':q.crop},[
+      E('th',{scope:'row'},[E('span',{class:'hn-sole-value'},String(q.year))]),
+      E('td',{},lang(q.crop,h541CropEN[q.crop])),numeric541(q,'area'),yd,E('td',{},lang(...h541OutUnit[initial])),
+      numeric541(q,'area_pct','%'),numeric541(q,'output_pct','%')]);
+  }));
+  t541.querySelector('table').style.minWidth='43rem';
+  annual541.append(t541,label('同比为原表值，食物重量和果数不可相加。为免重复，早前已展示的全年累计产量从表内跳回原季度累计行；未换算同年面积变动或收入。','Growth rates come from the source. Do not add fruit counts to weights. Where a full-year total is already shown above, follow its cross-link. These are not production revenues or calculated land-area changes.','hn-subnotes'),
+    links([['#h541-official-source-scope','年表及时间口径','Annual sources and timestamps']]));
+  hosts.get('stage').append(annual541);
+  const orchard541=agTab('海口：挂牌资料中的真实园地记录','Haikou: orchard records in public listings','h541-haikou-orchard',
+    '公开资产资料引用现场清查或抽盘；仅同一地块的已列树龄和阶段，不是海南占比、首结果年龄、实际采收或套种。',
+    'Public asset listings cite inventories or spot checks. These are reported ages or stages for individual parcels, not provincial shares, first-bearing ages, harvested output, or intercropping.');
+  const orchard=h541Data.orchards;
+  const O=(old,k,display,search=null)=>valLink(deep(old['公告'],search||old['实际数据'][k]+'') ,display);
+  const span541=(t)=>E('span',{class:'hn-sole-value'},t);
+  const oRow=(zh,en,a,b,c,d)=>E('tr',{},[E('th',{scope:'row'},lang(zh,en)),E('td',{},a),E('td',{},b),E('td',{},c),E('td',{},d)]);
+  const ageRangeLink=valLink(orchard[0]['公告']+'#:~:text='+encodeURIComponent('槟榔约145株为1-2年树龄'),'1–2');
+  const list=[
+    oRow('三江镇丁荣水库南侧独立槟榔园','Standalone areca orchard, south of Dingrong Reservoir',O(orchard[0],'挂牌园地面积亩','26.71'),
+      O(orchard[0],'树龄年','25'),[...lang('约','Approx.'),' ',O(orchard[0],'槟榔株数原口径约','158')],
+      lang('原列盛产期；未给实际产量','Listed at full bearing; actual harvest not reported')),
+    oRow('红旗镇、三江镇槟榔分宗','Areca subparcel, Hongqi and Sanjiang',O(orchard[1],'槟榔区面积亩','131.74'),
+      [valLink(orchard[1]['定位深链'],'1–4'),' ／ ',valLink(orchard[1]['定位深链'],'25')],[O(orchard[1],'1至4年组原株数','1,638'),' ／ ',O(orchard[1],'25年组原株数','2,511')],
+      lang('两组株数对应两年龄段，未报各自面积或生产阶段','Counts align with the two age bands; their individual areas and bearing stages are not reported')),
+    oRow('三江镇槟榔幼龄分宗','Young areca subparcel, Sanjiang',O(orchard[3],'面积亩','7.47'),
+      ageRangeLink,O(orchard[3],'原列幼龄株数','145'),
+      lang('本公告列幼龄；树龄来自同宗此前清查。非独立二例','Listed as young; the age comes from a prior check of the same parcel, not another example')),
+    oRow('红旗镇、三江镇白心番石榴分宗','White guava subparcel, Hongqi and Sanjiang',O(orchard[4],'面积亩','50.18'),O(orchard[4],'树龄年','7'),O(orchard[4],'原列挂果株数','2,265'),
+      lang('原列挂果株数；不等于首结果或同期实采','Reported fruit-bearing trees; first bearing or harvest are not established'))
+  ];
+  const ot=sourceTable([['挂牌地块','Listed parcel'],['总面积（亩）','Area (mu)'],['公告树龄（年）','Reported age (years)'],['原株数','Reported tree counts'],['可证状态','Reported stage and scope']],list);ot.querySelector('table').style.minWidth='41rem';
+  orchard541.append(ot,links([['#h541-official-source-scope','地块原公告与相同分宗','Original parcel listings and overlap']])); hosts.get('stage').append(orchard541);
+  const h541Sources=E('section',{id:'h541-official-source-scope',class:'hn-plate'},[
+    heading('h3','历史报价时间、三亚年表与地块原件','Historic price timestamps, Sanya reports, and original parcel listings'),
+    label('价格的观察日/月、原页显示的发布时间、页面元数据时间分开保存。若历史回放需要确定先后，保守纳入时点取所见精度区间的较晚终点，不是证实的首次公开时间。原报只有日期的不补时刻；不提前使用后来发布的月均。','Each quote retains an observation period, the displayed release time, and the publisher metadata time separately. For historical replay, use the later precision-interval endpoint as a conservative cut-in, not a claim to know first availability. Date-only sources receive no invented time. A monthly mean is unavailable before its publication.','hn-subnotes'),
+    label('早期两张天然橡胶日报未注明折干或制度，与其他官方胶价保持独立。县均不作省价；日、月不互填。县名保原。','Two early rubber bulletins did not state a dry-content basis or monitoring protocol; they stay separate. County means are not provincial prices. Daily and monthly series do not fill one another. County names follow source labels.','hn-subnotes'),
+    sourceTable([['统计年度','Observation year'],['原页公布（北京时间）','Published on the source page (Beijing time)'],['三亚统计局原表','Sanya Statistics Bureau release']],annualYears.map(y=>{
+      const r=h541Data.sanya.find(q=>q.year===y);
+      return E('tr',{},[E('th',{scope:'row'},span541(String(y))),E('td',{},valLink(deep(r.link,r.published.slice(11,16)),r.published)),E('td',{},link(r.link,'原全年累计表','Original full-year release',launch))]);
+    })),
+    links([['#h540-drc-price-sources','看原日报月报的异值','See original daily/monthly discrepancies'],['#h541-sanya-annual','回三亚年表','Return to the Sanya annual table'],['#h541-haikou-orchard','回海口地块记录','Return to the Haikou orchard records']]),
+    label('同一海口租区九月整体与十一月槟榔分宗不再计为两个园，其他作物的另分区或公告拟套种不能当实地已间作。挂牌期间并非树龄测量日。','A September parent lease and a November areca listing are not two orchards. Other crop parcels and proposed intercropping do not establish actual intercropping. Listing dates are not tree-age observation dates.','hn-subnotes'),
+    links(orchard.map((q,i)=>[q['公告'],['独立槟榔园原告','槟榔分宗原告','同宗九月整体公告','幼龄分宗原告','白心番石榴分宗公告'][i],['Standalone areca listing','Areca subparcel listing','September parent listing for same subparcel','Young areca listing','White guava subparcel listing'][i]]))
+  ]);
+  methods.append(h541Sources);
+
+
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
     heading('h3','三亚产量：官方原表与口径','Sanya output: original tables and definitions'),
     label('同一年度内用本期累计减去上期累计。差额不是另报的独立季度值，历史修订也可能影响差额。同期相等只是原报差额为零，不能证明所有果园停收；不同作物不共用单位。未发布年末值留空。','Subtract the preceding published total within the same calendar year. Differences are not independently reported quarterly observations and can reflect revisions. Equal totals do not establish that every orchard stopped harvesting. Do not combine product units. Unpublished year-end figures stay blank.','hn-subnotes'),
