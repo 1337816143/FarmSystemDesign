@@ -773,6 +773,123 @@ function start(){
   }
 
 
+  // Preserve the earlier statistical views. These seven releases form one independent local series.
+  const h538Sanya=[
+    [2025,1,'2025lsgcrdzwjsgsc/202504/62a4ea5bdb374d9c9a857adf61848509',['202567','49.53','510.39','229.78']],
+    [2025,2,'2025lsgcrdzwjsgsc/202507/97cb24d538dd453a9eea0af16dacb5bb',['487783','1222.70','1467.07','490.18']],
+    [2025,3,'2025lsgcrdzwjsgsc/202511/01182145760e42a5bae2e6d316ecec91',['487783','4720.54','12587.90','680.72']],
+    [2025,4,'2025lsgcrdzwjsgsc/202601/040e209416134ee78596577519cf6af3',['492610','7521.62','21925.60','946.81']],
+    [2026,1,'2026lsgcrdzwjsgsc/202604/bbd936ef035044d9bc30072f93bb42df',['196002','111.02','542.09','287.81']],
+    [2026,2,'2026lsgcrdzwjsgsc/202607/9960390403274d30817358c602e54af8',['465740','1728.95','1666.43','631.57']],
+    [2026,3,'2026lsgcrdzwjsgsc/202611/41de26a29a1e4c42980101b3c4cb8652',['465897','3829','13776','826.96']],
+    [2026,4,null,null]
+  ];
+  const h538Public=(entry)=>'https://tjj.sanya.gov.cn/tjjsite/'+entry[2]+'.shtml';
+  const h538Periods=[['一季度','Q1'],['上半年','H1'],['前三季度','January–September'],['全年','Full year']];
+  const h538CropGroups=[
+    ['芒果（吨）','Mango (t)'],
+    ['天然橡胶，干胶（吨）','Natural rubber, dry (t)'],
+    ['槟榔，干果（吨）','Arecanut, dry fruit (t)'],
+    ['椰子果实（万个）','Coconut fruit (10,000 fruit)']
+  ];
+  const seasonPanel=agTab('三亚：四种作物的季度产量','Sanya: quarterly output for four crops','h538-sanya-crop-season',
+    '全市产量，切换原报累计值与同年累计表相减后的季度差额。椰子用果数，不能与其他作物的产量相加。',
+    'Citywide output. Switch between reported year-to-date totals and differences between successive totals for the same year. Coconut is counted in fruit and cannot be added to the weight series.');
+  const cumulativeOptions = ['原报累计','Reported cumulative'];
+  const deltaOptions=['季度差额','Calculated quarter difference'];
+  const seasonChoice=E('div',{class:'hn-quick-filter',style:'flex-wrap:wrap;overflow:visible',role:'group','aria-label':'三亚产量显示 / Sanya output view'},[
+    E('button',{type:'button','data-h538-mode':'cumulative','aria-pressed':'true'},lang(...cumulativeOptions)),
+    E('button',{type:'button','data-h538-mode':'difference','aria-pressed':'false'},lang(...deltaOptions))
+  ]);
+  const makeH538Table=(mode)=>{
+    const isDiff=mode==='difference';
+    const section=sourceTable([['年份与时段','Year and period'],...h538CropGroups],h538Sanya.map((entry,i)=>{
+      const [yy,qq,path,fig]=entry;
+      const prev=(qq===1)?null:h538Sanya[i-1];
+      const header=E('th',{scope:'row'},[E('span',{class:'hn-sole-value'},String(yy)),' · ',...lang(...(isDiff?[
+        ['一季度','Q1'],['二季度','Q2'],['三季度','Q3'],['四季度','Q4']
+      ][qq-1]:h538Periods[qq-1]))]);
+      const cells=h538CropGroups.map((_,k)=>{
+        if(!fig)return E('td',{'data-h538-missing':'true'},lang('未发布','Not published'));
+        const val=fig[k];
+        const old=prev&&prev[3]&&prev[3][k];
+        const formatted=(v,dec)=>v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+        const dec=s=>s.includes('.')?s.split('.')[1].length:0;
+        const dp=isDiff&&old?Math.max(dec(val),dec(old)):dec(val);
+        const numeric=isDiff&&old?(Math.round(Number(val)*100)-Math.round(Number(old)*100))/100:Number(val);
+        const uri=deep(h538Public(entry),val);
+        const num=valLink(uri,formatted(numeric,dp));
+        num.dataset.h538Output='true';
+        const labelMode=isDiff&&old?['本期累计原表','Current cumulative source']:['原表','Original source'];
+        const present=E('td',{'data-h538-crop':String(k)},[num]);
+        num.setAttribute('title',labelMode.join(' / '));
+        if(isDiff&&old){
+          const prior=valLink(deep(h538Public(prev),old),'↶');
+          prior.setAttribute('aria-label','前期累计原表 / Previous cumulative source');
+          prior.setAttribute('title','前期累计原表 / Previous cumulative source');
+          prior.classList.add('hn-h538-prior');
+          present.append(' ',prior);
+        }
+        return present;
+      });
+      return E('tr',{'data-h538-period':String(yy)+'-'+String(qq)},[header,...cells]);
+    }));
+    section.id='h538-sanya-'+mode;
+    section.setAttribute('role','region');
+    section.setAttribute('tabindex','0');
+    section.setAttribute('aria-label',isDiff?'季度差额表 / Calculated quarter differences':'原报累计表 / Reported cumulative totals');
+    section.setAttribute('data-h538-series-table',mode);
+    section.querySelector('table').style.minWidth='47rem';
+    section.hidden=isDiff;
+    return section;
+  };
+  const h538Raw=makeH538Table('cumulative'), h538Diff=makeH538Table('difference');
+  seasonChoice.addEventListener('click',e=>{
+    const pressed=e.target.closest('button[data-h538-mode]');
+    if(!pressed)return;
+    const d=pressed.dataset.h538Mode==='difference';
+    h538Diff.hidden=!d;h538Raw.hidden=d;
+    seasonChoice.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===pressed)));
+  });
+  seasonPanel.append(seasonChoice,h538Raw,h538Diff,label('手机可左右滑动查看其余作物。','Swipe sideways on a phone to see the remaining crops.','hn-subnotes'),links([
+    ['#h538-sanya-origins','原表与差额口径','Source releases and how differences are calculated'],
+    ['#h538-understory-new','林下经营：补充实地记录','Understory operations: additional field records']
+  ]));
+  hosts.get('stage').append(seasonPanel);
+
+  const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
+    heading('h3','三亚产量：官方原表与口径','Sanya output: original tables and definitions'),
+    label('同一年度内用本期累计减去上期累计。差额不是另报的独立季度值，历史修订也可能影响差额。同期相等只是原报差额为零，不能证明所有果园停收；不同作物不共用单位。未发布年末值留空。','Subtract the preceding published total within the same calendar year. Differences are not independently reported quarterly observations and can reflect revisions. Equal totals do not establish that every orchard stopped harvesting. Do not combine product units. Unpublished year-end figures stay blank.','hn-subnotes'),
+    label('只使用原表产量列，不对面积求差，不作为全省、树龄、挂果率、销售量或成交价。干槟榔产量不能乘鲜果价格。','Use only the original output column. These figures do not measure area changes, province totals, tree age, fruit-set rates, sales quantities or prices. Do not multiply dry arecanut output by fresh-fruit prices.','hn-subnotes'),
+    sourceTable([['年份与时段','Year and period'],['官方原表','Official table']],h538Sanya.filter(a=>a[2]).map(a=>
+      E('tr',{},[
+        E('th',{scope:'row'},[E('span',{class:'hn-sole-value'},String(a[0])),' · ',...lang(...h538Periods[a[1]-1])]),
+        E('td',{},link(h538Public(a),'三亚市统计局季度原表','Sanya Statistics Bureau: original release',launch))
+      ]))),
+    links([['#h538-sanya-crop-season','返回三亚四作物产量表','Return to the four-crop output table']])
+  ]);
+  const h538Forestry='https://paper.people.com.cn/rmrbhwb/pc/content/202612/17/content_30197264.html';
+  const h538CATAS='https://www.catas.cn/contents/8/254868.html';
+  const h538Post='https://www.hainanfp.com/xinwen/2026/show-16925.html';
+  const newUnder=agTab('林下经营：补充实地记录','Understory operations: additional field records','h538-understory-new',
+    '全省林下经济统计与单个橡胶复合经营点不同，不汇总。','A province-wide understory statistic and a local rubber intercropping site use different denominators and are not combined.');
+  const h538Case=(scopeZ,scopeE,value,unitZ,unitE,url,limZ,limE,stamp)=>E('tr',{},[
+    E('th',{scope:'row'},[...lang(scopeZ,scopeE),' · ',valLink(url,stamp)]),
+    E('td',{},[valLink(url,value),' ',...lang(unitZ,unitE)]),
+    E('td',{},lang(limZ,limE))
+  ]);
+  newUnder.append(sourceTable([['范围','Scope'],['原报值','Reported figure'],['口径','Definition']],[
+    h538Case('海南林下经济发展利用总面积','Hainan: total land used for understory economic activity','246','万亩（约）','ten thousand mu, approximate',deep(h538Forestry,'约246万亩'),'截至前三季度的初步统计，不是农林复合系统总面积，不等年底预计。','Preliminary through Q3; not the area of all agroforestry, and not a year-end projection.','2026'),
+    h538Case('屯昌坡心镇：橡胶林下草豆蔻试种','Poxin, Tunchang: trial of cao dou kou (Chinese cardamom) under rubber','200','亩','mu',deep(h538CATAS,'200亩当作草豆蔻'),'原文记当月种植、另划出试验面积；不是经营者的全部橡胶林，也不是已采收面积。','The report records planting in that month and specifies the trial allocation. This is neither the entire rubber holding nor the area harvested.','2023-08')
+  ]),links([['#h538-new-understory-sources','查看林下实地和统计出处','Open the underlying field and statistical sources']]));
+  hosts.get('systems').append(newUnder);
+  const underSources=E('section',{class:'hn-plate',id:'h538-new-understory-sources'},[
+    heading('h3','林下经营：统计和地块来源','Understory operations: sources'),
+    label('林业局数据见报纸原版。草豆蔻试种由热科院记录，后续现场只证明有采后晾晒，不足以核对首次实际采收日期、全部试验地块或实收产量。','The forestry bureau figure is cited in the original newspaper. CATAS records trial planting. A later field report documents drying, not the date of the first realized harvest, total area harvested or output.','hn-subnotes'),
+    links([[deep(h538Forestry,'约246万亩'),'林业局初步统计的原刊段落','Forestry bureau figure in the original report'],[deep(h538CATAS,'200亩当作草豆蔻'),'热科院原文试种面积','CATAS field report and trial area'],[deep(h538Post,'晾晒草豆蔻'),'后来现场采后照片','Later post-harvest field photos'],['#h538-understory-new','返回补充数据表','Return to the field records table']])
+  ]);
+  methods.append(seasonSources,underSources);
+
   const formerProfile=E('details',{class:'hn-plate',id:'hn-former-profile-header'},[
     E('summary',{},lang('原页面标题与专题目录','Original page headings and topic index')),
     previousBrand,previousTag,previousDeck,legacyNav
