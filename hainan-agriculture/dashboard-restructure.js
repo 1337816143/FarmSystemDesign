@@ -4,7 +4,7 @@ import {locatedMeasurements,scopeMeasurements} from './located-measurements.js';
 import regional542 from './regional-observations-542.js';
 import {mountRegional542} from './regional-observations-ui-542.js';
 import evidence543 from './crop-scope-observations-543.js';
-import {mountScope543} from './crop-scope-observations-ui-543.js?v=5.51';
+import {mountScope543} from './crop-scope-observations-ui-543.js?v=5.52';
 import observations544 from './source-observations-544.js';
 import {mountObservations544} from './source-observations-ui-544.js';
 import observations545 from './town-stage-observations-545.js';
@@ -19,6 +19,8 @@ import areca549 from './areca-price-budget-549.js';
 import {mountArecaPriceBudget549} from './areca-price-budget-ui-549.js';
 import stage551 from './crop-stage-source-records-551.js';
 import {mountCropStage551} from './crop-stage-source-records-ui-551.js';
+import historical552 from './historical-local-stand-552.js';
+import {mountHistorical552} from './historical-local-stand-ui-552.js';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -949,6 +951,7 @@ function start(){
   mountSourceBoundaries548(stage548,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountArecaPriceBudget549(areca549,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountCropStage551(stage551,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
