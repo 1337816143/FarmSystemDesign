@@ -1,5 +1,5 @@
 export function mountArecaPriceBudget549(D,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage}){
-  const st=E('style');st.textContent=`.h549-bars .hn-542-bar-row{grid-template-columns:minmax(6rem,14rem) minmax(1rem,1fr) minmax(4.5rem,auto);gap:.6rem}.h549-bars .hn-542-barrail{background:#e7e9e0}.h549-pricepoint{position:relative}.h549-pricepoint::after{position:absolute;z-index:2;right:0;bottom:calc(100% + .15rem);max-width:100%;padding:.35rem .52rem;background:#244941;color:#fff;border-radius:.35rem;box-shadow:0 2px 6px #1b392c44;content:attr(data-h549-tip);font-size:.82rem;opacity:0;pointer-events:none;transition:opacity .1s}.h549-pricepoint:hover::after,.h549-pricepoint:focus-within::after{opacity:1}.h549-pricepoint .hn-542-barrail{cursor:help}.h549-compact .hn-sole-value{font-weight:650;white-space:nowrap}.h549-compact .hn-located-table{width:100%;min-width:0}.h549-compact .hn-subnotes{margin-top:.4rem;margin-bottom:.55rem}.h549-select{box-sizing:border-box;width:min(100%,32rem)}@media(max-width:600px){.h549-bars .hn-542-bar-row{grid-template-columns:minmax(0,7rem) minmax(1rem,1fr) minmax(3.3rem,auto);gap:.35rem}.h549-compact .h57-scroll{overflow:visible}.h549-compact .hn-located-table{width:100%;min-width:0!important}.h549-compact .hn-located-table thead{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.h549-compact .hn-located-table tbody{display:block}.h549-compact .hn-located-table tr{display:block;border:1px solid #d8ded3;border-radius:.6rem;margin:.55rem 0;padding:.35rem}.h549-compact .hn-located-table tbody td,.h549-compact .hn-located-table tbody th{width:auto!important;min-width:0!important;display:block;border:0;white-space:normal;overflow-wrap:anywhere;padding:.43rem}.h549-compact .hn-located-table tbody td+td{border-top:1px dashed #d8ded3}.h549-compact .hn-located-table td::before{display:block;content:attr(data-h549-label);color:#426258;font-size:.77rem;font-weight:650;margin-bottom:.12rem}}`;
+  const st=E('style');st.textContent=`.h549-bars .hn-542-bar-row{grid-template-columns:minmax(6rem,14rem) minmax(1rem,1fr) minmax(4.5rem,auto);gap:.6rem}.h549-bars .hn-542-barrail{background:#e7e9e0}.h549-pricepoint{position:relative}.h549-pricepoint::after{position:absolute;z-index:2;right:0;bottom:calc(100% + .15rem);max-width:100%;padding:.35rem .52rem;background:#244941;color:#fff;border-radius:.35rem;box-shadow:0 2px 6px #1b392c44;content:attr(data-h549-tip);font-size:.82rem;opacity:0;pointer-events:none;transition:opacity .1s}.h549-pricepoint:hover::after,.h549-pricepoint:focus-within::after{opacity:1}.h549-pricepoint .hn-542-barrail{cursor:help}.h549-compact .hn-sole-value{font-weight:650;white-space:nowrap}.h549-compact .hn-located-table{width:100%;min-width:0}.h549-compact .hn-subnotes{margin-top:.4rem;margin-bottom:.55rem}.h549-select{box-sizing:border-box;width:min(100%,32rem)}.h550-line-plot{width:100%;display:block;background:#fdfdf8;border:1px solid #d7ded2;border-radius:.6rem;box-sizing:border-box}.h550-linepoint:focus,.h550-linepoint:hover{outline:none}.h550-linepoint:focus .h550-point,.h550-linepoint:hover .h550-point{stroke:#9d5436;stroke-width:3;fill:#fdfdf8}.h550-linepoint{cursor:pointer}.h550-line-info{min-height:1.75rem;font-weight:650;color:#234941;margin:.5rem 0}.h550-line-info a{white-space:nowrap}@media(max-width:600px){.h549-bars .hn-542-bar-row{grid-template-columns:minmax(0,7rem) minmax(1rem,1fr) minmax(3.3rem,auto);gap:.35rem}.h549-compact .h57-scroll{overflow:visible}.h549-compact .hn-located-table{width:100%;min-width:0!important}.h549-compact .hn-located-table thead{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.h549-compact .hn-located-table tbody{display:block}.h549-compact .hn-located-table tr{display:block;border:1px solid #d8ded3;border-radius:.6rem;margin:.55rem 0;padding:.35rem}.h549-compact .hn-located-table tbody td,.h549-compact .hn-located-table tbody th{width:auto!important;min-width:0!important;display:block;border:0;white-space:normal;overflow-wrap:anywhere;padding:.43rem}.h549-compact .hn-located-table tbody td+td{border-top:1px dashed #d8ded3}.h549-compact .hn-located-table td::before{display:block;content:attr(data-h549-label);color:#426258;font-size:.77rem;font-weight:650;margin-bottom:.12rem}}`;
   document.head.append(st);
   const fix=(u,x)=>valLink(u,String(x)),note=(z,e)=>label(z,e,'hn-subnotes'), mono=x=>E('span',{class:'hn-sole-value'},String(x));
   const lc=(z,e)=>E('span',{},lang(z,e)), cap=(x)=>x.map(y=>String(y)).join(' / ');
@@ -26,13 +26,38 @@ export function mountArecaPriceBudget549(D,{E,lang,label,heading,link,links,agTa
   price.append(E('p',{class:'hn-subnotes'},[...lang('均价观察窗：每年','Mean observation window each year:'),' ',fix(PM.methods,'10-01 – 12-15'),' · ',...lang('正式发表','Published'),' ',fix(PM.pub,PM.published),' · ',...lang('单位：元','Unit: CNY'),' / 500 g']),
    E('div',{class:'hn-542-control'},[E('label',{for:psel.id},lang('数据口径与视图','Reporting basis and view')),psel]),pv,sourceNav());
   hosts.get('market').append(price);
-  const priceModes=[['mean','旺季均价','Peak-window mean'],['extrema','原表极值与日期','Published extrema and dates'],['spread','原表波幅与标准差','Published range and standard deviation'],['full','九年原表','All nine years'],['other','另列旬均与市县均','Separate ten-day and county means']];
+  const priceModes=[['mean','旺季均价（横条）','Peak-window mean (bars)'],['line','旺季均价（折线）','Peak-window mean (line)'],['extrema','原表极值与日期','Published extrema and dates'],['spread','原表波幅与标准差','Published range and standard deviation'],['full','九年原表','All nine years'],['other','另列旬均与市县均','Separate ten-day and county means']];
+  function renderPeakLine(a,rows){
+    const ns='http://www.w3.org/2000/svg', node=(tag,attrs={},txt)=>{const x=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));if(txt!==undefined)x.textContent=txt;return x;};
+    const W=Math.max(270,(pv.clientWidth||600)-2), H=W<500?238:292, L=W<500?28:42,R=W<500?12:24,T=23,B=35;
+    const chart=node('svg',{viewBox:'0 0 '+W+' '+H,role:'group','aria-label':a==='zh'?'2016至2024年同旺季鲜槟榔价格折线图':a==='en'?'2016 to 2024 fresh areca peak-window price line chart':'2016–2024 旺季鲜槟榔价格 / Peak-window fresh areca prices',class:'h550-line-plot',width:'100%',height:H});
+    const px=i=>L+i*(W-L-R)/(rows.length-1), py=v=>T+(40-Number(v))*(H-T-B)/40;
+    for(let k=0;k<=40;k+=10){
+      let y=py(k);chart.append(node('line',{x1:L,y1:y,x2:W-R,y2:y,stroke:'#d8e0d3','stroke-width':k===0?1.5:1}),node('text',{x:L-6,y:y+4,'text-anchor':'end',fill:'#4e675e','font-size':W<500?10:12},k));
+    }
+    rows.forEach((x,i)=>chart.append(node('text',{x:px(i),y:H-B+19,'text-anchor':'middle',fill:'#4e675e','font-size':W<500?9.3:12},x.observation_year)));
+    chart.append(node('polyline',{points:rows.map((x,i)=>px(i)+','+py(x.original_mean)).join(' '),fill:'none',stroke:'#31615a','stroke-width':2.6,'stroke-linejoin':'round','stroke-linecap':'round','aria-hidden':'true'}));
+    const detail=E('div',{class:'h550-line-info',role:'status','aria-live':'polite','data-h550-line-detail':'true'});
+    let valueUnit=a==='zh'?'元/500克':a==='en'?'CNY/500 g':'元 / CNY · 500 g';
+    const show=x=>detail.replaceChildren(mono(x.observation_year),document.createTextNode(' · '),fix(x.source_url,x.original_mean),document.createTextNode(' '+valueUnit));
+    rows.forEach((x,i)=>{
+      const t=x.observation_year+' · '+x.original_mean+' '+valueUnit;
+      const g=node('a',{href:x.source_url,target:'_blank',rel:'noopener noreferrer','aria-label':t,tabindex:0,class:'h550-linepoint','data-h550-line-year':x.observation_year});
+      g.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',x.source_url);
+      g.append(node('circle',{cx:px(i),cy:py(x.original_mean),r:13,fill:'transparent'}),node('circle',{cx:px(i),cy:py(x.original_mean),r:4.6,fill:'#31615a',stroke:'#fdfdf8','stroke-width':1.1,class:'h550-point'}));
+      g.addEventListener('pointerenter',()=>show(x));g.addEventListener('focus',()=>show(x));g.addEventListener('pointerdown',()=>show(x));
+      chart.append(g);
+    });
+    show(rows[rows.length-1]);return [chart,detail,note('同一旺季均价按年连线。悬停或键盘聚焦圆点查看确切价格，点圆点或下方数值直接打开原表。','One peak-window mean per year. Hover or focus a point to see its exact value; click a point or the displayed value to open the original table.')];
+  }
   function drawPrice(a) {
     const m=psel.value,rows=D.prices;
     const year=x=>E('th',{scope:'row'},fix(x.source_url,x.observation_year));
     const td=(x,z)=>E('td',{},fix(x.source_url,z));
     if(m==='mean'){
       pv.replaceChildren(E('ul',{class:'hn-542-bars h549-bars','aria-label':'Annual peak-period mean procurement prices'},rows.map(x=>bar(fix(x.source_url,x.observation_year),x.original_mean,x.source_url,40,{'class':'hn-542-bar-row h549-pricepoint','data-h549-price-year':x.observation_year,'data-h549-tip':x.observation_year+' · '+x.original_mean+(a==='zh'?' 元/500克':a==='en'?' CNY/500 g':' 元 / CNY · 500 g')}))),note('相同观测窗口逐年列示；这些历史结果由后来文章发表，并非当年实时可获得的估计。','One observation window per year. The compilation was published later; it is not a contemporaneously accessible estimate.'));
+    }else if(m==='line'){
+      pv.replaceChildren(...renderPeakLine(a,rows),note('相同观测窗口；后来文章汇编，不是观测当年即时可用的价格。','One observation window; the later publication is not a price available contemporaneously.'));
     }else if(m==='extrema'){
       pv.replaceChildren(note('原表至少八年有一端极值日期在均价窗口外。极值并非确定同一均价样本，且均为价格监测日均而非逐户成交。','In at least eight years, a reported extreme falls outside the mean window. Extrema need not share the mean denominator and are monitored daily averages, not individual transactions.'),
        mkTable([['年份','Year'],['最低价','Minimum price'],['最低价日期','Minimum date'],['最高价','Maximum price'],['最高价日期','Maximum date']],rows.map(x=>E('tr',{},[year(x),td(x,x.original_min),td(x,x.original_min_date),td(x,x.original_max),td(x,x.original_max_date)])),a));
@@ -49,6 +74,7 @@ export function mountArecaPriceBudget549(D,{E,lang,label,heading,link,links,agTa
     cl(pv,a);
   }
   choose(psel,priceModes,drawPrice);
+  let lastLineWidth=pv.clientWidth; if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>{const w=pv.clientWidth;if(w!==lastLineWidth){lastLineWidth=w;if(psel.value==='line')drawPrice(preferredLanguage());}});ro.observe(pv);}
 
   const L={
    '发放问卷':['Questionnaires issued','份','forms'],'有效问卷':['Valid questionnaires','份','forms'],'有效率':['Valid response rate','%','%'],'槟榔种植总面积':['Planted area of respondents','公顷','ha'],'最小种植规模':['Smallest holding planted to areca','公顷','ha'],'最大种植规模':['Largest holding planted to areca','公顷','ha'],
@@ -90,6 +116,37 @@ export function mountArecaPriceBudget549(D,{E,lang,label,heading,link,links,agTa
    cl(bv,a);
   }
   choose(bs,bModes,drawBudget);
+  const dalu=agTab('琼海大路：既有胡椒采收与配置实况','Dalu, Qionghai: documented pepper harvest and configurations','h550-dalu-harvest',
+    '同一基地的历史现场说明，不新增经营点或重复计算产量。','Historical reporting from one demonstration base; no additional site or duplicated output.');
+  dalu.append(E('p',{class:'hn-subnotes'},[fix('https://www.catassbri.cn/contents/3991/220701.html#:~:text=%E6%88%91%E6%89%80%E7%90%BC%E6%B5%B7%E5%A4%A7%E8%B7%AF%E8%83%A1%E6%A4%92%E5%9F%BA%E5%9C%B0%E5%B7%B2%E5%91%88%E7%8E%B0%E5%87%BA%E4%B8%80%E7%89%87%E7%B9%81%E5%BF%99%E7%9A%84%E9%87%87%E6%94%B6%E6%99%AF%E8%B1%A1','2018-07-10'),' · ',...lang('香饮所当时记录热引1号胡椒正在采收，非首次采收；未报告槟榔树龄、首采或产量。','CATAS reported Reyin No. 1 pepper being harvested at that time, not first harvest. Areca age, first harvest and output were unreported.')]),
+    E('p',{class:'hn-subnotes'},lang('同基地三种不同示范：胡椒—槟榔间作、胡椒宽窄行机械深翻肥培、传统胡椒高产栽培。既有鲜产均值及单株极值都是基地报道，非间作单臂。','The same base includes pepper–areca intercropping, mechanised wide/narrow-row pepper management, and a traditional high-yield pepper demonstration. Existing fresh output and plant maxima refer to the base, not an identified treatment.')),
+    links([['#h550-dalu-pepper-mean','查看已列基地鲜产原数','Existing reported base output'],['#h550-dalu-pepper-max','查看已列单株鲜产原数','Existing reported plant maximum'],['#h57-case-HN-QH-DALU-PEPPER-ARECA-DEMO-2018','原有实地案例及取样边界','Existing field case and sampling scope']]));
+  hosts.get('systems').append(dalu);
+
+  const toledoMain='https://www.nature.com/articles/s43247-026-03794-4';
+  const toledoMethod=toledoMain+'#:~:text=In%20China%2C%20we%20conducted%20research%20on%20three%20cocoa%20farms';
+  const toledoCaption=toledoMain+'#:~:text=In%20China%2C%20categories%20were%20monoculture';
+  const toledoData='https://zenodo.org/records/20024210/preview/Data_SEM.csv?include_deleted=0';
+  const cocoa=agTab('万宁兴隆可可园：实际配置与冠层覆盖','Xinglong, Wanning: observed cocoa systems and canopy cover','h550-xinglong-cocoa-canopy',
+    '同一植物园研究地点的三个可可园，原始资料按样方给冠层。不同遮荫类型各只有一个园，不能按九个独立农场或海南普遍覆盖估计。','Three cocoa sites at one botanical-garden study location. Source canopy values are by plot. One site per shade regime, not nine independent farms or a provincial estimate.');
+  const cocoaGroups=[
+    ['可可无荫树','Unshaded cocoa',[['NO1','0'],['NO2','0'],['NO3','0']]],
+    ['可可＋槟榔','Cocoa + areca palms',[['AO1','19.1'],['AO2','21.8'],['AO3','15.5']]],
+    ['可可＋椰子','Cocoa + coconut palms',[['SO1','57.4'],['SO2','40.2'],['SO3','43.3']]]
+  ];
+  cocoa.append(E('p',{class:'hn-subnotes'},[...lang('海南观测季','Hainan observation season'),' ',fix(toledoMain,'2023-03 – 07'),' · ',...lang('真实园数','Cocoa sites'),' ',fix(toledoMethod,'3'),' · ',...lang('每园样方','Plots per site'),' ',fix(toledoMethod,'3'),' · ',...lang('合计原样方','Total plots'),' ',fix(toledoMethod,'9'),' · ',...lang('样方规格','Plot size'),' ',fix(toledoMethod,'10×10'),' ',...lang('米','m')]),
+    E('p',{class:'hn-subnotes'},[...lang('每园面积','Each site area'),' ',fix(toledoMethod,'<2'),' ',...lang('公顷；园间最短','ha; sites at least'),' ',fix(toledoMethod,'100'),' ',...lang('米；样方间最短','m apart; plots at least'),' ',fix(toledoMethod,'10'),' ',...lang('米。冠层原按每样方','m apart. Per-plot canopy based on'),' ',fix(toledoMethod,'5'),' ',...lang('张照片计算。','photographs.')]),
+    E('p',{class:'hn-subnotes'},lang('下图为同篇公开Data_SEM的各样方冠层百分比；同一样方重复记录的同一覆盖值仅显示一次。','Bars show canopy percent for each plot in the study’s public Data_SEM file. The same canopy value repeated across flower records is displayed once.')),
+    ...cocoaGroups.flatMap(([z,e,rr])=>[heading('h4',z,e),E('ul',{class:'hn-542-bars h549-bars','aria-label':z+' / '+e},rr.map(([id,val])=>E('li',{class:'hn-542-bar-row','data-h550-cocoa-plot':id},[mono(id),E('span',{class:'hn-542-barrail','aria-hidden':'true'},E('span',{class:'hn-542-barfill',style:'background:#31615a;width:'+Number(val)+'%'})),E('span',{},[fix(toledoData,val),'%'])])))]),
+    note('原方法将槟榔荫蔽组划为低覆盖，椰荫蔽组中覆盖；原图注与正文、个别原样方数不完全一致。未据此调整任何组别。表内不报告坐果、可可实收或槟榔/椰子保产。','Published classes are low shade for areca and intermediate shade for coconut. Figure-caption, method and individual plot values do not fully agree; no groups were reassigned. This is not fruit-set, harvested cocoa or companion-crop yield evidence.'),
+    links([['#h550-cocoa-sources','原始来源、分组与范围','Original sources, classes and scope']]));
+  hosts.get('stage').append(cocoa);
+  methods.append(E('section',{class:'hn-plate h549-compact',id:'h550-cocoa-sources'},[
+    heading('h3','兴隆可可园：原始冠层与样本边界','Xinglong cocoa plots: original canopy and sampling scope'),
+    note('正式方法描述槟榔荫组与椰荫组仅各一个园；同一组人员管理、园内三个重复样方，不能作为九个独立经营者或农林复合因果实验。资料仓冠层值为每样方同一显示值，在花记录中重复。','The areca and coconut shade regimes each correspond to one site. Common management and three within-site plots do not provide nine independent operators or a causal experiment. Canopy values repeat across flower records at the same plot.'),
+    E('p',{class:'hn-subnotes'},[...lang('原方法槟榔低荫组','Methods: low areca shade'),' ',fix(toledoMethod,'<30%'),' · ',...lang('正式图2图注却写','Fig. 2 caption instead gives'),' ',fix(toledoCaption,'30–40%'),'；',...lang('原方法及图注椰荫组','Methods and caption: coconut shade'),' ',fix(toledoMethod,'40–50%'),'，',...lang('但原仓 SO1 高于此区间（精值见前图）。三条原口径并留，不重组。','while original plot SO1 exceeds it (exact value in the chart). These source statements are retained without reassignment.')]),
+    note('研究地为万宁兴隆热带植物园，位置只到研究地，原样方坐标未公开。来源未提供可用的本地可可成熟产量或槟榔、椰子实收；不生成配置效应、省树龄或经营份额。','The study-location coordinates are for Xinglong Tropical Botanical Garden, not individual plots. These records provide no mature cocoa yield or harvested areca/coconut measure and support no province-wide inference.'),
+    links([[toledoMethod,'正式方法园地原段','Original study-design paragraph'],[toledoCaption,'正式图2图注','Original Fig. 2 caption'],[toledoData,'Zenodo同篇数据原表','Original Data_SEM file on Zenodo'],['https://zenodo.org/records/20024210','公开数据与代码记录','Public data and code record'],['#h550-xinglong-cocoa-canopy','返回冠层数据','Return to canopy data']]) ]));
   methods.append(E('section',{class:'hn-plate h549-compact',id:'h549-areca-sources'},[
    heading('h3','鲜槟榔价格与生产成本：原始来源','Fresh areca prices and production costs: sources and scope'),
    heading('h4','陈君等：旺季价格','Chen et al.: peak-season prices'),
