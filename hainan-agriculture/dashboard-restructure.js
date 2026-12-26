@@ -945,7 +945,24 @@ function start(){
            ['https://aoc.caas.cn/2017/baogao/shuiguo2.pdf#page=14','中国农科院农业展望会议芒果原表','CAAS outlook conference: original mango table'],
            ['#hnprice','返回价格图表与逐条出处','Return to price chart and individual citations']])
   ]);
-  methods.append(h539StageSources,h539Prices);
+  const d540Day='https://plan.hainan.gov.cn/sfgw/110201/202607/f8f76048013a443389e1d193de436ab1.shtml#:~:text=14.09',
+        d540Month='https://plan.hainan.gov.cn/sfgw/110201/202608/a982d19eacd7470083c3ee89c4d81e0b.shtml#:~:text=14.29',
+        d540Avg='https://plan.hainan.gov.cn/sfgw/110201/202608/a982d19eacd7470083c3ee89c4d81e0b.shtml#:~:text=13.88',
+        d540LingD='https://plan.hainan.gov.cn/sfgw/110201/202109/dd47b4448e4f4760b9fb48957bde0fac.shtml#:~:text=%E9%99%B5%E6%B0%B4',
+        d540LingM='https://plan.hainan.gov.cn/sfgw/110201/202110/a8a5ff6a6aa343cf801e0630d532459f.shtml#:~:text=%E9%99%B5%E6%B0%B4';
+  const d540Value=(href,v)=>E('a',{href,rel:'noopener noreferrer',target:'_blank',class:'hn-sole-value'},[v]);
+  const drc540=E('section',{class:'hn-plate',id:'h540-drc-price-sources'},[
+    E('h3',{},lang('省价格监测中心：日报、月报及异值','Hainan Price Monitoring Center: daily and monthly tables')),
+    E('p',{},lang('收购日按原表日期，网页发表时间另记。天然橡胶按原监测点干含量折算；槟榔为符合加工品质的鲜果。县域、原监测市县汇总及原省级汇总不同，不从市县均值推全省。','Observation dates come from the source tables; publication dates are separate. Rubber quotes use dry-content equivalents, and areca quotes cover fresh fruit for processing. A county price or a monitoring-county mean is not a province-wide price.')),
+    E('p',{},lang('日图只采日报，月图只采当月原报月平均。不同监测制度不连线；未收购、未收胶与未报数均不补成零价。月份的采价子列仍在原件，不作为额外日报数据。','Daily charts use daily bulletins; monthly charts use the reported monthly means. Different monitoring protocols remain separate. No purchases or missing quotes are not zero prices. Dated columns in monthly originals are not added as daily bulletins.')),
+    sourceTable([['例','Example'],['日报','Daily bulletin'],['月报同日期原列','Same-date column in monthly original'],['原报月均入图','Published monthly mean used in chart']],[
+        E('tr',{},[E('td',{},[...lang('胶，省汇总；元/千克','Rubber, province aggregate; yuan/kg'),' · ',d540Value(d540Day,'2026-07-09')]),E('td',{},[d540Value(d540Day,'14.09')]),E('td',{},[d540Value(d540Month,'14.29')]),E('td',{},[d540Value(d540Avg,'13.88')])]),
+        E('tr',{},[E('td',{},[...lang('胶，陵水','Rubber, Lingshui'),' · ',d540Value(d540LingD,'2021-09-02')]),E('td',{},[d540Value(d540LingD,'——')]),E('td',{},[d540Value(d540LingM,'0.00'), ' · ',...lang('未收胶','No purchase')]),E('td',{},lang('两份均非该日价格','Neither gives a price for that day'))])
+    ]),
+    links([['https://plan.hainan.gov.cn/sfgw/110201/list3.shtml','官方公示原档','Official archive'],['#hnprice','返回价格图表','Return to price charts']])
+  ]);
+  methods.append(h539StageSources,h539Prices,drc540);
+  original('hnprice')?.append(links([['#h540-drc-price-sources','省价格监测的日、月口径与异值','Official daily and monthly price definitions and discrepancies']]));
   original('hnprice')?.append(links([['#h539-price-source-boundaries','原报日价与历史区间口径','Original daily quotes and historical ranges']]));
 
 
