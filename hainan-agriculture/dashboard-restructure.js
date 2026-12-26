@@ -1,6 +1,8 @@
 /* Data-first navigation over the existing public v5.32 source of truth. No chart is regenerated from a translated copy. */
 import {preferredLanguage,watchLanguage} from '../src/display-language.js';
 import {locatedMeasurements,scopeMeasurements} from './located-measurements.js';
+import regional542 from './regional-observations-542.js';
+import {mountRegional542} from './regional-observations-ui-542.js';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -922,6 +924,7 @@ function start(){
     links(orchard.map((q,i)=>[q['公告'],['独立槟榔园原告','槟榔分宗原告','同宗九月整体公告','幼龄分宗原告','白心番石榴分宗公告'][i],['Standalone areca listing','Areca subparcel listing','September parent listing for same subparcel','Young areca listing','White guava subparcel listing'][i]]))
   ]);
   methods.append(h541Sources);
+  mountRegional542(regional542,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
