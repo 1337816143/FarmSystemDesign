@@ -15,6 +15,8 @@ import evidence547 from './qionghai-areca-evidence-547.js';
 import {mountQionghaiAreca547} from './qionghai-areca-evidence-ui-547.js';
 import stage548 from './hainan-source-boundaries-548.js';
 import {mountSourceBoundaries548} from './hainan-source-boundaries-ui-548.js';
+import areca549 from './areca-price-budget-549.js';
+import {mountArecaPriceBudget549} from './areca-price-budget-ui-549.js';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -943,6 +945,7 @@ function start(){
   mountRubberStage546(rubberEvidence546,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountQionghaiAreca547(evidence547,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountSourceBoundaries548(stage548,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountArecaPriceBudget549(areca549,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
