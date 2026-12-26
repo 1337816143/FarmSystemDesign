@@ -890,6 +890,65 @@ function start(){
   ]);
   methods.append(seasonSources,underSources);
 
+  // Operational stages checked against original sources. No one site is a province denominator.
+  const h539Rubber='https://www.cfachina.org/aboutassociation/associationannouncement/202210/P020221027641372502822.pdf#page=29';
+  const h539Coco='https://www.hainanfp.com/xinwen/2024/show-10441.html';
+  const h539CocoPlot=deep(h539Coco,'占地2500亩');
+  const h539CocoYear=deep(h539Coco,'2017年，公司引进新品种椰子');
+  const h539CocoPick=deep(h539Coco,'农户正在采摘金椰子');
+  const h539Pandan=deep('https://www.hainanfp.com/xinwen/2024/show-10901.html','椰子树下套种斑斓');
+  const h539Areca='https://dbba.sacinfo.org.cn/portal/download/71cb60e07073553134820bd344e822ecb02ccd86ed3e330c37b87513a9921637#page=7';
+  const h539Draft='https://amr.hainan.gov.cn/hd/zjdc/202612/t20261223_4200909.html';
+  const h539DraftDoc='https://amr.hainan.gov.cn/hd/zjdc/202612/P020261223426124130392.docx';
+  const h539Stages=agTab('橡胶、椰子、槟榔：生产阶段原始记录','Rubber, coconut and areca: documented production stages','h539-stage-field-observations',
+    '区分已开割、现场采摘和首次结果。地方案例不代表海南全省。','Distinguishes trees in tapping, on-site harvest and first fruiting. Local cases do not represent Hainan as a whole.');
+  h539Stages.append(sourceTable([['对象','Crop and site'],['日期或观察','Date or observation'],['数据口径','Reported measure']],[
+    E('tr',{'data-h539-stage':'rubber'},[
+      E('th',{scope:'row'},lang('白沙 · 天然橡胶','Baisha · natural rubber')),
+      E('td',{},[valLink(h539Rubber,'2022-08-19'),' · ',...lang('已开割胶林','Rubber stands already in tapping')]),
+      E('td',{},[valLink(h539Rubber,'6.67'),' ',...lang('万亩，保险试点覆盖面积','× 10,000 mu covered by the insurance pilot')])
+    ]),
+    E('tr',{'data-h539-stage':'coconut-area'},[
+      E('th',{scope:'row'},lang('屯昌嘉乐潭 · 椰子','Jialetan, Tunchang · coconut')),
+      E('td',{},[valLink(h539CocoPick,'2024-10-14'),' · ',...lang('现场实际采摘','Harvest observed on site')]),
+      E('td',{},[valLink(h539CocoPlot,'2,500'),' ',...lang('亩园区总面积，不是椰下斑斓面积','mu for the whole estate, not pandan area')])
+    ]),
+    E('tr',{'data-h539-stage':'coconut-variety'},[
+      E('th',{scope:'row'},lang('同一屯昌椰园','Same coconut estate')),
+      E('td',{},[valLink(h539CocoYear,'2017'),' · ',...lang('引进并栽种新品种','New cultivars introduced and planted')]),
+      E('td',{},link(h539Pandan,'后来影像见椰下斑斓，未报告斑斓面积','Later photographs document pandan under coconut; its area was not reported',launch))
+    ]),
+    E('tr',{'data-h539-stage':'areca'},[
+      E('th',{scope:'row'},lang('槟榔 · 海南地方标准','Areca · Hainan provincial standard')),
+      E('td',{},link(h539Areca,'幼龄：定植成活至首次结果前','Young: established in the field, before first fruiting',launch)),
+      E('td',{},link(h539Areca,'结果树：首次结果后；不是固定树龄或首次采收','Bearing: after first fruiting; not a fixed age or a first harvest',launch))
+    ])
+  ]),links([['#h539-stage-source-boundaries','生产阶段口径与原文','Production-stage definitions and sources']]));
+  hosts.get('stage').append(h539Stages);
+  const h539StageSources=E('section',{class:'hn-plate',id:'h539-stage-source-boundaries'},[
+    heading('h3','生产阶段：原始观察及适用范围','Production stages: original observations and boundaries'),
+    label('白沙记录的是保险项目覆盖的既有开割胶林，不能作为全县开割面积或实产。屯昌记录的是现场已经采果，不知道第一次采果的日期；椰园照片没有给出斑斓面积。','Baisha reports existing tapped stands covered by an insurance pilot, not total county area or realized output. Coconuts were harvested at the Tunchang visit, but the first harvest date and pandan area are not reported.'),
+    label('海南市场监管部门的橡胶林下生姜征求意见稿不是现行标准。编制说明列出儋州那大镇茶山村和大成镇红灯村的实地调研，以及试验基地长势和光合观测；不采用建议密度、未公布的产量或收益。','Hainan’s rubber–ginger draft is not in force. Its background document records site visits to Chashan and Hongdeng in Danzhou and experimental observations of growth and photosynthesis. It supplies neither a verified density standard nor measured yield or income for these sites.'),
+    links([[h539Rubber,'中国期货业协会原报告','Original China Futures Association report'],
+           [h539CocoPick,'屯昌现场采摘原报道','Original Tunchang harvest visit'],
+           [h539Pandan,'同园椰下斑斓原图文','Pandan at the same estate'],
+           [h539Areca,'国家标准平台：槟榔术语原页','National standards platform: original areca definitions'],
+           [h539Draft,'市场监管部门征求意见通知','Hainan regulator’s consultation notice'],
+           [h539DraftDoc,'编制说明原件 · 实地调研见第五节','Original background document · field visits in section five'],
+           ['#h539-stage-field-observations','返回生产阶段数据表','Return to production-stage table']])
+  ]);
+  const h539Prices=E('section',{class:'hn-plate',id:'h539-price-source-boundaries'},[
+    heading('h3','新增收购价格原表与频率','Additional original procurement price series'),
+    label('新华指数的海南普通香蕉逐日原价独立于同期周均、皇帝蕉和其他市场。只有原表刊出的日期显示；无价格不是零。历史芒果保留品种区间和原表的“同上月”。','Daily Xinhua ordinary banana quotations are separate from weekly averages, imperial bananas and other markets. Only dates in the original tables appear; a missing price is not zero. Historical mango quotations retain their original cultivar ranges and carry-forward notation.'),
+    label('天然橡胶旧档报价和原刊回核不一致时保留旧值及原出处，不用单月环比反推缺月，不拼标准胶销区价。','The existing natural rubber data are preserved when a new source check does not resolve a discrepancy. Do not fill missing months from stated month-on-month changes or combine farmgate latex with destination-market standard rubber.'),
+    links([['https://indices.cnfin.com/5051/index.html','新华指数资料总档','Xinhua Index archive'],
+           ['https://aoc.caas.cn/2017/baogao/shuiguo2.pdf#page=14','中国农科院农业展望会议芒果原表','CAAS outlook conference: original mango table'],
+           ['#hnprice','返回价格图表与逐条出处','Return to price chart and individual citations']])
+  ]);
+  methods.append(h539StageSources,h539Prices);
+  original('hnprice')?.append(links([['#h539-price-source-boundaries','原报日价与历史区间口径','Original daily quotes and historical ranges']]));
+
+
   const formerProfile=E('details',{class:'hn-plate',id:'hn-former-profile-header'},[
     E('summary',{},lang('原页面标题与专题目录','Original page headings and topic index')),
     previousBrand,previousTag,previousDeck,legacyNav

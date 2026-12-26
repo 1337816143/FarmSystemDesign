@@ -24,6 +24,7 @@ const labels = new Map(Object.entries({
  '橡胶':'Rubber','槟榔':'Areca nut','芒果':'Mango','香蕉':'Banana','椰子':'Coconut','菠萝':'Pineapple','胡椒':'Black pepper','荔枝':'Lychee','龙眼':'Longan','火龙果':'Dragon fruit','莲雾':'Wax apple','榴莲':'Durian','稻谷':'Paddy rice',
  '鲜果':'Fresh fruit','干果':'Dried fruit','带壳':'In shell','万亩':'10,000 mu','万吨':'10,000 t','亿个':'100 million nuts','亿元':'100 million yuan','元/斤':'yuan / jin','元/公斤':'yuan / kg','元/吨':'yuan / t','总产值（当年价格）':'Gross output value (current prices)',
 }));
+Object.entries({"新华指数 · 海南产区香蕉统货（日）": "Xinhua Index · Hainan ordinary bananas (daily)", "中国农业科学院会议资料 · 海南芒果地头价": "CAAS outlook conference · Hainan farmgate mango quotations", "海南产区·统货（日）": "Hainan ordinary grade (daily)", "海南监测产区": "Hainan monitored producing areas", "原始日频率": "Daily (original frequency)", "原始月频率": "Monthly (original frequency)", "零散观察：仅列原始报价": "Scattered original quotations", "连续观测或可作趋势": "Continuous or trend-capable observations", "资料出处 ↗": "Original source ↗", "发布入口 ↗": "Publisher archive ↗", "香蕉 · 海南产区·统货（日）": "Ordinary bananas · Hainan (daily)", "香蕉 · 海南产区·统货（日） · 海南监测产区": "Ordinary bananas · Hainan monitored areas (daily)"}).forEach(([key,value])=>labels.set(key,value));
 const sourceState = new WeakMap();
 const ariaState = new WeakMap();
 const controls = [...document.querySelectorAll('[data-profile-language]')];
@@ -57,6 +58,12 @@ function display(source,context){
    if(u)return u[1]+' '+(mode==='both'?u[2]+' / ':'')+labels.get(u[2]);
    const yr=key.match(/^(20\d\d) · (.+)$/u);
    if(yr&&labels.has(yr[2]))return yr[1]+' · '+(mode==='both'?yr[2]+' / ':'')+labels.get(yr[2]);
+ }
+ if(mode!=='zh'&&context?.closest('#hnprice')){
+  const daily=key.match(/^共 (\d+) 条记录( · 缩放范围内)?$/u);
+  if(daily)return daily[1]+(mode==='both'?' 条记录 / records':' records')+(daily[2]?(mode==='both'?' · 缩放范围内 / in selected range':' · in selected range'):'');
+  const count=key.match(/^(\d+) (个有价时段|条有效报价)$/u);
+  if(count){const english=count[2]==='个有价时段'?'quoted periods':'valid quotations';return count[1]+' '+(mode==='both'?count[2]+' / ':'')+english;}
  }
  const en=translated(source,context);
  if(mode==='both'){
@@ -100,7 +107,7 @@ function render(next){
   mode=next;
   document.documentElement.lang=mode==='en'?'en':'zh-CN';
   document.querySelector('.profile-bar').dataset.mode=mode;
-  const edition=document.querySelector('meta[name="hainan-data-edition"]')?.content||'v5.34.1';
+  const edition=document.querySelector('meta[name="hainan-data-edition"]')?.content||'v5.39';
  document.title=mode==="both"?`海南农业数据库 / Hainan agricultural database · ${edition}`:displayText(mode,`海南农业数据库 · ${edition}`,`Hainan agricultural database · ${edition}`);
   document.getElementById('profile-back-label').textContent=displayText(mode,'返回海南图谱','Back to Hainan atlas');
   document.getElementById('profile-back').href='../?lang='+mode+'#atlas';
