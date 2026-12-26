@@ -23,6 +23,8 @@ import historical552 from './historical-local-stand-552.js';
 import {mountHistorical552} from './historical-local-stand-ui-552.js';
 import estate553 from './historical-estate-stage-553.js?v=5.53';
 import {mountEstate553} from './historical-estate-stage-ui-553.js?v=5.53';
+import counties554 from './county-official-crop-554.js?v=5.54';
+import {mountCounties554} from './county-official-crop-ui-554.js?v=5.54';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -955,6 +957,7 @@ function start(){
   mountCropStage551(stage551,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountEstate553(estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountCounties554(counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
