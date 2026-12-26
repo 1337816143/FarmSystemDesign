@@ -578,6 +578,201 @@ function start(){
   ]));
   methods.append(v536Sources);
 
+  // Keep native charts, anchor IDs, and original datasets; surface the audited values once.
+  const huangAbstract=deep('https://www.sciencedirect.com/science/article/abs/pii/S0959652620315407','Although the double-row system produced significantly lower total rubber yield');
+  const rubberCostOriginal='https://www.catasrri.cn/upload/files/2025/6/1689c42958177165.pdf#page=4';
+  const pepperScope=deep('https://www.rdzwxb.com/CN/Y2015/V36/I7/1191','4个试验点');
+  const qiArticle=deep('https://www.sciencedirect.com/science/article/pii/S0926669024012056','17 counties in Hainan Province');
+  const coffeeCase='https://www.rdzwxb.com/CN/10.3969/j.issn.1000-2561.2022.09.010';
+  const forestry24=deep('https://www.forestry.gov.cn/c/www/dfdt/607056.jhtml','130万亩');
+  const forestry25=deep('https://hnxwfbt.hinews.cn/xinwen/show-2643.html','全省林下经济发展总面积达202万亩');
+  const forestry23='https://hnxwfbt.hinews.cn/xinwen/show-1630.html';
+  const qiInstitute=deep('https://www.cnraw.org.cn/index.php/article/xinjishujieshao/20026.html','海南省17个市县');
+  const qiAuthorT4=deep('https://www.researchgate.net/publication/385130695_Integrative_cultivation_pattern_distribution_yield_and_potential_benefit_of_rubber_based_agroforestry_system_in_China','Rubber agroforestry patterns in Hainan 320.3');
+  const qaCell=(href,number,zh,en)=>E('td',{'data-hn-migrated-value':''},[valLink(href,number),zh?' ':'',...(zh?lang(zh,en):[])]);
+  const zhEnCell=(zh,en,tag='td')=>E(tag,tag==='th'?{scope:'row'}:{},lang(zh,en));
+  const localMeasures=agTab('胶园案例数据：行距、销售价格与成本','Rubber field records: row layouts, sale price and costs','h537-rubber-records',
+    '长期试验与民营固定点调查不是一批胶园，分别列示。','The long-term trial and private-farm survey cover different holdings and are shown separately.');
+  function caseRow(key,method,item,value,unit,scope,url){
+    return E('tr',{'data-hn-priority-value':key},[
+      E('td',{class:'hn-sole-value'},method),zhEnCell(...item,'th'),qaCell(url,value,...unit),zhEnCell(...scope)
+    ]);
+  }
+  localMeasures.append(sourceTable([['时间','Period'],['记录','Measure'],['数值','Value'],['口径','Definition']],[
+    caseRow('double-row','2010–2018',['宽窄双行：每公顷累计橡胶产量','Double rows: cumulative rubber yield per hectare'],'12,964',['千克/公顷','kg/ha'],['期刊摘要原数；摘要未注明产品状态','Publisher abstract; product form unspecified'],huangAbstract),
+    caseRow('single-row','2010–2018',['常规单行：每公顷累计橡胶产量','Single rows: cumulative rubber yield per hectare'],'14,455',['千克/公顷','kg/ha'],['同一试验地点；不是单株产量','Same trial site; not output per tree'],huangAbstract),
+    caseRow('relative-rows','2010–2018',['双行与单行的单位面积累计量差','Difference in cumulative yield per hectare'],'−10.3%',['',''],['按摘要两原数计算，以单行量为分母','Calculated from the paired abstract values using single rows as denominator'],huangAbstract),
+    caseRow('converted-price','2020–2022',['民营固定点：鲜胶乳平均折干售价','Private holdings: average fresh-latex sale price, dry-weight basis'],'12.65',['元/千克','CNY/kg'],['售价按干重换算；不是干胶交易报价','Fresh-latex price converted to dry weight; not a dry-rubber quote'],rubberCostOriginal),
+    caseRow('current-period-cost','2020–2022',['民营固定点：当期生产核算成本','Private holdings: estimated current-period production cost'],'10.3',['元/千克','CNY/kg'],['未含树体折旧，不能据此计算利润','Excludes depreciation of the trees; does not establish profit'],rubberCostOriginal)
+  ]),links([['#h537-priority-analysis','比较方法和全部原始出处','Comparison methods and original sources']]));
+
+  const ranges=agTab('专项研究覆盖：地点和市县','Coverage of field studies','h537-study-coverage',
+    '范围信息不代表独立效果样本数，也不等于海南全省覆盖。','Study coverage is not an independent effect-sample size or a province-wide census.');
+  ranges.append(sourceTable([['研究','Study'],['原报覆盖范围','Reported scope']],[
+    E('tr',{'data-hn-priority-value':'pepper-coverage'},[zhEnCell('海南槟榔与胡椒的比较','Areca–pepper comparison in Hainan','th'),qaCell(pepperScope,'4','个试验点','field sites')]),
+    E('tr',{'data-hn-priority-value':'qi-coverage'},[zhEnCell('海南橡胶复合的专项调查','Hainan rubber agroforestry survey','th'),qaCell(qiArticle,'17','个市县','cities and counties')])
+  ]));
+  const v3=original('v3-rec');
+  const priority=original('priority');
+  const ag=original('agro');
+  function readableOriginalTable(table,labelZh,labelEn,minWidth) {
+    if(!table)return;
+    const wrapper=table.parentElement;
+    wrapper.style.maxWidth='100%';wrapper.style.overflowX='auto';
+    wrapper.setAttribute('tabindex','0');
+    wrapper.setAttribute('role','region');
+    wrapper.setAttribute('aria-label',labelZh+' / '+labelEn);
+    table.style.minWidth=minWidth;
+    table.querySelectorAll('tr> :first-child').forEach(c=>{c.style.minWidth='9rem';c.style.wordBreak='normal';});
+  }
+  const cropNames=[['橡胶','Rubber'],['槟榔','Areca'],['椰子','Coconut'],['芒果','Mango'],['香蕉','Banana']];
+  const priorityFigure=priority?.querySelector('.v3compare');
+  const priTitle=priority?.querySelector('h2');
+  if(priTitle)replace(priTitle,lang('主要作物的收获面积','Harvested area of major crops'));
+  const priorLead=priority?.querySelector(':scope>.v3head>p:last-child');
+  if(priorLead)replace(priorLead,lang('同年、同统计口径。研究对象筛选另见口径与出处。','Same year and reporting basis. See Methods for how research crops were chosen.'));
+  if(priorityFigure){
+    const chartTitle=priorityFigure.querySelector('figcaption>strong');
+    if(chartTitle)replace(chartTitle,lang('同口径比较','Same-definition comparison'));
+    const unit=priorityFigure.querySelector('figcaption>span');
+    if(unit)replace(unit,[E('span',{class:'hn-sole-value'},'2025'),' · ',...lang('万亩','ten thousand mu')]);
+    const barNames=new Map(cropNames.map(x=>[x[0],x[1]]));
+    for(const bar of priorityFigure.querySelectorAll('.v3bar')){
+      const name=bar.querySelector('b'), value=bar.querySelector(':scope>span');
+      if(name&&barNames.has(name.textContent)){const zh=name.textContent;replace(name,lang(zh,barNames.get(zh)));}
+      if(value)replace(value,[valLink(arecaProv,value.textContent.trim())]);
+    }
+    const caps=[...priorityFigure.querySelectorAll(':scope>p')];
+    if(caps[0])replace(caps[0],[link(arecaProv,'统计月报农业原表','Original statistical bulletin',launch),' · ',link('#hn-located-measurements','查同年产量与同口径比值','See same-year output and derived ratios')]);
+    if(caps[1])replace(caps[1],[link('#h56-sector-brief','另看种植端产值','See crop production values separately'),' · ',link('#v4-tropical-money','同一场发布会的热作产值','Tropical-crop values from the same official briefing')]);
+  }
+  const planned=cropNames.map((name,i)=>({
+    name,
+    group:i<2?['核心','Core']:i<4?['地区重点','Regional focus']:['重要伴作','Important companion crop']
+  }));
+  const priorityAnalysis=agTab('作物筛选：比较方法与原始出处','Crop selection: comparison methods and sources','h537-priority-analysis',
+    '同时看海南现有规模、当地可比较的研究、有无足够现场样本，以及保住主要作物产出的条件。不只按产值排名。','Selection considers Hainan production scale, comparable local evidence, available field samples, and protection of the main crop’s output—not output value alone.');
+  const comparisons=[
+    ['先看存量胶园，更新园另列。成龄园可关注益智、砂仁等低位伴作；更新园比较宽窄行和常规单行，要求同树龄与管理。累计试验按单位土地读取，不能与单株量混用。研究新配置时分开记录整个割胶期的主作、伴作收益和劳动投入；短期现金流用经营记录验证，不能由不含折旧的成本推出利润。',
+     'Start with existing stands and assess replanted stands separately. Consider low-growing companions such as Alpinia oxyphylla and Amomum villosum in mature stands. Match age and management when comparing layouts. Read cumulative results per unit land, not per tree. Track main-crop output, companion returns and labour through the tapping period; use holdings’ records to test short-term cash flow, not costs that omit depreciation.'],
+    ['比较同龄、同黄化病等级的存量槟榔园，不建议据此扩种。胡椒结果只针对胡椒；琼海咖啡各密度相对结果不含单作，不能据此说槟榔增产。分别记录槟榔鲜果、伴作、劳动投入和黄化病，重病园的替代方案另比较。病害防治和重病园替代作物也是海南工作要点列明的事项。',
+     'Compare existing areca gardens of similar age and yellow-leaf-disease severity; this is not an expansion recommendation. Pepper results apply to pepper, and Qionghai coffee-density comparisons did not have a monoculture control. Record fresh areca fruit, companion crops, labour and yellow leaf disease separately; evaluate alternatives for severely affected gardens separately. State work priorities also cover disease control and replacement crops.'],
+    ['沿海椰园不只看全省规模。海南椰子与可可试验各设单作比较；文昌椰子—花生案例同时更改滴灌、石灰和磷肥，土壤磷差不能单独归因于花生，也没有连续椰果产量。建议用同龄椰园、匹配投入，再以椰果数量和商品规格记录。',
+     'Look at coastal stands as well as province totals. The coconut–cacao trial included separate monocultures. The Wenchang peanut case also changed drip irrigation, lime and phosphorus inputs, so it neither isolates a peanut effect nor supplies a coconut-yield series. Compare similar-age gardens with matched inputs and record coconut counts and market grades.'],
+    ['南部、西部为果园现场候选，三亚全市数据和全省种植端／全链报道分别列。东方幼龄芒果园历史试验的伴作为扁豆、柱花草、甘薯、花生，另有芒果单作。成年园光、水和采收条件不同，不能沿用幼龄园试验。按相同树龄比较商品果、水肥成本和坡地覆盖。',
+     'Southern and western orchards are field-site candidates. Keep Sanya municipal figures separate from province reports on primary and full-chain value. The Dongfang trial compared young mango with hyacinth bean, stylo, sweet potato or peanut against mango monoculture. Mature orchards differ in light, water and harvest operations; compare marketable fruit, water and fertiliser costs, and slope cover at the same tree age.'],
+    ['香蕉是多年生大型草本，不当上层树种。幼龄胶园已有香蕉间作技术。在胶树为主要作物的配置中，早期香蕉现金流、胶树生长和开割后产量分别记；若香蕉是主要商品作物，需另设比较。',
+     'Banana is a large perennial herb, not an upper-canopy tree. Intercropping methods already exist for young rubber stands. Track early banana cash flow, rubber growth and post-tapping yield separately when rubber is the main crop. Use a separate comparison where banana is the principal commodity.']
+  ];
+  const oldCards=v3?[...v3.querySelectorAll(':scope>.v3crop')]:[];
+  for(let i=0;i<oldCards.length;i++){
+    const originalSources=[...oldCards[i].querySelectorAll('a[href]')];
+    const group=E('article',{class:'hn-plate',id:'h537-crop-method-'+i},[
+      heading('h4',...planned[i].name),label(...comparisons[i],'hn-subnotes')
+    ]);
+    const refs=E('div',{class:'hn-chart-nav'});
+    const sourceTitles=[
+      ['Huang: trial','Qi: rubber agroforestry survey','Academy cost study','Provincial statistical bulletin'],
+      ['Areca–pepper trial','Hainan understory programme','Hainan agricultural work priorities','Qionghai coffee densities','Provincial statistical bulletin'],
+      ['Coconut–cacao trial','Wenchang coconut–peanut trial','Wenchang coconut understory programme','Provincial statistical bulletin'],
+      ['Dongfang mango treatments','Sanya Statistics Bureau','Hainan mango industry report','Provincial statistical bulletin'],
+      ['Academy: banana under rubber','Provincial communiqué, Table 2','Provincial statistical bulletin']
+    ][i];
+    originalSources.forEach((a,k)=>{const z=a.textContent;replace(a,lang(z,sourceTitles[k]??z));refs.append(a);});
+    const byCrop=[
+      [['#h537-rubber-records','胶园案例原数','Rubber trial and accounting figures']],
+      [['#h537-study-coverage','试验覆盖','Field-study coverage'],['#h57-case-HN-QH-ARECA-COFFEE-RC','琼海咖啡原数','Qionghai coffee figures']],
+      [['#hn-located-measurements','椰园实测与限定','Coconut plot measurements and scope']],
+      [['#hn-located-measurements','芒果官方分项与来源','Mango figures and sources']],
+      [['#v4-table','查看作物产量表','Crop output table']]
+    ][i];
+    group.append(links(byCrop),refs);priorityAnalysis.append(group);
+  }
+  priorityAnalysis.append(label('现场调查建议：保留现有胶树的林下经营、存量槟榔园伴作、沿海椰园或南部芒果园。分别用同龄单作作参照，独立记录主要作物、伴作、成本与劳动投入。','Field leads: understory management in existing rubber, companions in established areca, and coastal coconut or southern mango orchards. Use comparable same-age monocultures and record crops, companions, costs and labour separately.','hn-subnotes'),
+    links([['#v3-rec','回到作物专题','Return to crop topics']]));
+  methods.append(priorityAnalysis);
+  if(v3){
+    replace(v3,[E('div',{class:'hn-chart-nav'},planned.map(({name,group},i)=>
+      link('#h537-crop-method-'+i,name[0]+' · '+group[0],name[1]+' · '+group[1]))),
+      localMeasures,ranges]);
+  }
+
+  const coffee=original('h57-case-HN-QH-ARECA-COFFEE-RC');
+  if(coffee){
+    const vals=[...coffee.querySelectorAll('tbody tr a.h57-srcnum')];
+    [['19.41','18.69'],['50.62','41.67']].forEach((t,i)=>{
+      const a=vals[i];if(!a)return;
+      a.setAttribute('href',deep(coffeeCase,t[0]+'%'));
+      replace(a,[E('span',{class:'hn-sole-value','data-hn-verified-case-number':''},t[0]+' / '+t[1]+' %')]);
+    });
+  }
+
+  const agroMethods=agTab('农林复合与林下经济：统计口径','Definitions: forestry understories and agroforestry','h537-agro-definitions',
+    '省林下经济覆盖种植、养殖、林下采集和森林景观利用。橡胶专项研究是另一种地块与产值口径。同一胶园可能重复出现，不相加或据此计算省域农林复合占比。','Province-wide understory industries include cultivation, animal production, collection and forest landscape uses. A rubber study uses different units and denominators. The same plantation may appear in both, so do not add them or infer Hainan’s overall agroforestry share.');
+  agroMethods.append(label('专项研究估计的潜在产值包含幼龄、成龄胶园伴作和成龄胶园干胶，并非实际销售，也未扣成本；按年估计不当期实绩。种植年份组不能直接等同开割阶段。','The study estimates potential gross output from companions in young and mature stands and dry rubber in mature stands. This is not sales, does not deduct costs, and is not annual observed performance. Stand age is not tapping status.','hn-subnotes'),
+    links([[forestry24,'国家林草局原公布','National forestry agency release'],[forestry25,'海南省发布会原段','Original Hainan government briefing'],[forestry23,'海南林下经济构成原发布','Hainan’s original understory-sector release'],['#src-S26','省林下经济规划','Provincial understory plan'],[qiArticle,'Qi 等正式/调查范围','Qi et al., formal study and coverage'],['#src-S8','原有 Qi 等书目记录','Existing catalogue record for Qi et al.'],[qiInstitute,'热科院原面积分项','Institute area breakdown'],[qiAuthorT4,'作者表的潜在产值','Author table on potential output'],['#hn-located-measurements','幼龄和成龄面积分项表','Young and mature plot areas'],['#h537-study-coverage','调查覆盖范围','Study coverage'],['#agro','回到图表','Return to figures']]));
+  methods.append(agroMethods);
+  if(ag){
+    const header=ag.querySelector('.section-header h2');
+    if(header)replace(header,lang('农林复合与林下经济','Agroforestry and forest understories'));
+    const lead=ag.querySelector('.section-header p');
+    if(lead)replace(lead,lang('林下经济统计与橡胶专项调查分别列示。','Understory statistics and the rubber-specific survey are shown separately.'));
+    const figure=ag.querySelector(':scope>figure');
+    if(figure){
+      ag.querySelector(':scope>.section-header')?.after(figure);
+      const title=figure.querySelector('h3');
+      if(title)replace(title,lang('各类林下经营：面积和产值占比','Understory activities: shares of area and output value'));
+      const year=figure.querySelector('.figtop>.label');
+      if(year)replace(year,[E('span',{class:'hn-sole-value'},'2023')]);
+      const totals=[...figure.querySelectorAll('.two-col h4')];
+      [['面积占比','Share of area','65','万亩','ten thousand mu'],['产值占比','Share of output value','48','亿元','hundred million CNY']].forEach(([z,e,n,uz,ue],i)=>{
+        if(totals[i])replace(totals[i],[...lang(z,e),' · ',valLink(forestry23,n),' ',...lang(uz,ue)]);
+      });
+      readableOriginalTable(figure.querySelector('table'),'横向滚动查看完整构成表','Scroll across for the complete composition table','42rem');
+      const fhead=figure.querySelectorAll('thead th');
+      [['活动','Activity'],['面积（万亩）','Area (ten thousand mu)'],['面积占比','Area share'],['产值（亿元）','Output (hundred million CNY)'],['产值占比','Output share']].forEach(([z,e],i)=>{if(fhead[i])replace(fhead[i],lang(z,e));});
+      const activities=[['林下种植','Cultivation'],['林下养殖','Animal production'],['林下采集','Collection'],['森林景观利用','Forest landscape uses']];
+      for(const [i,r] of [...figure.querySelectorAll('tbody tr')].entries()){
+        if(activities[i]&&r.cells[0])replace(r.cells[0],lang(...activities[i]));
+        for(const [k,td] of [...r.cells].entries())if(k>0){
+          const s=td.textContent.trim(),n=s.replace(/^约\s*/u,'');
+          const rounded=s===n?[]:[...lang('约','About'),' '];
+          replace(td,[...rounded,valLink(forestry23,n)]);
+        }
+      }
+      const fcap=figure.querySelector('figcaption');
+      if(fcap){
+        const ref=fcap.querySelector('a');if(ref)replace(ref,lang('省林业局原发布','Original forestry bureau briefing'));
+        replace(fcap,[...lang('占比由公布的取整数计算，不跨年使用。','Shares are calculated from reported rounded totals and are not carried across years.'),' ',ref]);
+      }
+    }
+    const agTable=ag.querySelector(':scope>.table-block table');
+    if(agTable){
+      readableOriginalTable(agTable,'横向滚动查看完整口径表','Scroll across for all original measures','49rem');
+      const cap=agTable.querySelector('caption');
+      if(cap)replace(cap,lang('按原发布口径分别列示','Original figures by reporting scope'));
+      const heads=[...agTable.querySelectorAll('thead th')];
+      [['范围与时间','Scope and period'],['面积（万亩）','Area (ten thousand mu)'],['产量','Production'],['产值','Output value'],['出处','Source']].forEach(([z,e],i)=>{if(heads[i])replace(heads[i],lang(z,e));});
+      const labels=[['海南林下经济','Hainan forest understory industries','2024'],['海南林下经济','Hainan forest understory industries','2025'],['海南橡胶农林复合','Hainan rubber agroforestry','2024'],['海南＋云南橡胶农林复合（同一研究）','Hainan and Yunnan rubber agroforestry (same study)','']];
+      const areas=[['130',forestry24,'',''],['202',forestry25,'',''],['76.75',qiInstitute,'超过','Over'],['119.28',qiInstitute,'','']];
+      const values=[['60',forestry24,'亿元','hundred million CNY','',''],['101',forestry25,'亿元','hundred million CNY','约','About'],['3.203',qiAuthorT4,'亿美元/年（潜在）','hundred million USD/year (potential)','',''],['61',qiInstitute,'亿元/年（潜在）','hundred million CNY/year (potential)','约','About']];
+      const agRows=[...agTable.querySelectorAll('tbody tr')];
+      const linkNames=[[['国家林草局','National forestry agency']],[['省林业局','Hainan forestry bureau']],[['面积','Area'],['作者稿表','Author table']],[['中国热科院','Chinese Academy of Tropical Agricultural Sciences']]];
+      for(const [i,tr] of agRows.entries()){
+        const [z,en,yr]=labels[i], [n,href,pz,pe]=areas[i], [out,ol,uz,ue,az,ae]=values[i];
+        replace(tr.cells[0],[...lang(z,en),...(yr?[' · ',E('span',{class:'hn-sole-value'},yr),...(i===2?[' ',...lang('发表','publication')]:[])]:[])]);
+        replace(tr.cells[1],[...(pz?[...lang(pz,pe),' ']:[]),valLink(href,n)]);
+        replace(tr.cells[3],[...(az?[...lang(az,ae),' ']:[]),valLink(ol,out),' ',...lang(uz,ue)]);
+        [...tr.cells[4].querySelectorAll('a')].forEach((a,k)=>replace(a,lang(...linkNames[i][k])));
+        if(i===2)replace(tr.cells[2],[...lang('成龄复合胶园潜在干胶约','Potential dry rubber from mature intercropped stands: about'),' ',valLink(qiAuthorT4,'2.80'),' ',...lang('万吨/年','ten thousand tonnes/year'),' (',valLink(qiAuthorT4,'23,316'),' ',...lang('公顷','ha'),' × ',valLink(qiAuthorT4,'1,200'),' kg/ha/',...lang('年','year'),')']);
+      }
+    }
+    ag.querySelector(':scope>.agro')?.remove();
+    const scope=ag.querySelector(':scope>.lens');
+    if(scope)replace(scope,[link('#h537-agro-definitions','查看定义、估算范围和原始出处','Definitions, estimate coverage and original sources')]);
+  }
+
+
   const formerProfile=E('details',{class:'hn-plate',id:'hn-former-profile-header'},[
     E('summary',{},lang('原页面标题与专题目录','Original page headings and topic index')),
     previousBrand,previousTag,previousDeck,legacyNav
@@ -611,9 +806,9 @@ function start(){
     methods.append(E('article',{class:'hn-plate'},[heading('h3',z,en),label(nz,ne,'hn-subnotes'),links([[href,'查看对应图表和直接原文','Open the associated figures and exact sources']])]));
   }
   const hold=E('details',{class:'hn-plate',id:'hn-original-source-on-hold'},[
-    E('summary',{},lang('待原表复核：胶园宽窄行与常规行','Source check pending: double versus single rubber rows')),
-    label('现有说明保留原报所引数值与出处。作者机构确认研究身份和实际配置，但公开入口本次未核到正式产量对照表；不将数字列入本次可靠的新测值，也不作为保产结论。','The existing note retains its figures and attribution. The authors’ institute identifies the study and treatments, but the primary yield comparison table was not available for verification. The values are not promoted into the verified dataset or a yield-protection claim.','hn-subnotes'),
-    links([['https://doi.org/10.1016/j.jclepro.2020.121493','论文正式入口','Publisher record'],['https://www.catasrri.cn/contents/3612/210759.html','作者机构官方成果页','Official author-institute page'],['#v3-rec','原说明','Existing note']])
+    E('summary',{},lang('胶园行距原文核对状态','Rubber row trial source status')),
+    label('期刊正式摘要已核到累计原数，未核到全文方法与正式对照表。因此显示“橡胶产量”，不声称为干胶；不推断保产。','The exact cumulative numbers are verified in the publisher abstract. Full methods and the original comparison table were not verified, so the records are labelled rubber yield, not dry rubber or yield protection.','hn-subnotes'),
+    links([[huangAbstract,'正式摘要的累计数','Publisher abstract with cumulative figures'],['https://www.catasrri.cn/contents/3612/210759.html','作者机构成果页','Author institute study page'],['#h537-rubber-records','回到原数表','Return to case figures']])
   ]);
   methods.append(hold,origSources);
   // Keep any future original content that does not yet have an explicit dashboard slot.
