@@ -21,7 +21,7 @@ export function mountScope543(D, {E, lang, label, heading, link, links, agTab, v
     '这是研究估算的面积分布，与实际割胶、市县台账、样地记录分列。',
     'A research estimate kept separate from tapping records, county statistics and observed plots.');
   age.classList.add('hn-542-scope','hn-543-scope');
-  age.append(E('p',{class:'hn-subnotes'},[...lang('估值参考年：','Valuation reference year: '),val('2022',D.rubberExact)]),bars('原七龄组面积（公顷） / Published areas by age group (ha)',D.rubber.map((r,i)=>[E('span',{},['1–5','6–10','11–15','16–20','21–25','26–30','>30'][i]),r[1],r[2]])),
+  age.append(E('p',{class:'hn-subnotes'},[...lang('估值参考年：','Valuation reference year: '),E('span',{class:'hn-542-number'},valLink(D.rubberExact,'2022'))]),bars('原七龄组面积（公顷） / Published areas by age group (ha)',D.rubber.map((r,i)=>[E('span',{},['1–5','6–10','11–15','16–20','21–25','26–30','>30'][i]),r[1],r[2]])),
     notes('面积单位为公顷；引用方法和原表表头印法不同，见来源说明。树龄不代表开割状态。','Areas are in hectares; see the source note on the table header. Tree age does not establish tapping status.'),
     links([['#h543-crop-methods','核对模型口径','Read the model and source notes']]));
   hosts.get('stage').append(age);
@@ -53,7 +53,7 @@ export function mountScope543(D, {E, lang, label, heading, link, links, agTab, v
   const [b,ld]=[D.baisha,D.ledong];
   field.append(
     tab([['位置与原报条件','Place and reported scope'],['事实量','Reported measure'],['范围','Limit']],[
-    row(lang('白沙县天然橡胶鲜乳胶','Baisha county fresh rubber latex'),[[val('2024',b.link),' · ',val(b.value,b.link),' ',...lang('亿元','hundred million CNY')],lang('县域鲜乳胶产值；不含另报林下值，不等干胶价。','County fresh-latex output value only; excludes the separate understory figure and is not a dry-rubber price.')]),
+    row(lang('白沙县天然橡胶鲜乳胶','Baisha county fresh rubber latex'),[[E('span',{class:'hn-542-number'},valLink(b.link,'2024')),' · ',val(b.value,b.link),' ',...lang('亿元','hundred million CNY')],lang('县域鲜乳胶产值；不含另报林下值，不等干胶价。','County fresh-latex output value only; excludes the separate understory figure and is not a dry-rubber price.')]),
     row(lang('乐东大安镇南木村：槟榔','Nanmu, Ledong: areca nut'),[[val(ld.arecaCount,ld.link),' ',...lang('株（约）','plants, approx.'),' · ',val(ld.arecaAge,ld.link),' ',...lang('年（约）','years, approx.')],lang('现场原列生长期，未证初果；实勘日未给。','Reported as growing at inspection; neither first fruiting nor an exact inspection date is stated.')]),
     row(lang('同一实勘记录：百香果','Same inspection record: passion fruit'),[[val(ld.passionCount,ld.link),' ',...lang('株（约）','plants, approx.'),' · ',val(ld.passionAge,ld.link),' ',...lang('年（约）','year, approx.')],lang('原写“成果期”，不是首采；不证明整宗套种布局。','The listing describes a fruiting stage, not first harvest or a whole-parcel intercropping layout.')]),
     ],610),
