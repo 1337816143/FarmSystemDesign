@@ -7,6 +7,8 @@ import evidence543 from './crop-scope-observations-543.js';
 import {mountScope543} from './crop-scope-observations-ui-543.js';
 import observations544 from './source-observations-544.js';
 import {mountObservations544} from './source-observations-ui-544.js';
+import observations545 from './town-stage-observations-545.js';
+import {mountTownStage545} from './town-stage-observations-ui-545.js';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -931,6 +933,7 @@ function start(){
   mountRegional542(regional542,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountScope543(evidence543,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountObservations544(observations544,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountTownStage545(observations545,{E,lang,label,heading,link,links,agTab,valLink,hosts,methods,preferredLanguage,watchLanguage});
 
 
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
