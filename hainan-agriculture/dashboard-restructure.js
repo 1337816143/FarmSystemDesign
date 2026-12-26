@@ -9,8 +9,8 @@ import observations544 from './source-observations-544.js';
 import {mountObservations544} from './source-observations-ui-544.js';
 import observations545 from './town-stage-observations-545.js';
 import {mountTownStage545} from './town-stage-observations-ui-545.js';
-import rubberEvidence546 from './rubber-stage-evidence-546.js';
-import {mountRubberStage546} from './rubber-stage-evidence-ui-546.js';
+import rubberEvidence546 from './rubber-stage-evidence-546.js?v=5.53';
+import {mountRubberStage546} from './rubber-stage-evidence-ui-546.js?v=5.53';
 import evidence547 from './qionghai-areca-evidence-547.js';
 import {mountQionghaiAreca547} from './qionghai-areca-evidence-ui-547.js';
 import stage548 from './hainan-source-boundaries-548.js';
@@ -21,6 +21,8 @@ import stage551 from './crop-stage-source-records-551.js';
 import {mountCropStage551} from './crop-stage-source-records-ui-551.js';
 import historical552 from './historical-local-stand-552.js';
 import {mountHistorical552} from './historical-local-stand-ui-552.js';
+import estate553 from './historical-estate-stage-553.js?v=5.53';
+import {mountEstate553} from './historical-estate-stage-ui-553.js?v=5.53';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -952,6 +954,7 @@ function start(){
   mountArecaPriceBudget549(areca549,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountCropStage551(stage551,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountEstate553(estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
