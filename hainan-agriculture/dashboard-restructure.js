@@ -9,6 +9,8 @@ import observations544 from './source-observations-544.js';
 import {mountObservations544} from './source-observations-ui-544.js';
 import observations545 from './town-stage-observations-545.js';
 import {mountTownStage545} from './town-stage-observations-ui-545.js';
+import rubberEvidence546 from './rubber-stage-evidence-546.js';
+import {mountRubberStage546} from './rubber-stage-evidence-ui-546.js';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -934,6 +936,7 @@ function start(){
   mountScope543(evidence543,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountObservations544(observations544,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountTownStage545(observations545,{E,lang,label,heading,link,links,agTab,valLink,hosts,methods,preferredLanguage,watchLanguage});
+  mountRubberStage546(rubberEvidence546,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
