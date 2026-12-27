@@ -37,6 +37,8 @@ import data561 from './company-and-field-evidence-561.js?v=5.61';
 import {mount561} from './company-and-field-evidence-ui-561.js?v=5.61';
 import data562 from './field-and-research-evidence-562.js?v=5.62';
 import {mount562} from './field-and-research-evidence-ui-562.js?v=5.62';
+import data563 from './field-and-research-evidence-563.js?v=5.63';
+import {mount563} from './field-and-research-evidence-ui-563.js?v=5.63';
 import {mountPriceAudit557} from './price-audit-ui-557.js?v=5.57';
 
 const E=(tag,attrs={},children=[])=>{
@@ -977,6 +979,7 @@ function start(){
   mount560(data560,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount561(data561,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount562(data562,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mount563(data563,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountPriceAudit557({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
     heading('h3','三亚产量：官方原表与口径','Sanya output: original tables and definitions'),
