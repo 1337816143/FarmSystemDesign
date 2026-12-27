@@ -35,6 +35,7 @@ import local568 from './local-historical-supplement-568.js?v=5.68';
 import local569 from './local-historical-supplement-569.js?v=5.69';
 import local570 from './local-historical-supplement-570.js?v=5.70';
 import local571 from './local-historical-supplement-571.js?v=5.71';
+import local572 from './local-historical-supplement-572.js?v=5.72';
 import data560 from './yearbook-and-areca-sources-560.js?v=5.60';
 import {mount560} from './yearbook-and-areca-ui-560.js?v=5.60';
 import data561 from './company-and-field-evidence-561.js?v=5.61';
@@ -979,7 +980,7 @@ function start(){
   mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountEstate553(estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountCounties554(counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage],context:[...local556.context,...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r)]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage],context:[...local556.context,...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context,...local572.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r)]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   mount560(data560,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
