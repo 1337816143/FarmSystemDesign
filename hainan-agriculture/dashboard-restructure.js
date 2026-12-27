@@ -26,7 +26,8 @@ import {mountEstate553} from './historical-estate-stage-ui-553.js?v=5.53';
 import counties554 from './county-official-crop-554.js?v=5.54';
 import {mountCounties554} from './county-official-crop-ui-554.js?v=5.54';
 import local555 from './local-crop-and-stage-555.js?v=5.55';
-import {mountLocal555} from './local-crop-and-stage-ui-555.js?v=5.55';
+import {mountLocal555} from './local-crop-and-stage-ui-555.js?v=5.56';
+import local556 from './local-crop-and-stage-556.js?v=5.56';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -960,7 +961,7 @@ function start(){
   mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountEstate553(estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountCounties554(counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountLocal555(local555,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountLocal555({...local555,county:[...local555.county,...local556.county],stage:[...local555.stage,...local556.stage],context:local556.context,reference:local556.reference},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
