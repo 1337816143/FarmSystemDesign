@@ -32,6 +32,7 @@ import local557 from './local-crop-and-stage-557.js?v=5.57';
 import local558 from './local-crop-and-stage-558.js?v=5.58';
 import local559 from './local-crop-and-stage-559.js?v=5.59';
 import local568 from './local-historical-supplement-568.js?v=5.68';
+import local569 from './local-historical-supplement-569.js?v=5.69';
 import data560 from './yearbook-and-areca-sources-560.js?v=5.60';
 import {mount560} from './yearbook-and-areca-ui-560.js?v=5.60';
 import data561 from './company-and-field-evidence-561.js?v=5.61';
@@ -242,7 +243,7 @@ function start(){
     valLink(deep(fscPrimary,'乔木林共102606.5'),'102,606.5'),' · ',
     ...lang('其中橡胶面积（无分龄）','Rubber area (no age breakdown)'),' ',
     valLink(deep(fscPrimary,'橡胶面积98803.5'),'98,803.5')
-  ]),label('各龄组原分项与原合计存在末位舍入差，均按原报告保留。','Original group areas and the published total differ by rounding; neither was adjusted.','hn-subnotes'),links([['#h534-age-source','看来源与口径','Sources and definitions']]));
+  ]),label('各龄组原分项与原合计存在末位舍入差，均按原报告保留。','Original group areas and the published total differ by rounding; neither was adjusted.','hn-subnotes'),label('同一认证范围的森林监测报告亦列相同龄组；其认证森林总面积与本表乔木林面积口径不同，不混作龄组分母。','The companion forest monitoring report repeats these age classes; its certified forest total and this table’s tree-stand area are different definitions, not interchangeable denominators.','hn-subnotes'),links([['#h534-age-source','看来源与口径','Sources and definitions'],['https://www.hirub.cn/14914.html?lang=en#:~:text=%E4%B9%94%E6%9C%A8%E6%9E%97%E6%8C%89%E9%BE%84%E7%BB%84%E7%BB%93%E6%9E%84%E5%88%92%E5%88%86','同龄组监测原报告','Companion age-class monitoring report']]));
   hosts.get('stage').append(fscAge);
 
   const observed=agTab('经营现场与样地：不要并入全省数据','Reported operations and plot observations, kept outside province totals','h534-real-production-sites',
@@ -976,7 +977,7 @@ function start(){
   mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountEstate553(estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountCounties554(counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage],context:[...local556.context,...local557.context,...local559.context,...local568.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r)]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage],context:[...local556.context,...local557.context,...local559.context,...local568.context,...local569.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r)]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   mount560(data560,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
