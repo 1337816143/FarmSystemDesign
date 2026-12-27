@@ -45,12 +45,12 @@ export function mount560(D,{E,lang,label,heading,links,agTab,valLink,sourceTable
   function table(cols,rows){const x=sourceTable(cols,rows);x.classList.add('h560-big-table');return x;}
   function optCtl(){
    const el=controls(['h560-year','观察年度','Observation year',[['2023','2023','2023'],['2024','2024','2024']]],
-    ['h560-year-view','查看','View',[['sector','一级行业原产值图','Top-level sector value chart'],['value','完整原产值与构成表','Full original value and share table'],['physical-year_end_area','六种作物年末面积图','Six crops: year-end area chart'],['physical-new_planting_area','六种作物当年新种面积图','Six crops: new planting area chart'],['physical-harvest_area','六种作物收获面积图','Six crops: harvested area chart'],['physical-aggregate_output','五种重量作物产量图（椰果单列）','Five crops by output weight (coconut separately)'],['physical-table','六种作物完整原表','Six crops: complete original source table']]]);
+    ['h560-year-view','查看','View',[['sector','一级行业原产值图','Top-level sector value chart'],['value','完整原产值与构成表','Full original value and share table'],['physical-year_end_area','作物年末面积图','Crop year-end area chart'],['physical-new_planting_area','作物当年新种面积图','Crop new planting area chart'],['physical-harvest_area','作物收获面积图','Crop harvested area chart'],['physical-aggregate_output','重量作物产量图（椰果单列）','Crop output weight (coconut separately)'],['physical-table','作物完整原表','Complete original crop table']]]);
    return el;
   }
   const y=agTab('海南省统计年鉴：原产值层级与作物物量','Hainan statistical yearbooks: gross output hierarchy and crop quantities','h560-yearbook',
-    '观察年度按原表，非年鉴刊年。完整现价原值、原构成及六作物物量可切换。旧公报与正式年鉴同年度同指标是统计版本或精度差异，不是新增独立调查。',
-    'Observation years follow the original tables, not edition years. Switch between reported current-price values, original shares and six crop quantities. Prior bulletins and yearbook figures for the same year and measure represent vintages or precision, not independent surveys.');
+    '观察年度按原表，非年鉴刊年。完整现价原值、原构成及作物物量可切换。旧公报与正式年鉴同年度同指标是统计版本或精度差异，不是新增独立调查。',
+    'Observation years follow the original tables, not edition years. Switch between reported current-price values, original shares and crop quantities. Prior bulletins and yearbook figures for the same year and measure represent vintages or precision, not independent surveys.');
   const yc=optCtl(),yo=E('div',{id:'h560-year-data'});y.append(yc,yo,links([['#h560-source','官方原表和历史口径','Official tables and version definitions']]));hosts.get('crop').prepend(y);
   const years=yc.querySelector('#h560-year'),view=yc.querySelector('#h560-year-view');
   const measure=[['year_end_area','年末面积','Year-end area'],['new_planting_area','当年新种','New planting area'],['harvest_area','收获面积','Harvested area'],['aggregate_output','产品量','Output']];
@@ -79,7 +79,7 @@ export function mount560(D,{E,lang,label,heading,links,agTab,valLink,sourceTable
        const x=P.find(q=>q.c===r.c&&q.m===m);
        return td([valLink(x.u,x.v),' ',units(x.unit),x.same?E('small',{class:'h560-sub'},lang('旧值的原单位复核，非第二观测','Original-unit corroboration of existing value, not another observation')):null],pc[i+1]);
      })]);
-    })),label('年末、新种、收获和产量为不同量。重量原表未注鲜干；椰果量为计数。收获面积不等于实际首采、首次割胶或龄组。','Year-end area, new plantings, harvested area and output are different measures. The source does not specify fresh/dry weight. Coconut is a count. Harvested area does not establish first harvest, first tapping or an age group.','hn-subnotes'));return;
+    })),label('年末、新种、收获和产量为不同量。重量原表未注鲜干；椰果量为计数。收获面积不等于实际首采、首次割胶或龄组。胡椒仅在已核正式年鉴的相应年度列示；原月报另有同年度统计版本，年末面积小于收获面积也不能用两者相减估计阶段。','Year-end area, new plantings, harvested area and output are different measures. The source does not specify fresh/dry weight. Coconut is a count. Harvested area does not establish first harvest, first tapping or an age group. Black pepper is shown only for the verified yearbook year; the earlier monthly bulletin is a separate statistical vintage. Smaller year-end than harvested area is not a stage decomposition.','hn-subnotes'));return;
    }
    const m=v.slice('physical-'.length),values=P.filter(x=>x.m===m),same=values.filter(x=>x.unit==='万个'),r=values.filter(x=>x.unit!=='万个'),max=Math.max(...r.map(x=>+x.v));
    yo.replaceChildren(E('ul',{class:'h560-bar'},r.map(x=>pairBar(L(x.z,x.e),x.v,x.u,max,{'data-h560-cropbar':x.c}))),units(r[0].unit),
@@ -139,7 +139,7 @@ export function mount560(D,{E,lang,label,heading,links,agTab,valLink,sourceTable
   }
   sc.append(E('p',{class:'hn-subnotes'},[
     L('上一公报已有同年总量','The previous bulletin already has the same total'),' ',B('2023'),' · ',L('不新增独立值；后一年度初步与正式年鉴不等','No new independent value. The next year differs between the preliminary bulletin and yearbook'),' ',valLink(D.value['2024'][0].u,'2605.41'),' / ',B('2605.38'),' ',L('亿元，原口径并列。','100 million CNY, two published vintages.')
-  ]),label('六种作物收获面积或年产量的前期资料仍保留，不与年鉴同指标加倍计数；年末面积和当年新植是不同流量／存量。橡胶的原公顷数精确复核旧万亩转换。','Earlier harvested-area or annual-output values remain available, not doubled with the same yearbook measures. Year-end area and new planting are different stock/flow quantities. The original rubber hectares corroborate the earlier converted area.','hn-subnotes'),
+  ]),label('作物收获面积或年产量的前期资料仍保留，不与年鉴同指标加倍计数；年末面积和当年新植是不同流量／存量。橡胶的原公顷数精确复核旧万亩转换。','Earlier harvested-area or annual-output values remain available, not doubled with the same yearbook measures. Year-end area and new planting are different stock/flow quantities. The original rubber hectares corroborate the earlier converted area.','hn-subnotes'),
    heading('h4','原槟榔调查选样范围','Original areca selection and coverage'),
    table([['原范围指标','Original frame measure'],['原报值','Reported figure']],D.scope.map((r,i)=>E('tr',{'data-h560-scope':i},[E('th',{scope:'row'},L(r.z,r.e)),td([valLink(r.u,r.v),' ',units(r.unit)],['原报值','Reported figure'])]))),
    E('p',{class:'hn-subnotes'},[L('正文原称树龄范围','Text reports age range'),' ',B('7–22'),' ',L('年；表1实际编号','years; Table 1 accessions show'),' ',B('7–35'),' ',L('年。其中超过正文上限的编号','years. IDs exceeding the text’s upper limit'),' ',B('11'),' ',L('份（据表1计算）。候选资源、叶样和重发园的分母均分开，不算流行率、始果率或省域树龄。','(computed from Table 1). Accessions, leaves and affected orchards are different denominators; no disease prevalence, first bearing or provincial age distribution.')]),
