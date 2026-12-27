@@ -4,7 +4,7 @@ import {locatedMeasurements,scopeMeasurements} from './located-measurements.js';
 import regional542 from './regional-observations-542.js';
 import {mountRegional542} from './regional-observations-ui-542.js';
 import evidence543 from './crop-scope-observations-543.js';
-import {mountScope543} from './crop-scope-observations-ui-543.js?v=5.52';
+import {mountScope543} from './crop-scope-observations-ui-543.js?v=5.61';
 import observations544 from './source-observations-544.js';
 import {mountObservations544} from './source-observations-ui-544.js';
 import observations545 from './town-stage-observations-545.js';
@@ -33,6 +33,8 @@ import local558 from './local-crop-and-stage-558.js?v=5.58';
 import local559 from './local-crop-and-stage-559.js?v=5.59';
 import data560 from './yearbook-and-areca-sources-560.js?v=5.60';
 import {mount560} from './yearbook-and-areca-ui-560.js?v=5.60';
+import data561 from './company-and-field-evidence-561.js?v=5.61';
+import {mount561} from './company-and-field-evidence-ui-561.js?v=5.61';
 import {mountPriceAudit557} from './price-audit-ui-557.js?v=5.57';
 
 const E=(tag,attrs={},children=[])=>{
@@ -971,6 +973,7 @@ function start(){
 
 
   mount560(data560,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mount561(data561,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountPriceAudit557({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
     heading('h3','三亚产量：官方原表与口径','Sanya output: original tables and definitions'),
