@@ -47,6 +47,8 @@ import local581 from './local-historical-supplement-581.js?v=5.81';
 import local582 from './local-historical-supplement-582.js?v=5.82';
 import local583 from './local-historical-supplement-583.js?v=5.83';
 import local584 from './local-historical-supplement-584.js?v=5.84';
+import data585 from './rubber-plantation-research-585.js?v=5.85';
+import {mount585} from './rubber-plantation-research-ui-585.js?v=5.85';
 import data560 from './yearbook-and-areca-sources-560.js?v=5.74';
 import {mount560} from './yearbook-and-areca-ui-560.js?v=5.74';
 import data561 from './company-and-field-evidence-561.js?v=5.61';
@@ -1002,6 +1004,7 @@ function start(){
   mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage,...local576.stage,...local579.stage,...local583.stage],context:[...local556.context.map(g=>g.id!==local583.qiongzhongClarification.id?g:{...g,rule:g.rule.map((t,i)=>t+" "+local583.qiongzhongClarification.rule[i]),extraSources:[...(g.extraSources||[]),local583.qiongzhongClarification.url],rows:g.rows.map(r=>r.id!==local583.qiongzhongClarification.row?r:{...r,name:local583.qiongzhongClarification.name,loc:local583.qiongzhongClarification.loc})}),...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context,...local572.context,...local574.context,...local575.context,...local576.context,...local577.context,...local578.context,...local580.context,...local581.context,...local582.context,...local584.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r),...local580.reference]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
+  mount585(data585,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount560(data560,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount561(data561,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount562(data562,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
