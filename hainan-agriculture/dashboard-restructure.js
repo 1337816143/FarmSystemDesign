@@ -68,6 +68,7 @@ import data564 from './historical-operating-evidence-564.js?v=5.64';
 import {mount564} from './historical-operating-evidence-ui-564.js?v=5.64';
 import {mountPriceAudit557} from './price-audit-ui-557.js?v=5.57';
 import {data595,mount595} from './rubber-contract-monitoring-595.js?v=5.95';
+import {data596,mount596} from './perennial-yearbook-evidence-596.js?v=5.96';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -953,7 +954,7 @@ function start(){
   const h541CropEN={'菠萝':'Pineapple','芒果':'Mango','香蕉':'Banana','火龙果':'Dragon fruit','天然橡胶（干胶）':'Natural rubber (dry)','椰子（果实）':'Coconut fruit','槟榔（干果）':'Arecanut (dry)'};
   const h541OutUnit=[['吨','t'],['万个','10,000 fruit']];
   const n541=(v)=>{const d=v.includes('.')?v.split('.')[1].length:0; return Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});};
-  const annual541=agTab('三亚：七种作物年末面积与产量','Sanya: year-end area and output for seven crops','h541-sanya-annual',
+  const annual541=agTab('三亚：七种作物面积与产量','Sanya: area and output for seven crops','h541-sanya-annual',
    '市统计局原表。面积采用原表“播种（累计）/期末收获面积”合列，不是种植总面积；椰子计果数，其他作物按重量。年度为原统计年，不是次年发布年。',
    'Original Sanya Statistics Bureau releases. The area column is the source’s combined cumulative-sown / end-period-harvested field, not total planted area. Coconut is counted as fruit; other products are measured by weight. Years are observation years, not publication years.');
   const numeric541=(q,k,suffix='')=>{
@@ -1055,6 +1056,7 @@ function start(){
   mount563(data563,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount564(data564,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount595(data595,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mount596(data596,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountPriceAudit557({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
     heading('h3','三亚产量：官方原表与口径','Sanya output: original tables and definitions'),
