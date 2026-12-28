@@ -52,6 +52,7 @@ import local587 from './local-historical-supplement-587.js?v=5.87';
 import local589 from './local-historical-supplement-589.js?v=5.89';
 import local590 from './local-historical-supplement-590.js?v=5.90';
 import local591 from './local-historical-supplement-591.js?v=5.91';
+import local592 from './local-historical-supplement-592.js?v=5.92';
 import data585 from './rubber-plantation-research-585.js?v=5.85';
 import {mount585} from './rubber-plantation-research-ui-585.js?v=5.85';
 import data560 from './yearbook-and-areca-sources-560.js?v=5.74';
@@ -1023,7 +1024,7 @@ function start(){
   mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountEstate553(estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountCounties554(counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage,...local576.stage,...local579.stage,...local583.stage,...local586.stage,...local587.stage,...local589.stage,...local590.stage],context:[...local556.context.map(g=>g.id!==local583.qiongzhongClarification.id?g:{...g,rule:g.rule.map((t,i)=>t+" "+local583.qiongzhongClarification.rule[i]),extraSources:[...(g.extraSources||[]),local583.qiongzhongClarification.url],rows:g.rows.map(r=>r.id!==local583.qiongzhongClarification.row?r:{...r,name:local583.qiongzhongClarification.name,loc:local583.qiongzhongClarification.loc})}),...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context,...local572.context,...local574.context,...local575.context,...local576.context,...local577.context,...local578.context,...local580.context,...local581.context,...local582.context,...local584.context,...local586.context,...local587.context,...local589.context,...local591.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r),...local580.reference]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage,...local576.stage,...local579.stage,...local583.stage,...local586.stage,...local587.stage,...local589.stage,...local590.stage],context:[...local556.context.map(g=>g.id!==local583.qiongzhongClarification.id?g:{...g,rule:g.rule.map((t,i)=>t+" "+local583.qiongzhongClarification.rule[i]),extraSources:[...(g.extraSources||[]),local583.qiongzhongClarification.url],rows:g.rows.map(r=>r.id!==local583.qiongzhongClarification.row?r:{...r,name:local583.qiongzhongClarification.name,loc:local583.qiongzhongClarification.loc})}),...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context,...local572.context,...local574.context,...local575.context,...local576.context,...local577.context,...local578.context,...local580.context,...local581.context,...local582.context,...local584.context,...local586.context,...local587.context,...local589.context,...local591.context,...local592.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r),...local580.reference]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   {
@@ -1032,6 +1033,15 @@ function start(){
     if(section) section.append(E('div',{class:'hn-subnotes',id:'h591-wanning-yearbook-crosscheck'},[
       label(w.explanation[0],w.explanation[1]),
       links([[w.pdf,...w.sourceLoc],['#h555-row-wanning-yearbook24-rubber-harvested','万宁橡胶面积原数','Wanning rubber area figures'],['#h555-row-wanning-yearbook24-coconut-year-end','万宁椰子面积原数','Wanning coconut area figures']])
+    ]));
+  }
+
+  {
+    const w=local592.crosscheck;
+    const oldReport=document.querySelector('#h59-regional-values');
+    if (oldReport) oldReport.append(E('div',{class:'hn-subnotes',id:'h592-ledong-areca-source-conflict'},[
+      label(w.explanation[0],w.explanation[1]),
+      links([[w.yearbook,...w.yearbookLoc],[w.media,...w.mediaLoc],['#h555-row-le2024-yearbook-areca-harvested','乐东年鉴收获面积原数','Ledong yearbook harvested-area figure'],['#h555-row-wn2024-yearbook-areca-output','万宁年鉴总产量原数','Wanning yearbook total output figure']])
     ]));
   }
 
