@@ -242,6 +242,246 @@ export const data593={
       ]
     },
     {
+      "id": "2025-Jan–Sep",
+      "name": [
+        "2025年前三季度",
+        "January–September 2025"
+      ],
+      "published": "2025-11-27",
+      "scope": [
+        "2025年1–9月累计，同比原比2024年前三季度；花卉两产量字段原横杠。",
+        "January–September 2025 compared with January–September 2024; two flower-output fields are dashed in the source."
+      ],
+      "sourceLabel": [
+        "海南统计月报2025年9月（第415期）印5",
+        "Hainan statistical monthly report, September 2025 (No. 415), printed p. 5"
+      ],
+      "url": "https://www.hainan.gov.cn/hainan/tjgb/202511/9b2de078e3714725b9c4d8f22f7ec48f/files/f7760024530c44c1a4b927925186c883.pdf#page=7",
+      "rows": [
+        {
+          "id": "vegetables",
+          "name": [
+            "蔬菜（含菜用瓜）",
+            "Vegetables (including vegetable melons)"
+          ],
+          "kind": "vegetables",
+          "area": "322.48",
+          "output": "541.33",
+          "outputUnit": "万吨",
+          "areaYoY": "-0.3",
+          "outputYoY": "2.8"
+        },
+        {
+          "id": "fruit-total",
+          "name": [
+            "水果",
+            "Fruit total"
+          ],
+          "kind": "fruit-total",
+          "area": "329.79",
+          "output": "555.40",
+          "outputUnit": "万吨",
+          "areaYoY": "4.0",
+          "outputYoY": "6.2"
+        },
+        {
+          "id": "melon-fruit",
+          "name": [
+            "瓜果类（指果用瓜）",
+            "Melon fruit"
+          ],
+          "kind": "melon-fruit",
+          "area": "62.38",
+          "output": "150.10",
+          "outputUnit": "万吨",
+          "areaYoY": "6.9",
+          "outputYoY": "7.1"
+        },
+        {
+          "id": "fruit-orchard",
+          "name": [
+            "园林水果",
+            "Orchard fruits"
+          ],
+          "kind": "fruit-orchard",
+          "area": "267.41",
+          "output": "405.30",
+          "outputUnit": "万吨",
+          "areaYoY": "3.3",
+          "outputYoY": "5.9"
+        },
+        {
+          "id": "banana",
+          "name": [
+            "香蕉",
+            "Banana"
+          ],
+          "kind": "banana",
+          "area": "44.38",
+          "output": "107.74",
+          "outputUnit": "万吨",
+          "areaYoY": "3.7",
+          "outputYoY": "4.7"
+        },
+        {
+          "id": "pineapple",
+          "name": [
+            "菠萝",
+            "Pineapple"
+          ],
+          "kind": "pineapple",
+          "area": "29.92",
+          "output": "75.15",
+          "outputUnit": "万吨",
+          "areaYoY": "18.5",
+          "outputYoY": "19.9"
+        },
+        {
+          "id": "mango",
+          "name": [
+            "芒果",
+            "Mango"
+          ],
+          "kind": "mango",
+          "area": "89.82",
+          "output": "96.82",
+          "outputUnit": "万吨",
+          "areaYoY": "-1.2",
+          "outputYoY": "4.1"
+        },
+        {
+          "id": "lychee",
+          "name": [
+            "荔枝",
+            "Lychee"
+          ],
+          "kind": "lychee",
+          "area": "32.74",
+          "output": "22.65",
+          "outputUnit": "万吨",
+          "areaYoY": "7.5",
+          "outputYoY": "15.3"
+        },
+        {
+          "id": "longan",
+          "name": [
+            "龙眼",
+            "Longan"
+          ],
+          "kind": "longan",
+          "area": "11.33",
+          "output": "6.63",
+          "outputUnit": "万吨",
+          "areaYoY": "14.5",
+          "outputYoY": "11.8"
+        },
+        {
+          "id": "citrus",
+          "name": [
+            "柑橘橙柚",
+            "Citrus (as grouped)"
+          ],
+          "kind": "citrus",
+          "area": "8.20",
+          "output": "11.93",
+          "outputUnit": "万吨",
+          "areaYoY": "1.5",
+          "outputYoY": "3.0"
+        },
+        {
+          "id": "wax-apple",
+          "name": [
+            "莲雾",
+            "Wax apple"
+          ],
+          "kind": "wax-apple",
+          "area": "4.85",
+          "output": "8.43",
+          "outputUnit": "万吨",
+          "areaYoY": "2.2",
+          "outputYoY": "4.7"
+        },
+        {
+          "id": "dragon-fruit",
+          "name": [
+            "火龙果",
+            "Dragon fruit"
+          ],
+          "kind": "dragon-fruit",
+          "area": "9.95",
+          "output": "23.60",
+          "outputUnit": "万吨",
+          "areaYoY": "-19.8",
+          "outputYoY": "-19.4"
+        },
+        {
+          "id": "flowers",
+          "name": [
+            "花卉",
+            "Flowers"
+          ],
+          "kind": "flowers",
+          "area": "11.56",
+          "output": null,
+          "outputUnit": null,
+          "areaYoY": "-14.9",
+          "outputYoY": null
+        },
+        {
+          "id": "rubber",
+          "name": [
+            "橡胶",
+            "Rubber"
+          ],
+          "kind": "rubber",
+          "area": "551.20",
+          "output": "21.22",
+          "outputUnit": "万吨",
+          "areaYoY": "-5.5",
+          "outputYoY": "-6.8"
+        },
+        {
+          "id": "coconut",
+          "name": [
+            "椰子",
+            "Coconut"
+          ],
+          "kind": "coconut",
+          "area": "44.46",
+          "output": "24412.61",
+          "outputUnit": "万个",
+          "areaYoY": "2.0",
+          "outputYoY": "2.4"
+        },
+        {
+          "id": "pepper",
+          "name": [
+            "胡椒",
+            "Pepper"
+          ],
+          "kind": "pepper",
+          "area": "27.06",
+          "output": "3.33",
+          "outputUnit": "万吨",
+          "areaYoY": "-4.3",
+          "outputYoY": "-4.1"
+        },
+        {
+          "id": "areca",
+          "name": [
+            "槟榔",
+            "Areca palm"
+          ],
+          "kind": "areca",
+          "area": "148.01",
+          "output": "20.48",
+          "outputUnit": "万吨",
+          "areaYoY": "8.0",
+          "outputYoY": "3.1"
+        }
+      ]
+    },
+    {
       "id": "2026-Jan–Sep",
       "name": [
         "2026年前三季度",
@@ -580,6 +820,46 @@ export const data593={
         "Previously recorded approximate reported output value: additional report link"
       ]
     }
+  ],
+  "q3Audit": [
+    {
+      "id": "vegetables",
+      "name": [
+        "蔬菜（含菜用瓜）：总产量（万吨）",
+        "Vegetables (including vegetable melons): total output (10,000 t)"
+      ],
+      "unit": [
+        "总产量（万吨）",
+        "Total output (10,000 t)"
+      ],
+      "old": "541.33",
+      "new": "556.02",
+      "reported": "2.8",
+      "computed": "2.71369",
+      "low": "2.71181",
+      "high": "2.71556",
+      "oldUrl": "https://www.hainan.gov.cn/hainan/tjgb/202511/9b2de078e3714725b9c4d8f22f7ec48f/files/f7760024530c44c1a4b927925186c883.pdf#page=7",
+      "newUrl": "https://www.hainan.gov.cn/hainan/tjgb/202611/0a8d5d6acb5e401ca80452ad9f546573/files/f78f6bf294644646bca0dd7db83eaad0.pdf#page=7"
+    },
+    {
+      "id": "flowers",
+      "name": [
+        "花卉：收获面积（万亩）",
+        "Flowers: harvested area (10,000 mu)"
+      ],
+      "unit": [
+        "收获面积（万亩）",
+        "Harvested area (10,000 mu)"
+      ],
+      "old": "11.56",
+      "new": "11.56",
+      "reported": "-6.8",
+      "computed": "0.00000",
+      "low": "-0.08647",
+      "high": "0.08654",
+      "oldUrl": "https://www.hainan.gov.cn/hainan/tjgb/202511/9b2de078e3714725b9c4d8f22f7ec48f/files/f7760024530c44c1a4b927925186c883.pdf#page=7",
+      "newUrl": "https://www.hainan.gov.cn/hainan/tjgb/202611/0a8d5d6acb5e401ca80452ad9f546573/files/f78f6bf294644646bca0dd7db83eaad0.pdf#page=7"
+    }
   ]
 };
 /* Provincial monthly-report facts: each period is independent; raw figures and original missing cells are retained. */
@@ -591,15 +871,15 @@ export function mountPeriodic593(D,{E,lang,label,heading,links,agTab,valLink,sou
   const val=(value,url)=>E('span',{class:'hn-542-number'},valLink(url,value));
   const ref=(u,z,e)=>E('a',{href:u,target:'_blank',rel:'noopener noreferrer'},lang(z,e));
   const m={area:['收获面积（万亩）','Harvested area (10,000 mu)'],tonnes:['总产量（万吨）','Total output (10,000 tonnes)'],coconut:['椰子产量（万个）','Coconut output (10,000 fruits)'],areaYoY:['收获面积：比上年同期增减（%）','Harvested area: year-on-year change (%)'],outputYoY:['总产量：比上年同期增减（%）','Output: year-on-year change (%)']};
-  const period=agTab('省域农业生产：两期官方统计月报','Provincial crop production: two official statistical periods','h593-official-periods','两期原报收获面积、总产量及各自同比；不同累计长度独立展示，不连接成年际趋势。','Published harvested area, output and year-on-year changes. Different cumulative periods are shown separately; no annual trend is inferred.');
+  const period=agTab('省域农业生产：三期官方统计月报','Provincial crop production: three official statistical periods','h593-official-periods','三期原报收获面积、总产量及各自同比；可选相同累计长度的两年前三季度对照，不将上半年连接成年际趋势。','Published harvested area, output and year-on-year changes. Compare matching nine-month periods separately; do not turn the half-year into an annual trend.');
   period.classList.add('hn-542-scope','hn-543-scope');
-  const pvals=D.periods.map(p=>[p.id,...p.name]);const [pc,pick]=form('h593-period','报告期','Reporting period',[pvals[0],pvals[1],['both','两期分列（不同累计长度）','Both periods, separately']],draw);
+  const pvals=D.periods.map(p=>[p.id,...p.name]);const [pc,pick]=form('h593-period','报告期','Reporting period',[...pvals,['q3pair','两年前三季度（同累计期对照）','Matching January–September periods'],['both','三期分列（不接不同累计长度）','All three periods, separately']],draw);
   const [mc,metric]=form('h593-metric','图表指标','Chart measure',Object.entries(m).map(([k,v])=>[k,...v]),draw);
   const [vc,view]=form('h593-view','数据视图','Data view',[['plot','图表','Chart'],['table','完整原表字段','All reported fields']],draw);
   const content=E('div',{id:'h593-period-content'});content.style.minWidth='0';
   function valFor(row,key){if(key==='tonnes')return row.outputUnit==='万吨'?row.output:null;if(key==='coconut')return row.outputUnit==='万个'?row.output:null;return row[key];}
-  function plot(p,k){
-    const rs=p.rows.filter(r=>valFor(r,k)!==null);const signed=k==='areaYoY'||k==='outputYoY';const max=Math.max(1,...rs.map(r=>Math.abs(Number(valFor(r,k)))));
+  function plot(p,k,commonScale=null){
+    const rs=p.rows.filter(r=>valFor(r,k)!==null);const signed=k==='areaYoY'||k==='outputYoY';const max=commonScale??Math.max(1,...rs.map(r=>Math.abs(Number(valFor(r,k)))));
     const bars=E('ul',{class:'hn-542-bars','aria-label':text(...m[k]),'data-h593-plot':p.id});
     for(const r of rs){const raw=valFor(r,k);const v=Number(raw);const bar=E('span',{class:'hn-542-barrail','aria-hidden':'true'});bar.style.position='relative';bar.style.minWidth='0';bar.style.overflow='hidden';
       const fill=E('span',{class:'hn-542-barfill'});fill.style.position='absolute';fill.style.top='0';fill.style.height='100%';fill.style.width=(Math.abs(v)/max*(signed?50:100))+'%';fill.style.left=signed?((v<0?50-Math.abs(v)/max*50:50)+'%'):'0';if(v<0)fill.style.background='#bd6847';
@@ -613,12 +893,17 @@ export function mountPeriodic593(D,{E,lang,label,heading,links,agTab,valLink,sou
     const unit=r.outputUnit==='万吨'?['万吨','10,000 t']:['万个','10,000 fruits'];const cell=(v,k)=>v===null?E('td',{'data-h593-missing':k,'aria-label':p.id==='2025-H1'?'原空白 / Blank in source':'原横杠 / Dash in source'},'—'):E('td',{'data-h593-key':k,'data-h593-raw':v},[val(v,p.url),...(k==='output'?[' ',...lang(...unit)]:[])]);
     const h=E('th',{scope:'row'},lang(...r.name));if(r.kind==='fruit-total'||r.kind==='fruit-orchard')h.style.fontWeight='700';return E('tr',{'data-h593-row':r.id},[h,cell(r.area,'area'),cell(r.output,'output'),cell(r.areaYoY,'areaYoY'),cell(r.outputYoY,'outputYoY')]);
   });const tab=sourceTable(columns,rows);tab.setAttribute('data-h593-table',p.id);tab.style.maxWidth='100%';tab.style.overflowX='auto';tab.querySelector('table').style.minWidth='660px';return tab;}
-  function draw(){const periods=pick.value==='both'?D.periods:D.periods.filter(p=>p.id===pick.value);metric.disabled=view.value==='table';content.replaceChildren();
+  function auditTable(){
+    const box=E('section',{id:'h594-q3-audit'},[heading('h4','同累计期原同比核对（不改原报）','Matching-period reported-change check (original unchanged)'),label('由两个报告已显示的绝对数复算，33个可比较格中31个与原同比及显示精度相容、2个不相容；统计基数修订或其他原因原未说明。花卉两期产量原缺，不参加复算。下面原数和复算数字均清楚分列。','Recalculation uses published displayed absolutes: 31 of 33 comparable cells agree with the reported rate and displayed rounding precision; two do not. The reports do not document a revised base or other explanation. Flower output is missing and excluded. Reported and calculated figures remain separate.','hn-subnotes')]);
+    const rows=D.q3Audit.map(r=>E('tr',{'data-h594-audit':r.id},[E('th',{scope:'row'},lang(...r.name)),E('td',{'data-h594-old':r.old},val(r.old,r.oldUrl)),E('td',{'data-h594-new':r.new},val(r.new,r.newUrl)),E('td',{'data-h594-reported':r.reported},val(r.reported,r.newUrl)),E('td',{'data-h594-computed':r.computed},r.computed+'%'),E('td',{},r.low+'% – '+r.high+'%')]));
+    const at=sourceTable([['指标（原单位）','Measure (original unit)'],['2025年前三季度原值','2025 Jan–Sep reported'],['2026年前三季度原值','2026 Jan–Sep reported'],['2026原报同比（%）','2026 reported YoY (%)'],['显示值复算（%）','Recalculated (%)'],['原值舍入可能范围','Range under source rounding']],rows);at.style.overflowX='auto';at.querySelector('table').style.minWidth='860px';box.append(at);return box;
+  }
+  function draw(){const periods=pick.value==='both'?D.periods:pick.value==='q3pair'?D.periods.filter(p=>p.id.endsWith('Jan–Sep')):D.periods.filter(p=>p.id===pick.value);const k=metric.value;const commonScale=pick.value==='q3pair'?Math.max(1,...periods.flatMap(p=>p.rows.map(r=>valFor(r,k)).filter(v=>v!==null).map(v=>Math.abs(Number(v))))):null;metric.disabled=view.value==='table';content.replaceChildren();if(pick.value==='q3pair')content.append(label('相同累计期对照：所选指标两图使用同一数值比例尺。各原同比的基期仍为各自上一年同期；发布同比与两册显示值复算的差异见下方。','Matching periods: the two charts use one common scale for the selected metric. Published growth still uses each report’s own prior-year base; rounding differences are listed below.','hn-subnotes'));
     for(const p of periods){const title=E('h4',{class:'hn-sole-value'},lang(...p.name));const box=E('section',{'data-h593-period-block':p.id},[title,label(...p.scope,'hn-subnotes')]);box.style.minWidth='0';
-      if(view.value==='plot'){box.append(heading('h5',...m[metric.value]),plot(p,metric.value));if(metric.value==='outputYoY'||metric.value==='tonnes'||metric.value==='coconut')box.append(label('花卉原产量缺值；椰子按果数另列，不同物理单位不并图。','Flower output is unavailable; coconut counts are separate from output by weight.','hn-subnotes'));}
+      if(view.value==='plot'){box.append(heading('h5',...m[metric.value]),plot(p,metric.value,commonScale));if(metric.value==='outputYoY'||metric.value==='tonnes'||metric.value==='coconut')box.append(label('花卉原产量缺值；椰子按果数另列，不同物理单位不并图。','Flower output is unavailable; coconut counts are separate from output by weight.','hn-subnotes'));}
       else{box.append(label('完整原字段；手机可横滑。花卉产量／产量同比的原空白或横杠保持缺值。','All published fields; swipe the table sideways on phones. Blank or dashed flower-output cells remain missing.','hn-subnotes'),table(p));}
       box.append(links([[p.url,'原统计表（精确PDF页）','Original statistical table (exact PDF page)'],['#h593-methods','口径与来源','Definitions and source notes']]));content.append(box);
-    }visible(content);
+    }if(pick.value==='q3pair'||pick.value==='both')content.append(auditTable());visible(content);
   }
   period.append(E('div',{class:'hn-542-controls'},[pc,mc,vc]),content,label('水果合计含果用瓜与园林水果，后者下列具体水果；不重复加总。收获面积不是实际开割或树龄阶段。','Fruit totals include melons and orchard fruits; individual fruits are nested under orchard fruits. Do not add these hierarchy levels. Harvested area is not actual tapping or an age stage.','hn-subnotes'));
   hosts.get('crop').prepend(period);
@@ -630,13 +915,13 @@ export function mountPeriodic593(D,{E,lang,label,heading,links,agTab,valLink,sou
   sanya.classList.add('hn-542-scope','hn-543-scope');
   const sr2=D.sanya.map(r=>E('tr',{'data-h593-sanya':r.id},[E('th',{scope:'row'},lang(...r.name)),E('td',{'data-h593-raw':r.value},[val(r.value,r.url),' ',...lang(...r.unit)]),E('td',{},lang(...r.scope))]));
   const sya=sourceTable([['原指标','Reported measure'],['原值','Published value'],['口径','Scope']],sr2);sya.style.overflowX='auto';sya.querySelector('table').style.minWidth='475px';sanya.append(sya,links([['#h593-methods','查看活动报道原证及历史口径','Read report and prior-source scope']]));hosts.get('territory').append(sanya);
-  const src=E('section',{id:'h593-methods',class:'hn-plate hn-542-scope hn-543-scope'},[heading('h3','两期省级原表、经济统计及三亚报道的口径','Sources and definitions for provincial reports and Sanya context'),
-    label('海南省统计局及国家统计局海南调查总队《海南统计月报》：上半年与前三季度发布资料各一张完整原事实表。比上年同期列的基数分别是上一年上半年与上一年前三季度。椰子原产量为万个，其余有数产品为万吨；槟榔、橡胶总产量原列不另注明鲜干。原花卉上半年产量和同比为空，前三季度同列为横杠，均保持缺值。','Hainan statistical monthly reports from the provincial bureau and the NBS Hainan Survey office. The year-on-year reference is the preceding year’s corresponding period, not the other displayed period. Coconut output is in 10,000 fruits; other reported products are in 10,000 tonnes. The rubber/areca table does not separately specify fresh or dried form. Flower output and change are blank in the half-year report and dashed in the later report; both are missing.','hn-subnotes'),
+  const src=E('section',{id:'h593-methods',class:'hn-plate hn-542-scope hn-543-scope'},[heading('h3','三期省级原表、经济统计及三亚报道的口径','Sources and definitions for provincial reports and Sanya context'),
+    label('海南省统计局及国家统计局海南调查总队《海南统计月报》：上半年一张、两个年份前三季度各一张完整原事实表。比上年同期列的基数分别是上一年上半年与上一年前三季度。椰子原产量为万个，其余有数产品为万吨；槟榔、橡胶总产量原列不另注明鲜干。原花卉上半年产量和同比为空，前三季度同列为横杠，均保持缺值。','Hainan statistical monthly reports from the provincial bureau and the NBS Hainan Survey office. The year-on-year reference is the preceding year’s corresponding period, not the other displayed period. Coconut output is in 10,000 fruits; other reported products are in 10,000 tonnes. The rubber/areca table does not separately specify fresh or dried form. Flower output and change are blank in the half-year report and dashed in both nine-month reports; both are missing.','hn-subnotes'),
     ...D.periods.map(p=>E('p',{class:'hn-subnotes'},[E('span',{class:'hn-sole-value'},p.published),' · ',...lang(...p.name),' · ',ref(p.url,...p.sourceLabel)])),
     label('种植业产值的绝对数按现行价格、增长速度按可比价格；原表不是单品一产清单，不能分摊或乘价格估算各作物。','The crop-sector totals use current prices for absolute value and comparable prices for growth. Neither report provides individual-crop primary-production values, so no ranking or implicit price multiplication is justified.','hn-subnotes'),
     ...D.sector.map(p=>E('p',{class:'hn-subnotes'},[...lang(...p.name),' · ',ref(p.url,...p.sourceLabel)])),
     label('三亚市农业农村局的2026年芒果节活动报道；旧的种植面积及接近同额的产值仅增加本出处交叉参照，不重复建旧值。新增的是此前未存的原报面积份额和约年产量（统计自然年未述）、以及2025品牌评估层；不同旧年度或报道不得拼趋势。','The 2026 event report is an additional source for already recorded approximate area and value, not a duplicate record. Only the newly verified area share, approximate annual output (reference year not stated), and separate 2025 brand appraisal are added. Do not combine prior reporting versions in a trend.','hn-subnotes'),
-    links(D.sanyaExisting.map(r=>[r.url,...r.name,{target:'_blank',rel:'noopener noreferrer'}]).concat([['#h593-official-periods','回两期省表','Back to provincial periods'],['#h593-planting-sector','回种植业背景','Back to crop-sector context'],['#h593-sanya-report','回三亚报道','Back to Sanya report']]))]);methods.append(src);
+    links(D.sanyaExisting.map(r=>[r.url,...r.name,{target:'_blank',rel:'noopener noreferrer'}]).concat([['#h593-official-periods','回三期省表','Back to provincial periods'],['#h593-planting-sector','回种植业背景','Back to crop-sector context'],['#h593-sanya-report','回三亚报道','Back to Sanya report']]))]);methods.append(src);
   function sync(next){mode=next; options.forEach(([o,z,e])=>o.textContent=text(z,e));draw();}
   sync(mode);watchLanguage(sync);
 }
