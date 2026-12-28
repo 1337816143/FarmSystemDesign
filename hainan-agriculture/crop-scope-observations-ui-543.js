@@ -21,7 +21,13 @@ export function mountScope543(D, {E, lang, label, heading, link, links, agTab, v
     '这是研究估算的面积分布，与实际割胶、市县台账、样地记录分列。',
     'A research estimate kept separate from tapping records, county statistics and observed plots.');
   age.classList.add('hn-542-scope','hn-543-scope');
-  age.append(E('p',{class:'hn-subnotes'},[...lang('估值参考年：','Valuation reference year: '),E('span',{class:'hn-542-number'},valLink(D.rubberExact,'2022'))]),bars('原七龄组面积（公顷） / Published areas by age group (ha)',D.rubber.map((r,i)=>[E('span',{},['1–5','6–10','11–15','16–20','21–25','26–30','>30'][i]),r[1],r[2]])),
+  const sumAge=D.rubber.reduce((s,r)=>s+Number(r[1]),0);
+  const ageExact='https://rdswxb.hainanu.edu.cn/fileRDSWXB/journal/article/rdswxb/2025/4/PDF/20240121.pdf#page=4';
+  const ageGraph=E('div',{id:'h543-rubber-age-graph'});
+  const [ageBox,ageUnit]=form('h543-rubber-age-unit','年龄分布图示指标','Age profile measure',[['area','原面积（公顷）','Published area (ha)'],['share','七组内占比（派生）','Share within the seven groups (derived)']],drawAge);
+  function drawAge(){const share=ageUnit.value==='share';const data=D.rubber.map((r,i)=>[E('span',{},['1–5','6–10','11–15','16–20','21–25','26–30','>30'][i]),share?(100*Number(r[1])/sumAge).toFixed(2)+'%':r[1],share?ageExact:r[2]]);const g=share?E('ul',{class:'hn-542-bars','aria-label':'七组内派生占比，满格100% / Derived shares; full rail 100%', 'data-h543-share-scale':'100'},data.map(x=>bar(...x,100))):bars('原七龄组面积（公顷） / Published areas by age group (ha)',data);show(ageGraph,share?[E('p',{class:'hn-subnotes'},[...lang('占比图满格代表','Full share rail represents '),E('span',{class:'hn-sole-value'},'100%')]),g]:[g]);}
+  age.append(E('p',{class:'hn-subnotes'},[...lang('估值参考年：','Valuation reference year: '),E('span',{class:'hn-542-number'},valLink(D.rubberExact,'2022'))]),E('div',{class:'hn-542-controls'},ageBox),ageGraph,
+    E('p',{class:'hn-subnotes',id:'h543-rubber-age-denominator'},[...lang('占比仅由原七组面积相加后计算：分母','Shares use only the sum of the seven published age groups: denominator '),val(sumAge.toFixed(2),ageExact),' ',...lang('公顷。原面积不变，百分比为派生且四舍五入；不代表省级实际割胶率。','ha. Original areas are unchanged; percentages are derived and rounded. They are not actual provincial tapping rates.')]),
     notes('面积单位为公顷；引用方法和原表表头印法不同，见来源说明。树龄不代表开割状态。','Areas are in hectares; see the source note on the table header. Tree age does not establish tapping status.'),
     links([['#h543-crop-methods','核对模型口径','Read the model and source notes']]));
   hosts.get('stage').append(age);
@@ -70,5 +76,5 @@ export function mountScope543(D, {E, lang, label, heading, link, links, agTab, v
     notes('白沙县长在省人大媒体原问答明确当年鲜乳胶产值，局部口径，不与干胶或全省排行合并。乐东县产权公开项目的全宗面积与地籍名分列，不能推认现种橡胶、真实开始结果日、首采或实缴；原公告有发布日期，评估基准不是踏勘日。','Baisha’s county head gave the fresh-latex figure in the official press transcript. Do not compare it with provincial figures or dry rubber. Ledong’s inventory refers to the whole listed parcel, not the cadastral land-use label or a sale, first-fruiting or harvest date; valuation and inspection dates are distinct.'),
     links([[b.link,'白沙县原问答准确段落','Open Baisha’s original statement'],[ld.link,'乐东现场清点条款','Open Ledong’s inspection disclosure'],['#h543-rubber-model-age','回胶龄估算','Return to modelled rubber ages'],['#h543-coconut-forestry-table','回椰子历史表','Return to coconut table'],['#h543-county-crop-evidence','回现场与产值','Return to county records']])
   ]));
-  sync(active);draw();watchLanguage(sync);
+  sync(active);draw();drawAge();watchLanguage(next=>{sync(next);drawAge();});
 }
