@@ -46,6 +46,7 @@ import local580 from './local-historical-supplement-580.js?v=5.80';
 import local581 from './local-historical-supplement-581.js?v=5.81';
 import local582 from './local-historical-supplement-582.js?v=5.82';
 import local583 from './local-historical-supplement-583.js?v=5.83';
+import local584 from './local-historical-supplement-584.js?v=5.84';
 import data560 from './yearbook-and-areca-sources-560.js?v=5.74';
 import {mount560} from './yearbook-and-areca-ui-560.js?v=5.74';
 import data561 from './company-and-field-evidence-561.js?v=5.61';
@@ -595,9 +596,17 @@ function start(){
     [deep(fscMonitor,'森林认证工作小组通过走访了解到'),'森林监测：真实林下经营走访','Forest monitoring: observed understory operations'],
     [deep(fscLocal,'间种甘蔗466亩'),'八一基地原项','Bayi branch original record'],
     [deep(ying,'Plot Set-Up and Survey'),'鹦哥岭论文原方法 §2.2','Yinggeling paper, methods section 2.2'],
-    [wen+'#page=2','文昌论文原对象与方法','Wenchang paper, original subjects and methods']
+    [wen+'#page=2','文昌论文原对象与方法','Wenchang paper, original subjects and methods'],
+    [local584.yinggeling.pmc,'鹦哥岭同研究正式PMC正文 §2.2','Yinggeling same-study formal PMC text, section 2.2'],
+    [local584.yinggeling.epmc,'同研究正式归档全文 XML §2.2','Same study’s formal archive full-text XML, section 2.2']
   ]));
 
+  stageSources.append(E('p',{class:'hn-subnotes',id:'h584-yinggeling-scope'},[
+    ...lang('鹦哥岭同一篇论文补充样地口径：持续经营且采收组与弃管组分别为','Same Yinggeling study, sample-scope clarification: managed, harvesting plots and abandoned plots, respectively, were'),' ',
+    valLink(local584.yinggeling.pmc,'3 + 3'),' ',...lang('个样地，每个','sampling plots, each'),' ',
+    valLink(local584.yinggeling.pmc,'20 × 20'),' ',...lang('米；另有次生林参照。实际弃管并随后停止采收的原年份为','m; secondary forests were separate references. The actual year of abandonment, after which harvesting ceased, was'),' ',
+    valLink(local584.yinggeling.pmc,'2020'),'。 ',...lang('原树没有报告发生自然死亡；停止采收不等于生理不挂果。这里仅补充既有同研究的调查单位和停采年份，不重复树龄、不增加独立经营农场或省比例。','No natural mortality of the original palms was reported. Cessation of harvesting is not biological non-fruiting. This note clarifies the existing study’s sample units and cessation year only; it adds no repeated ages, independent operating farms or provincial shares.')
+  ]));
   stageSources.append(E('p',{class:'hn-subnotes'},[
     ...lang('同域橡胶面积原稿互异：经营方案写','Rubber area differs between the original records: the management plan prints'),' ',
     valLink(deep(fscPrimary,'橡胶面积98803.5'),'98,803.5'),' ',...lang('公顷；监测摘要写','hectares; the monitoring summary prints'),' ',
@@ -990,7 +999,7 @@ function start(){
   mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountEstate553(estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountCounties554(counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage,...local576.stage,...local579.stage,...local583.stage],context:[...local556.context.map(g=>g.id!==local583.qiongzhongClarification.id?g:{...g,rule:g.rule.map((t,i)=>t+" "+local583.qiongzhongClarification.rule[i]),extraSources:[...(g.extraSources||[]),local583.qiongzhongClarification.url],rows:g.rows.map(r=>r.id!==local583.qiongzhongClarification.row?r:{...r,name:local583.qiongzhongClarification.name,loc:local583.qiongzhongClarification.loc})}),...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context,...local572.context,...local574.context,...local575.context,...local576.context,...local577.context,...local578.context,...local580.context,...local581.context,...local582.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r),...local580.reference]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage,...local576.stage,...local579.stage,...local583.stage],context:[...local556.context.map(g=>g.id!==local583.qiongzhongClarification.id?g:{...g,rule:g.rule.map((t,i)=>t+" "+local583.qiongzhongClarification.rule[i]),extraSources:[...(g.extraSources||[]),local583.qiongzhongClarification.url],rows:g.rows.map(r=>r.id!==local583.qiongzhongClarification.row?r:{...r,name:local583.qiongzhongClarification.name,loc:local583.qiongzhongClarification.loc})}),...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context,...local572.context,...local574.context,...local575.context,...local576.context,...local577.context,...local578.context,...local580.context,...local581.context,...local582.context,...local584.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r),...local580.reference]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
 
 
   mount560(data560,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
