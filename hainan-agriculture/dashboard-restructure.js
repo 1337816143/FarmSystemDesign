@@ -73,7 +73,8 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
-import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.119';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.121';
+import {cars5121Facts,cars5121Coverage,mountCars5121} from './cars31-annual-facts-5121.js?v=5.121';
 import {scrwf5119Facts,scrwf5119Coverage,mountSCRWF5119} from './farmchina-scrwf-exchange-5119.js?v=5.119';
 import {origin5118Facts,origin5118Coverage,mountOrigin5118} from './official-origin-banana-mango-5118.js?v=5.118';
 import {fsc5117Facts,fsc5117Coverage,mountFsc5117} from './hirub-fsc-afforestation-5117.js?v=5.117';
@@ -1101,6 +1102,7 @@ function start(){
   mountOriginHistory5113({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountOrigin5118({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountSCRWF5119({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
+  mountCars5121({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountHq2025({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountOfficial2022({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   forSpecialSection(mountHistorical552,historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
@@ -1328,7 +1330,7 @@ function start(){
   // Keep the existing interactive comparison before crop data cards, not hidden behind another mode.
   hosts.get('crop').prepend(original('tenyear'));
   const additionalWorkbenchFacts=buildTopicFacts({regional542,evidence543,observations544,observations545,rubberEvidence546,evidence547,stage548,areca549,stage551,historical552,estate553,counties554,data585,data560,data561,data562,data563,data564,data595,data597,data598,data599,data5100,locatedMeasurements,scopeMeasurements});
-  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:[...refreshedCoverage(workbench5103.inventory),...stage5106Coverage,...companyHistory5107Coverage,...hq2025Coverage,...official2022Coverage,...originHistory5113Coverage,...auction5115Coverage,...history5116Coverage,...fsc5117Coverage,...origin5118Coverage,...scrwf5119Coverage],additional:[...scrwf5119Facts(),...origin5118Facts(),...fsc5117Facts(),...history5116Facts(),...auction5115Facts(),...originHistory5113Facts(),...official2022Facts(),...additionalWorkbenchFacts,...stage5106WorkbenchFacts(),...companyHistory5107Facts(),...hq2025Facts(),...specialtySources({areca549,data5100,data598,data585,evidence547,evidence543,data599,data560}),...scopedExistingFacts({o544:observations544,o545:observations545,o546:rubberEvidence546,located:locatedMeasurements,l580:local580})]});
+  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:[...refreshedCoverage(workbench5103.inventory),...stage5106Coverage,...companyHistory5107Coverage,...hq2025Coverage,...official2022Coverage,...originHistory5113Coverage,...auction5115Coverage,...history5116Coverage,...fsc5117Coverage,...origin5118Coverage,...scrwf5119Coverage,...cars5121Coverage],additional:[...cars5121Facts(),...scrwf5119Facts(),...origin5118Facts(),...fsc5117Facts(),...history5116Facts(),...auction5115Facts(),...originHistory5113Facts(),...official2022Facts(),...additionalWorkbenchFacts,...stage5106WorkbenchFacts(),...companyHistory5107Facts(),...hq2025Facts(),...specialtySources({areca549,data5100,data598,data585,evidence547,evidence543,data599,data560}),...scopedExistingFacts({o544:observations544,o545:observations545,o546:rubberEvidence546,located:locatedMeasurements,l580:local580})]});
   const frontWorkbench=mountWorkbench(chartSources,{E,lang,agTab,links,dashboard,methods,preferredLanguage,watchLanguage,nativeChart:original('tenyear'),nativeHost:hosts.get('crop')});
   const panels={dashboard,records,methods};
   function navigate(shouldScroll=true) {

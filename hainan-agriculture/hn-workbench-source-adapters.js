@@ -42,6 +42,7 @@ const DOC={
  "farmchina-banana-origin-history":["香蕉历年月报 · 补录可比指标","Historical banana bulletins · added comparable measures"],
  "farmchina-mango-origin-may-ranges":["农垦五月芒果 · 新增产地品种区间","FarmChina May mango · newly added origin price ranges"],
  "farmchina-scrwf-listed-exchange-history":["海南国产标准胶 · 电商成交","Hainan standard rubber · electronic exchange transactions"],
+ "cars31-hainan-annual-banana-monitor":["香蕉产业体系 · 海南年度监测","Banana industry system · Hainan annual monitoring"],
  "rubber-understory-closed-auctions-2026":["海胶林下用地 · 四宗公开竞拍","Rubber understorey land · four public auctions"],
  "rubber-historic-tapping-original-scopes":["橡胶历史割胶记录","Historical rubber tapping records"],
  "hirub-fsc-afforestation-annual":["海胶人工造林 · 年度原表","Hainan Rubber afforestation · annual figures"],
