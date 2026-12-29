@@ -75,6 +75,7 @@ import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
 import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.121';
 import {cars5121Facts,cars5121Coverage,mountCars5121} from './cars31-annual-facts-5121.js?v=5.121';
+import {mountRehabRules5122} from './rubber-rehab-standards-5122.js?v=5.122';
 import {scrwf5119Facts,scrwf5119Coverage,mountSCRWF5119} from './farmchina-scrwf-exchange-5119.js?v=5.119';
 import {origin5118Facts,origin5118Coverage,mountOrigin5118} from './official-origin-banana-mango-5118.js?v=5.118';
 import {fsc5117Facts,fsc5117Coverage,mountFsc5117} from './hirub-fsc-afforestation-5117.js?v=5.117';
@@ -1103,6 +1104,7 @@ function start(){
   mountOrigin5118({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountSCRWF5119({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountCars5121({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
+  mountRehabRules5122({E,lang,label,heading,links,agTab,valLink,hosts,methods});
   mountHq2025({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountOfficial2022({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   forSpecialSection(mountHistorical552,historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
