@@ -34,6 +34,7 @@ const DOC={
  "rubber-island-headquarters":["海南橡胶本部 · 原胶园与产量", "Hainan Rubber island headquarters · estate and output"],
  "danzhou-pan-observed-plots":["儋州橡胶试验场 · 真实布局与割胶", "Danzhou rubber farm · plot and tapping observations"],
  "areca-historical-reported-range":["海南槟榔历史报道 · 鲜果产量区间", "Historical areca report · fresh-output range"],
+ "company-historical-tapping-reports":["海胶企业 · 两个历史开割报道","Hainan Rubber Group · two historical tapping reports"],
  "named-cultivar-technical":["椰子与槟榔 · 已命名品种资料","Coconut and areca · named cultivar records"],
  "mango-two-patent-sites":["台农一号芒果 · 两个地方果园","Tainong No. 1 mango · two local orchards"],
  "explicit-located-measurements":["分层场地／产业测量 · 原证与口径", "Selected original measurements · separate site and industry scopes"]
