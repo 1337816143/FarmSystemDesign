@@ -164,33 +164,36 @@ function start(){
   const chartPanel=original('tenyear')?.querySelector('.v4-panel');
   const chart=chartPanel?.querySelector('.v4-figure'), originalChoices=chartPanel?.querySelector('.v4-choose');
   if(chart&&originalChoices){
-    const filter=E('details',{class:'hn-chart-filter',id:'hn-series-choices'});
+    const filter=E('details',{class:'hn-chart-filter',id:'hn-series-choices',open:''});
     filter.append(E('summary',{},lang('选择、清空或重置作物','Choose, clear or reset crops')),originalChoices);
-    chartPanel.insertBefore(filter,chart.nextSibling);
+    chartPanel.insertBefore(filter,chart);
     original('tenyear')?.querySelector('.v4-table-block')?.before(kpi);
     const figHead=chart.querySelector('header');
     const figTitle=chart.querySelector('#v4-chart-title');
     const action=link('#hn-series-choices','选作物','Choose crops',{class:'hn-crop-inline'});
     figTitle?.after(action);
     figHead?.classList.add('hn-crop-plot-heading');
-    const options=E('div',{class:'hn-legend','aria-label':'已选择作物 / Selected crops'});
+    const options=E('div',{class:'hn-legend','aria-label':'切换作物曲线 / Toggle crop series'});
     original('v4-chart')?.after(options);
+    const cropNames={'橡胶':'Natural rubber','槟榔':'Areca nut','芒果':'Mango','香蕉':'Banana','椰子':'Coconut','菠萝':'Pineapple','胡椒':'Pepper','荔枝':'Lychee','龙眼':'Longan','火龙果':'Dragon fruit','莲雾':'Wax apple','榴莲':'Durian','稻谷':'Paddy rice'};
     const redrawLegend=()=>{
-      const sel=[...originalChoices.querySelectorAll('label')].filter(label=>label.querySelector('input:checked'));
-      const items=sel.map(box=>{
-        const source=box.querySelector('input')?.value;
-        if(!source)return null;
+      const choices=[...originalChoices.querySelectorAll('label')].filter(l=>l.querySelector('input'));
+      const signature=choices.map(l=>{const a=l.querySelector('input');return a.value+':'+a.checked;}).join(';');
+      if(options.dataset.choices===signature)return; options.dataset.choices=signature;
+      replace(options,choices.map(box=>{
+        const input=box.querySelector('input'), source=input.value;
         const swatch=box.querySelector('i')?.style.getPropertyValue('--v4color');
-        // Keep the live legend derived from the native UI (no new data or independent filtering).
         const marker=E('i',{style:'--hn-series:'+swatch,'aria-hidden':'true'});
-        return E('span',{class:'hn-legend-entry'},[marker,source]);
-      }).filter(Boolean);
-      if(options.dataset.choices===items.map(x=>x.textContent).join(';'))return;
-      options.dataset.choices=items.map(x=>x.textContent).join(';');
-      replace(options,items);
+        const label=E('span',{class:'hn-chart-series-label'},lang(source,cropNames[source]||source));
+        const b=E('button',{type:'button',class:'hn-legend-entry hn-legend-toggle','data-hn-native-series':source,'aria-pressed':input.checked},[marker,label]);
+        if(document.documentElement.classList.contains('hn-copy-shared')) label.querySelectorAll('[data-profile-copy]').forEach(e=>{e.hidden=false;});
+        if(preferredLanguage()==='en')label.querySelectorAll('[data-profile-copy]').forEach(e=>{e.hidden=e.dataset.profileCopy!=='en';});
+        b.addEventListener('click',()=>{const oldInput=[...originalChoices.querySelectorAll('input')].find(c=>c.value===source);if(oldInput){oldInput.click();requestAnimationFrame(()=>[...options.querySelectorAll('button')].find(x=>x.dataset.hnNativeSeries===source)?.focus({preventScroll:true}));}});
+        return b;
+      }));
     };
     originalChoices.addEventListener('change',redrawLegend);
-    new MutationObserver(redrawLegend).observe(originalChoices,{childList:true,subtree:false});
+    new MutationObserver(redrawLegend).observe(originalChoices,{childList:true,subtree:true});
     redrawLegend();
     mountLocalizedSnapshot();
   }
@@ -1248,7 +1251,10 @@ function start(){
     const key=e.target.closest('button[data-hn-topic-choice]')?.dataset.hnTopicChoice;
     if(!key)return;
     chooseTopic(key);
+    if(key==='crop'){if(location.hash!=='#tenyear')location.hash='tenyear';else requestAnimationFrame(()=>original('tenyear')?.scrollIntoView({block:'start'}));}
   });
+  // Keep the existing interactive comparison before crop data cards, not hidden behind another mode.
+  hosts.get('crop').prepend(original('tenyear'));
   const panels={dashboard,records,methods};
   function navigate(shouldScroll=true) {
     let id=''; try{id=decodeURIComponent(window.location.hash.slice(1));}catch{}
