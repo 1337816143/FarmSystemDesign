@@ -19,7 +19,7 @@ const uniq=(arr,fn)=>{const p=new Map();for(const r of arr){let [key,l]=fn(r); i
 const sorted=(xs)=>[...new Set(xs)].filter(Boolean).sort((a,b)=>String(a).localeCompare(String(b),'zh-CN'));
 const numeric=r=>r.value!==null||r.low!==null&&r.high!==null;
 export function mountWorkbench(model,X){
- const {E,lang,agTab,links,dashboard,methods,preferredLanguage,watchLanguage}=X;
+ const {E,lang,agTab,links,dashboard,methods,preferredLanguage,watchLanguage,nativeChart,nativeHost}=X;
  const makePair=(z,e)=>z===e?E('span',{class:'hn-wb-shared-label'},String(z??'')):E('span',{class:'hn-wb-pair'},lang(z,e));
  const N=x=>E('span',{class:'hn-sole-value'},String(x));
  const A=(v,url)=>url?E('a',{href:url,'class':'hn-wb-value hn-sole-value','data-wb-source-value':String(v),target:'_blank',rel:'noopener noreferrer'},String(v)):N(v);
@@ -30,9 +30,22 @@ export function mountWorkbench(model,X){
  const numFormat=x=>new Intl.NumberFormat(mode==='en'?'en':'zh-CN',{maximumFractionDigits:6}).format(x);
  const localize=(host)=>host?.querySelectorAll('[data-profile-copy]').forEach(e=>{e.hidden=mode!=='both'&&e.dataset.profileCopy!==mode;});
  const main=agTab('图表工作台','Chart workbench','hn-data-workbench',
-  '从已核数据选范围和口径。直接使用推荐图，或切换作物、来源和图型后固定多张比较图。',
-  'Choose comparable, verified data. Open a preset, change filters and chart type, then pin more than one comparison.');
+  '比较面积、产量与产值。',
+  'Compare area, production and value.');
  main.classList.add('hn-wb');
+ const nativeStage=E('div',{id:'hn-wb-exact-native-stage'});
+ const customStage=E('div',{id:'hn-wb-custom-stage'});
+ const methodTabs=E('div',{class:'hn-wb-preset hn-wb-front-tabs',role:'group','aria-label':'对比图与自定义图 / Comparison and custom charts'});
+ const buttonNative=E('button',{type:'button','data-hn-wb-view':'native','aria-controls':'hn-wb-exact-native-stage','aria-pressed':'true'},t(['十年对比','Ten-year comparison']));
+ const buttonCustom=E('button',{type:'button','data-hn-wb-view':'custom','aria-controls':'hn-wb-custom-stage','aria-pressed':'false'},t(['自定义','Custom charts']));
+ methodTabs.append(buttonNative,buttonCustom);
+ function chooseFront(which){
+  const original=which==='native'&&!!(nativeChart&&nativeHost);
+  if(nativeChart&&nativeHost)(original?nativeStage:nativeHost).prepend(nativeChart);
+  nativeStage.hidden=!original;customStage.hidden=original;main.dataset.hnWorkbenchView=original?'native':'custom';
+  buttonNative.setAttribute('aria-pressed',String(original));buttonCustom.setAttribute('aria-pressed',String(!original));
+ }
+ buttonNative.onclick=()=>chooseFront('native');buttonCustom.onclick=()=>chooseFront('custom');
  const legendInfo=E('p',{class:'hn-wb-rule'},t(['不同统计口径不会合成曲线；原表空格不作零，报价不作成交。','Definitions never merge into one line. Source gaps are not zero; quotations are not transactions.']));
  const help=agTab('图表工作台：数据集与口径说明','Chart workbench: datasets and definitions','hn-workbench-methods',
   '出处与口径在此独立登记。已经能够作图的数据和仍以原表、方法、地点背景呈现的资料分别标记。',
@@ -40,6 +53,12 @@ export function mountWorkbench(model,X){
  help.classList.add('hn-wb');methods.append(help);
  document.head.append(E('style',{},`
  .hn-wb{min-width:0;scroll-margin-top:4.7rem}.hn-wb [hidden]{display:none!important}.hn-wb-pair>span:not([hidden])+span:not([hidden])::before{content:" / "}.hn-wb-preset,.hn-wb-filter,.hn-wb-zoom,.hn-wb-legend,.hn-wb-pager{display:flex;flex-wrap:wrap;gap:.35rem .55rem;align-items:center}.hn-wb-preset{margin:.2rem 0 .8rem}.hn-wb-filter{align-items:end}.hn-wb-filter label{display:grid;gap:.12rem;min-width:6rem;max-width:100%;font-size:.76rem;color:#344d43}.hn-wb-time-filter{margin-top:.4rem}.hn-wb-filter label input[type=date],.hn-wb-filter label select{font:inherit;max-width:min(14rem,100%);text-overflow:ellipsis;border:1px solid #aac2b6;padding:.34rem;border-radius:.4rem;background:#fff;color:#163a31}.hn-wb-preset a,.hn-wb button{font:inherit;font-size:.78rem;padding:.28rem .48rem;border:1px solid #a2bdaf;border-radius:.32rem;color:#214b40;background:#f2f8f4;cursor:pointer}.hn-wb button:disabled{opacity:.52;cursor:default}.hn-wb-preset a.link-main{background:#265f51;color:#fff}#hn-wb-multicrop-choices button[aria-pressed="true"]{background:#2d6656;color:#fff}.hn-wb-legend button[aria-pressed="false"]{opacity:.55;background:transparent}.hn-wb-rule{font-size:.8rem;line-height:1.4;color:#3d5349}.hn-wb-chart{border:1px solid #c4d6ca;border-radius:.6rem;background:#fff;padding:.55rem;margin:.65rem 0}.hn-wb-chart svg{width:100%;height:auto;display:block;overflow:visible}.hn-wb-chart svg text{font:13px system-ui,sans-serif;fill:#29483e}.hn-wb-tooltip{min-height:2.55rem;padding:.28rem .45rem;background:#eef6f0;border-radius:.35rem;font-size:.8rem;overflow-wrap:anywhere}.hn-wb-legend i{width:.62rem;height:.62rem;display:inline-block;border-radius:50%;margin-right:.3rem}.hn-wb .hn-wb-scroll{overflow:auto;max-height:23rem}.hn-wb-scroll table{min-width:100%;border-collapse:collapse}.hn-wb-scroll td,.hn-wb-scroll th{white-space:nowrap;padding:.3rem .42rem;text-align:start;font-size:.78rem}.hn-wb-scroll thead th{position:sticky;top:0;background:#eaf2ed}.hn-wb-zoom .hn-wb-range{display:flex;flex-wrap:wrap;gap:.3rem;max-width:100%}.hn-wb-zoom input[type=range]{width:clamp(4rem,22vw,10rem);accent-color:#277263}.hn-wb-pinned{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}.hn-wb-pinned figure{min-width:0}.hn-wb-space-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}.hn-wb svg a:focus-visible{outline:2px solid #245d80}.hn-wb-value{white-space:nowrap;text-underline-offset:.18em}.hn-wb-source-list{font-size:.78rem;max-height:17rem;overflow:auto}
+ .hn-wb-front-tabs{margin:.35rem 0 .45rem}.hn-wb-front-tabs button{font-weight:650}.hn-wb-front-tabs button[aria-pressed=true]{background:#165949;color:white;border-color:#165949}
+ #hn-wb-exact-native-stage>#tenyear{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+ #hn-wb-exact-native-stage>#tenyear>.v4-header{margin-top:.1rem}
+ #hn-wb-exact-native-stage{max-width:100%;min-width:0}
+ @media(max-width:540px){#hn-wb-exact-native-stage .v4-chart-tag{display:none}#hn-wb-exact-native-stage .hn-crop-plot-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'charttitle crops' 'chartsub chartsub';gap:.25rem;align-items:center}#hn-wb-exact-native-stage #v4-chart-title{grid-area:charttitle;font-size:1rem;margin:0}#hn-wb-exact-native-stage .hn-crop-inline{grid-area:crops}#hn-wb-exact-native-stage #v4-chart-sub{grid-area:chartsub;margin:0}#hn-wb-exact-native-stage .v4-figure{padding-top:.55rem}#hn-wb-exact-native-stage .v4-zoom{margin:.4rem 0 .2rem}#hn-wb-exact-native-stage .v4-zoom button{font-size:.73rem;padding:.26rem .34rem}}
+ .hn-wb-native-link{padding:.15rem 0;margin-bottom:.25rem;font-size:.86rem}
  @media(max-width:540px){.hn-wb-chart svg text{font-size:13px}.hn-wb-filter label{min-width:4.6rem}.hn-wb-filter label select{max-width:8.1rem}.hn-wb-chart{padding:.26rem}.hn-wb-tooltip{font-size:.74rem}}
  `));
  const constructs=[
@@ -296,7 +315,7 @@ export function mountWorkbench(model,X){
  };
  for(const [k] of constructs)fields[k].onchange=()=>{if(suppress)return;opts[k]=fields[k].value;resetDependent(k);refresh();};
  for(const [id,label,how] of PRESETS){
-  if(hasNativeLink(how)){presets.append(E('a',{href:how,class:'link-main','data-wb-preset':id},t(label)));continue;}
+  if(hasNativeLink(how)){const a=E('a',{href:how,class:'link-main','data-wb-preset':id},t(label));a.addEventListener('click',()=>chooseFront('native'));presets.append(a);continue;}
   if(!model.types.some(x=>x.id===how.dataset))continue;
   const b=E('button',{type:'button','data-wb-preset':id},t(label));
   b.onclick=()=>{opts={...opts,crop:'*',cropMulti:[],geo:'*',year:'*',level:'*',dateMin:'',dateMax:'',metric:'',source:'*',basis:'*',unit:'',grade:'*',frequency:'*',plot:'line',axis:how.mode||'time',second:'*',...how};refresh();};presets.append(b);
@@ -318,7 +337,9 @@ export function mountWorkbench(model,X){
  const marketBoundary=E('p',{class:'hn-wb-rule'},[t(['万宁年度市场销售口径','Wanning annual market-sales scope']),': ',E('a',{href:'https://www.chinaqw.com/qx/2017/02-13/126077.shtml#:~:text=槟榔鲜果销售综合平均价格为8.13元/斤',rel:'noopener noreferrer',target:'_blank'},t(['鲜果、干果及子类原报','Reported fresh/dry fruit and grades'])),' · ',t(['保原销售综合均价，不用金额除销量替换。市场交易含市外货源，非本地一产。干果总项和白果、黑果分开，不合计；日收购价另筛。','Retain reported mean prices without replacing them with revenue divided by volume. Transactions include supplies from outside Wanning and do not measure local output. Dry total and white/black grades are not additive; daily purchases stay separate.'])]);
  const audit=E('details',{},[E('summary',{},t(['现有资产与适配清单','Asset inventory and adapter coverage'])),E('ul',{class:'hn-wb-source-list'},(model.inventory??[]).map(r=>E('li',{},[N(r.file),' · ',t(r.family),' · ',t(r.state)])))]);
  help.append(E('p',{class:'hn-wb-rule'},t(['三亚为五个农贸市场的零售监测，采价日期、发布时间、网页元日期分别保留。三果年鉴区分新增、等值、相容舍入和异版；旧值原样。','Sanya quotes are retail observations at five markets. Observation dates, publication times and page metadata stay separate. Fruit yearbook facts retain equal, rounded and different source editions without replacing the old data.'])),marketBoundary,catalog,audit,links([['#hn-data-workbench','回到工作台','Return to the workbench'],['#sources','查看网站已有来源总录','View the existing website source register']]));
- main.append(presets,keep,fieldBox,cropDetails,calendar,legendInfo,capacity,current.frame,tbodyDetails,cWrap,links([['#hn-workbench-methods','数据、口径与来源界面','Datasets, definitions and sources'],['#tenyear','所有原预置图保留：打开多作物图','Original presets remain: open the crop comparison']]));
- dashboard.prepend(main);refresh();
+ customStage.append(E('p',{class:'hn-wb-rule hn-wb-custom-intro'},t(['选定作物、来源、时期和图型后，可固定多张图比较。','Choose filters and chart type, then pin more than one comparison.'])),presets,keep,fieldBox,cropDetails,calendar,legendInfo,capacity,current.frame,tbodyDetails,cWrap);
+ main.append(methodTabs,nativeStage,customStage,links([['#hn-workbench-methods','数据、口径与来源界面','Datasets, definitions and sources'],['#tenyear','所有原预置图保留：打开多作物图','Original presets remain: open the crop comparison']]));
+ dashboard.prepend(main);refresh();chooseFront('native');
  watchLanguage(nextMode=>{mode=nextMode;suppress=true;updateLegacy();cascade();showTable();current.refresh();snapshots.forEach(([,p])=>p.refresh());localize(main);localize(help);suppress=false;});
+ return {chooseFront};
 }

@@ -16,9 +16,27 @@ const DOC={
  periodic:['海南省 · 同期官方公报','Hainan province · periodic official release'],
  local:['既有市县公报、地方树龄与现场资料','Existing county bulletins, local stands and field evidence'],
  company:['企业资产、运营与监测原表','Company asset, operating and monitoring tables'],
- research:['原研究、林分与场地专题','Research, stand and field observations']
+ research:['原研究、林分与场地专题','Research, stand and field observations'],
+ "areca-survey-price":["槟榔监测季收购价 · 论文原表", "Areca seasonal purchase monitoring · journal table"],
+ "areca-farm-budget":["槟榔经营户成本收益 · 原调查", "Areca farm costs and returns · original survey"],
+ "banana-official-2022":["香蕉省县 · 2022年年鉴", "Bananas by province/county · 2022 yearbook"],
+ "banana-mapped-cohorts":["香蕉遥感识别组 · 研究层", "Banana establishment cohorts · mapped research"],
+ "historic-areca-company":["槟榔市县 · 2016企业调查", "Areca by county · 2016 company survey"],
+ "rubber-study-stand":["橡胶真实林分 · 龄组光环境", "Observed rubber stands · age class and light"],
+ "areca-age-sample":["槟榔已选样株 · 龄组记录", "Selected areca plants · age records"],
+ "rubber-mapped-age-model":["橡胶树龄模型 · 七龄组", "Rubber age model · seven classes"],
+ "historic-coconut-forestry":["椰子林业规划原表 · 观测年未定", "Coconut planning table · observation year unresolved"],
+ "rubber-industry-awards":["橡胶政策奖励 · 报道原数", "Rubber policy awards · published amount"],
+ "official-value-hierarchy":["海南年鉴产值 · 父子分类独立", "Hainan yearbook output value · separate total and components"],
+ "areca-fengmu-stand":["屯昌枫木槟榔 · 现场三龄组", "Fengmu areca · three observed stand ages"],
+ "shiyuetian-reported":["万宁十月田 · 乡镇报告与单户自述", "Shiyuetian · town report and separate grower"],
+ "rubber-domestic-estates-hkex":["海垦控股境内胶园 · 资格面积", "State Farms PRC estates · tapping-eligible area"],
+ "rubber-island-headquarters":["海南橡胶本部 · 原胶园与产量", "Hainan Rubber island headquarters · estate and output"],
+ "danzhou-pan-observed-plots":["儋州橡胶试验场 · 真实布局与割胶", "Danzhou rubber farm · plot and tapping observations"],
+ "areca-historical-reported-range":["海南槟榔历史报道 · 鲜果产量区间", "Historical areca report · fresh-output range"],
+ "explicit-located-measurements":["分层场地／产业测量 · 原证与口径", "Selected original measurements · separate site and industry scopes"]
 };
-const units={'万亩':['万亩','10,000 mu'],'公顷':['公顷','ha'],'亩':['亩','mu'],'万吨':['万吨','10,000 t'],'吨':['吨','t'],'万个':['万个','10,000 fruits'],'亿个':['亿个','100 million fruits'],'亿元':['亿元','CNY 100m'],'万元':['万元','CNY 10,000'],'元/斤':['元/斤','CNY/500g'],'元/500克':['元/500克','CNY/500g'],'元/公斤':['元/公斤','CNY/kg'],'元/吨':['元/吨','CNY/t'],'元/个':['元/个','CNY/item'],'%':['%','%'],'年':['年','years'],'米':['米','m'],'株':['株','plants']};
+const units={'万亩':['万亩','10,000 mu'],'千亩':['千亩','1,000 mu'],'公顷':['公顷','ha'],'亩':['亩','mu'],'万吨':['万吨','10,000 t'],'吨':['吨','t'],'万个':['万个','10,000 fruits'],'亿个':['亿个','100 million fruits'],'亿元':['亿元','CNY 100m'],'万元':['万元','CNY 10,000'],'元/斤':['元/斤','CNY/500g'],'元/500克':['元/500克','CNY/500g'],'元/公斤':['元/公斤','CNY/kg'],'元/吨':['元/吨','CNY/t'],'元/个':['元/个','CNY/item'],'%':['%','%'],'年':['年','years'],'米':['米','m'],'株':['株','plants']};
 const crops={'橡胶':['橡胶','Natural rubber'],'天然橡胶':['橡胶','Natural rubber'],'槟榔':['槟榔','Areca nut'],'蕉':['香蕉','Banana'],'香蕉':['香蕉','Banana'],'芒果':['芒果','Mango'],'菠萝':['菠萝','Pineapple'],'凤梨':['菠萝','Pineapple'],'椰子':['椰子','Coconut'],'胡椒':['胡椒','Pepper'],'荔枝':['荔枝','Lychee'],'龙眼':['龙眼','Longan'],'火龙果':['火龙果','Dragon fruit'],'莲雾':['莲雾','Wax apple'],'榴莲':['榴莲','Durian'],'粮食':['粮食','Grain'],'园林水果':['园林水果','Orchard fruits'],'水果':['水果','Fruits'],'花卉':['花卉','Flowers'],'水果（含果用瓜）':['水果（含果用瓜）','Fruit including melons'],'蔬菜（含菜用瓜）':['蔬菜（含菜用瓜）','Vegetables including edible gourds']};
 const metricCN={'plant-end':['年末种植面积','Area at year-end'],'plant-new':['当年新种面积','Newly sown in the year'],'harvest':['收获面积','Harvest area'],'sown':['播种面积','Sown area'],'output':['产量','Production'],'gross':['产值','Gross output value'],'price':['价格','Price'],'area-other':['面积（源口径）','Area (source definition)'],'yoy':['原同比','Published YoY']};
 function sourceMetric(x){
@@ -45,7 +63,7 @@ function buildFact(o){
  const ok=legal(o.url), raw=o.raw??null, vi=num(raw), low=num(o.low), high=num(o.high);
  const p=parseDate(o.start),e=parseDate(o.end),value=o.state==='blank'?null:vi;
  const state=o.state==='blank'?'blank':value!==null?'value':low!==null&&high!==null?'interval':o.state||'blank';
- const cr=keyPair(o.crop),rg=keyPair(o.region), mt=metricCN[o.metric]||sourceAlias(o.metric.replace(/^native:/,''));
+ const cr=keyPair(o.crop),rg=keyPair(o.region), mt=o.labelOverride||metricCN[o.metric]||sourceAlias(o.metric.replace(/^native:/,''));
  return {id:o.id,dataset:o.dataset,crop:cr,region:rg,level:o.level||'原范围',period:dateLabel(p,e),start:p,end:e,periodAsPrinted:o.printedPeriod||'',frequency:o.frequency||'原频率未明',metric:o.metric,label:mt,basis:sourceAlias(o.basis||mt),unit:o.unit,unitLabel:units[o.unit]||l(o.unit),source:sourceAlias(o.source),url:ok?o.url:'',published:o.published||'',publishedAux:o.publishedAux||'',observedWindow:o.observedWindow||'',grade:o.grade||'',evidence:o.evidence||'原报',raw:state==='blank'?o.rawShown??null:raw,value,low,high,state,release:o.release||'',note:o.note||'',marketLayer:o.marketLayer||'',facet:o.facet||''};
 }
 function canonicalKey(d){
