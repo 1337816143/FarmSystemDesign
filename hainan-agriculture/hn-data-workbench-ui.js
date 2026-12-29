@@ -172,7 +172,7 @@ export function mountWorkbench(model,X){
   function shownFact(r,right=false){return !hide.has(sScope(r)+(right?'|right':''));}
   const show=(r)=>{
    info.replaceChildren(t(r.crop),' · ',t(r.region),' · ',N(r.period||r.periodAsPrinted),' · ',t(r.label),' · ',
-    ...(r.state==='interval'?[A(r.low,r.url),'–',A(r.high,r.url)]:[A(r.raw??'…',r.url)]),' ',t(r.unitLabel),' · ',t(r.source),
+    ...(r.state==='interval'?[A(r.low,r.url),'–',A(r.high,r.url)]:[A(r.dataset==='farmchina-banana-origin-history'&&r.metric==='monitor-origin-price'?(r.rawDisplay??r.raw??'…'):(r.raw??'…'),r.url)]),' ',t(r.unitLabel),' · ',t(r.source),
     ...(r.published?[' · ',t(['公布','Released']),' ',N(r.published)]:[]),...(r.publishedAux&&r.publishedAux!==r.published?[' · ',t(['页面元数据','Page metadata']),' ',N(r.publishedAux)]:[]),...(r.observedWindow?[' · ',N(r.observedWindow)]:[]),...(r.grade?[' · ',r.grade]:[]),...(r.note?[' · ',r.note]:[]));localize(frame);
    info.dataset.wbFact=r.id;
   };
@@ -251,7 +251,7 @@ export function mountWorkbench(model,X){
      if(old&&yw!==null&&old.r.value!==null&&!category&&(conf.plot==='line'||(conf.plot==='combo'&&axis))&&gap(old.r,r)){
       SVG.append(svg('path',{d:'M'+xAt(old.j)+' '+scale(old.r.value,ar)+'L'+x1+' '+yw,stroke:color,'stroke-width':2,fill:'none',class:'hn-wb-line'}));
      }
-     const elem=svg('a',{href:r.url,target:'_blank',rel:'noopener noreferrer',tabindex:0,'data-wb-fact':r.id,'data-wb-raw':r.raw??'', 'aria-label':str(r.crop)+' '+str(r.region)+' '+r.period+' '+(r.raw??[r.low,r.high].join('–'))});
+     const elem=svg('a',{href:r.url,target:'_blank',rel:'noopener noreferrer',tabindex:0,'data-wb-fact':r.id,'data-wb-raw':r.raw??'', 'aria-label':str(r.crop)+' '+str(r.region)+' '+r.period+' '+(r.dataset==='farmchina-banana-origin-history'&&r.metric==='monitor-origin-price'?(r.rawDisplay??r.raw??'…'):(r.raw??[r.low,r.high].join('–')))});
      if(yw!==null&&col){
       const n=countAt.get(j)??0,count=totalBars.get(j)??1;countAt.set(j,n+1);const bw=Math.min(12,Math.max(.85,band*.67/count));const jitter=(n-(count-1)/2)*(bw+Math.min(1,bw*.18));
       elem.append(svg('rect',{x:x1+jitter-bw/2,y:Math.min(y0,yw),height:Math.max(1,Math.abs(y0-yw)),width:bw,fill:color,opacity:.73}));
