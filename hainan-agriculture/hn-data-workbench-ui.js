@@ -9,6 +9,8 @@ const PRESETS=[
  ['plant',['年鉴年末种植','Year-end planted area'],{dataset:'planted',metric:'plant-end',plot:'line'}],
  ['produce',['十年作物产量','Annual crop production'],{dataset:'annual',metric:'output',unit:'万吨',plot:'line'}],
  ['county',['水果市县年鉴','Fruit yearbook by county'],{dataset:'fruits',metric:'output',geo:'*',mode:'category',plot:'bar'}],
+ ['cultivar-records',['椰子与槟榔品种','Coconut and areca cultivars'],{dataset:'named-cultivar-technical',axis:'category',plot:'dot'}],
+ ['local-mango-ages',['芒果地方树龄','Local mango ages'],{dataset:'mango-two-patent-sites',metric:'mango-case-age',unit:'年',axis:'category',plot:'dot'}],
  ['retail',['三亚零售','Sanya retail'],{dataset:'retail',crop:'芒果',metric:'price',unit:'元/500克',plot:'dot'}],
  ['compare-area',['橡胶＋槟榔 · 年末种植','Rubber + areca · year-end area'],{dataset:'planted',cropMulti:['橡胶','槟榔'],metric:'plant-end',unit:'公顷',plot:'line'}],
  ['compare-output',['橡胶＋槟榔 · 产量','Rubber + areca · production'],{dataset:'annual',cropMulti:['橡胶','槟榔'],metric:'output',unit:'万吨',plot:'dot'}],
@@ -284,7 +286,7 @@ export function mountWorkbench(model,X){
   status.textContent=(tablePage+1)+' / '+pages;prev.disabled=!tablePage;next.disabled=tablePage+1>=pages;
   tBody.replaceChildren(...tableRows.slice(tablePage*35,(tablePage+1)*35).map(r=>E('tr',{'data-wb-table-fact':r.id,'data-wb-state':r.state},[
    E('td',{},N(r.period||r.periodAsPrinted)),E('td',{},t(r.crop)),E('td',{},t(r.region)),E('td',{},t(r.label)),
-   E('td',{},r.state==='interval'?[A(r.low,r.url),'–',A(r.high,r.url)]:[A(r.raw??'…',r.url)]),
+   E('td',{},r.state==='interval'?[A(r.low,r.url),'–',A(r.high,r.url)]:[A(r.rawDisplay??r.raw??'…',r.url)]),
    E('td',{},t(r.unitLabel)),E('td',{},N(r.frequency)),E('td',{},t(r.source)),E('td',{},[r.state==='blank'?t(['原报空或不可作报价','Source gap or not a quote']):t(r.basis),...(r.grade?[' · ',r.grade]:[])])
   ])));localize(main);
  }
@@ -297,10 +299,10 @@ export function mountWorkbench(model,X){
  const tbodyDetails=E('details',{},[E('summary',{},t(['查看筛选后的原数表与下载','Open filtered originals and download'])),E('div',{class:'hn-wb-pager'},[prev,status,next,exportCsv]),E('div',{class:'hn-wb-scroll',tabindex:'0',role:'region','aria-label':'筛选后原表 / Filtered originals'},table)]);
  function getSecond(a){return legalSecond(a).find(x=>x.k===opts.second)?.rs??[];}
  function refresh(){
-  lower.value=opts.dateMin||'';upper.value=opts.dateMax||'';cascade();const primary=availablePrimary(), secondary=getSecond(primary);const vis=primary.filter(numeric);
+  lower.value=opts.dateMin||'';upper.value=opts.dateMax||'';cascade();const primary=availablePrimary(), secondary=getSecond(primary);const vis=primary.filter(numeric);const thresholds=primary.filter(r=>r.state==='threshold').length;
   tableRows=[...primary,...secondary].sort((a,b)=>a.period.localeCompare(b.period)||a.region[0].localeCompare(b.region[0]));tablePage=0;showTable();
   current.setup(primary,secondary,opts);
-  capacity.replaceChildren(N(primary.length),' ',t(['符合筛选的原始槽位','source cells in this selection']),' · ',N(vis.length),' ',t(['可显示数值或区间','numeric values or ranges']),' · ',N(primary.length-vis.length),' ',t(['原未列或非报价','source gaps or non-quote slots']),...(opts.plot==='combo'&&!secondary.length?[' · ',t(['第二轴需同作物地区、同频率和同来源，且至少两期可对齐。','The second axis requires the same crop, region, frequency and source in at least two matching periods.'])]:[]));
+  capacity.replaceChildren(N(primary.length),' ',t(['符合筛选的原始槽位','source cells in this selection']),' · ',N(vis.length),' ',t(['可显示数值或区间','numeric values or ranges']),' · ',N(primary.length-vis.length-thresholds),' ',t(['原未列或非报价','source gaps or non-quote slots']),...(thresholds?[' · ',N(thresholds),' ',t(['原文阈值仅列在表','source thresholds retained in the table only'])]:[]),...(opts.plot==='combo'&&!secondary.length?[' · ',t(['第二轴需同作物地区、同频率和同来源，且至少两期可对齐。','The second axis requires the same crop, region, frequency and source in at least two matching periods.'])]:[]));
   localize(main);
  }
  current.pin.onclick=()=>{

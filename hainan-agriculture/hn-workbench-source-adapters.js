@@ -34,6 +34,8 @@ const DOC={
  "rubber-island-headquarters":["海南橡胶本部 · 原胶园与产量", "Hainan Rubber island headquarters · estate and output"],
  "danzhou-pan-observed-plots":["儋州橡胶试验场 · 真实布局与割胶", "Danzhou rubber farm · plot and tapping observations"],
  "areca-historical-reported-range":["海南槟榔历史报道 · 鲜果产量区间", "Historical areca report · fresh-output range"],
+ "named-cultivar-technical":["椰子与槟榔 · 已命名品种资料","Coconut and areca · named cultivar records"],
+ "mango-two-patent-sites":["台农一号芒果 · 两个地方果园","Tainong No. 1 mango · two local orchards"],
  "explicit-located-measurements":["分层场地／产业测量 · 原证与口径", "Selected original measurements · separate site and industry scopes"]
 };
 const units={'万亩':['万亩','10,000 mu'],'千亩':['千亩','1,000 mu'],'公顷':['公顷','ha'],'亩':['亩','mu'],'万吨':['万吨','10,000 t'],'吨':['吨','t'],'万个':['万个','10,000 fruits'],'亿个':['亿个','100 million fruits'],'亿元':['亿元','CNY 100m'],'万元':['万元','CNY 10,000'],'元/斤':['元/斤','CNY/500g'],'元/500克':['元/500克','CNY/500g'],'元/公斤':['元/公斤','CNY/kg'],'元/吨':['元/吨','CNY/t'],'元/个':['元/个','CNY/item'],'%':['%','%'],'年':['年','years'],'米':['米','m'],'株':['株','plants']};
@@ -64,7 +66,7 @@ function buildFact(o){
  const p=parseDate(o.start),e=parseDate(o.end),value=o.state==='blank'?null:vi;
  const state=o.state==='blank'?'blank':value!==null?'value':low!==null&&high!==null?'interval':o.state||'blank';
  const cr=keyPair(o.crop),rg=keyPair(o.region), mt=o.labelOverride||metricCN[o.metric]||sourceAlias(o.metric.replace(/^native:/,''));
- return {id:o.id,dataset:o.dataset,crop:cr,region:rg,level:o.level||'原范围',period:dateLabel(p,e),start:p,end:e,periodAsPrinted:o.printedPeriod||'',frequency:o.frequency||'原频率未明',metric:o.metric,label:mt,basis:sourceAlias(o.basis||mt),unit:o.unit,unitLabel:units[o.unit]||l(o.unit),source:sourceAlias(o.source),url:ok?o.url:'',published:o.published||'',publishedAux:o.publishedAux||'',observedWindow:o.observedWindow||'',grade:o.grade||'',evidence:o.evidence||'原报',raw:state==='blank'?o.rawShown??null:raw,value,low,high,state,release:o.release||'',note:o.note||'',marketLayer:o.marketLayer||'',facet:o.facet||''};
+ return {id:o.id,dataset:o.dataset,crop:cr,region:rg,level:o.level||'原范围',period:dateLabel(p,e),start:p,end:e,periodAsPrinted:o.printedPeriod||'',frequency:o.frequency||'原频率未明',metric:o.metric,label:mt,basis:sourceAlias(o.basis||mt),unit:o.unit,unitLabel:o.unitLabel||units[o.unit]||l(o.unit),source:sourceAlias(o.source),url:ok?o.url:'',published:o.published||'',publishedAux:o.publishedAux||'',observedWindow:o.observedWindow||'',grade:o.grade||'',evidence:o.evidence||'原报',raw:state==='blank'?o.rawShown??null:raw,value,low,high,state,release:o.release||'',note:o.note||'',marketLayer:o.marketLayer||'',facet:o.facet||'',...(o.rawDisplay?{rawDisplay:o.rawDisplay}:{})};
 }
 function canonicalKey(d){
  return [d.dataset,d.crop[0],d.region[0],d.level,d.period,d.metric,d.basis[0],d.unit,d.frequency,d.grade,d.release,d.source[0],d.url,d.state,String(d.raw),String(d.low),String(d.high)].join('\u0001');
