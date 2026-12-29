@@ -40,6 +40,7 @@ const DOC={
  "named-cultivar-technical":["椰子与槟榔 · 已命名品种资料","Coconut and areca · named cultivar records"],
  "mango-two-patent-sites":["台农一号芒果 · 两个地方果园","Tainong No. 1 mango · two local orchards"],
  "farmchina-banana-origin-history":["香蕉历年月报 · 补录可比指标","Historical banana bulletins · added comparable measures"],
+ "rubber-understory-closed-auctions-2026":["海胶林下用地 · 四宗公开竞拍","Rubber understorey land · four public auctions"],
  "explicit-located-measurements":["分层场地／产业测量 · 原证与口径", "Selected original measurements · separate site and industry scopes"]
 };
 const units={'万亩':['万亩','10,000 mu'],'千亩':['千亩','1,000 mu'],'公顷':['公顷','ha'],'亩':['亩','mu'],'万吨':['万吨','10,000 t'],'吨':['吨','t'],'万个':['万个','10,000 fruits'],'亿个':['亿个','100 million fruits'],'亿元':['亿元','CNY 100m'],'万元':['万元','CNY 10,000'],'元/斤':['元/斤','CNY/500g'],'元/500克':['元/500克','CNY/500g'],'元/公斤':['元/公斤','CNY/kg'],'元/吨':['元/吨','CNY/t'],'元/个':['元/个','CNY/item'],'%':['%','%'],'年':['年','years'],'米':['米','m'],'株':['株','plants']};
