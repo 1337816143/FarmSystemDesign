@@ -34,6 +34,7 @@ const DOC={
  "rubber-island-headquarters":["海南橡胶本部 · 原胶园与产量", "Hainan Rubber island headquarters · estate and output"],
  "danzhou-pan-observed-plots":["儋州橡胶试验场 · 真实布局与割胶", "Danzhou rubber farm · plot and tapping observations"],
  "areca-historical-reported-range":["海南槟榔历史报道 · 鲜果产量区间", "Historical areca report · fresh-output range"],
+ "official-2022-perennial-county-yearbook":["2022市县橡胶、椰子、槟榔 · 官方年鉴","Rubber, coconut and areca by county · 2022 official yearbook"],
  "company-headquarters-rubber-2025-disclosure":["海胶本部 · 2025年评级披露","Hainan Rubber headquarters · 2025 figures in rating disclosure"],
  "company-historical-tapping-reports":["海胶企业 · 两个历史开割报道","Hainan Rubber Group · two historical tapping reports"],
  "named-cultivar-technical":["椰子与槟榔 · 已命名品种资料","Coconut and areca · named cultivar records"],

@@ -73,12 +73,13 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
-import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.108';
-import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.108';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.109';
+import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.109';
 import {stage5106,stage5106Coverage,stage5106WorkbenchFacts} from './cultivar-mango-verified-source-5106.js?v=5.106';
 import {mountStage5106} from './cultivar-mango-verified-ui-5106.js?v=5.106';
 import {companyHistory5107Facts,companyHistory5107Coverage,mountCompanyHistory5107} from './company-historic-tapping-sources-5107.js?v=5.107';
 import {hq2025Facts,hq2025Coverage,mountHq2025} from './company-hq-rubber-disclosure-5108.js?v=5.108';
+import {official2022Facts,official2022Coverage,mountOfficial2022} from './official-2022-perennial-county-yearbook-5109.js?v=5.109';
 import workbench5103 from './workbench-verified-extension-5103.js?v=5.103';
 import {buildTopicFacts} from './hn-workbench-topic-adapters.js?v=5.103';
 import {specialtySources} from './hn-workbench-specialist-assets-5104.js?v=5.104';
@@ -1089,6 +1090,7 @@ function start(){
   mountStage5106(stage5106,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountCompanyHistory5107({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountHq2025({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
+  mountOfficial2022({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   forSpecialSection(mountHistorical552,historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
   forSpecialSection(mountEstate553,estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
   forSpecialSection(mountCounties554,counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
@@ -1314,7 +1316,7 @@ function start(){
   // Keep the existing interactive comparison before crop data cards, not hidden behind another mode.
   hosts.get('crop').prepend(original('tenyear'));
   const additionalWorkbenchFacts=buildTopicFacts({regional542,evidence543,observations544,observations545,rubberEvidence546,evidence547,stage548,areca549,stage551,historical552,estate553,counties554,data585,data560,data561,data562,data563,data564,data595,data597,data598,data599,data5100,locatedMeasurements,scopeMeasurements});
-  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:[...refreshedCoverage(workbench5103.inventory),...stage5106Coverage,...companyHistory5107Coverage,...hq2025Coverage],additional:[...additionalWorkbenchFacts,...stage5106WorkbenchFacts(),...companyHistory5107Facts(),...hq2025Facts(),...specialtySources({areca549,data5100,data598,data585,evidence547,evidence543,data599,data560}),...scopedExistingFacts({o544:observations544,o545:observations545,o546:rubberEvidence546,located:locatedMeasurements,l580:local580})]});
+  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:[...refreshedCoverage(workbench5103.inventory),...stage5106Coverage,...companyHistory5107Coverage,...hq2025Coverage,...official2022Coverage],additional:[...official2022Facts(),...additionalWorkbenchFacts,...stage5106WorkbenchFacts(),...companyHistory5107Facts(),...hq2025Facts(),...specialtySources({areca549,data5100,data598,data585,evidence547,evidence543,data599,data560}),...scopedExistingFacts({o544:observations544,o545:observations545,o546:rubberEvidence546,located:locatedMeasurements,l580:local580})]});
   const frontWorkbench=mountWorkbench(chartSources,{E,lang,agTab,links,dashboard,methods,preferredLanguage,watchLanguage,nativeChart:original('tenyear'),nativeHost:hosts.get('crop')});
   const panels={dashboard,records,methods};
   function navigate(shouldScroll=true) {

@@ -9,6 +9,7 @@ const PRESETS=[
  ['plant',['年鉴年末种植','Year-end planted area'],{dataset:'planted',metric:'plant-end',plot:'line'}],
  ['produce',['十年作物产量','Annual crop production'],{dataset:'annual',metric:'output',unit:'万吨',plot:'line'}],
  ['county',['水果市县年鉴','Fruit yearbook by county'],{dataset:'fruits',metric:'output',geo:'*',mode:'category',plot:'bar'}],
+ ['county-perennial-2022',['橡胶椰子槟榔市县','Rubber, coconut and areca by county'],{dataset:'official-2022-perennial-county-yearbook',crop:'椰子',metric:'plant-end',unit:'公顷',axis:'category',plot:'bar'}],
  ['company-hq-rubber-2025',['海胶本部披露','Hainan Rubber HQ disclosure'],{dataset:'company-headquarters-rubber-2025-disclosure',metric:'hirub-hq-rubber-garden-area',axis:'category',plot:'dot'}],
  ['company-tapping-history',['海胶历史开割','Company tapping history'],{dataset:'company-historical-tapping-reports',axis:'category',plot:'dot'}],
  ['cultivar-records',['椰子与槟榔品种','Coconut and areca cultivars'],{dataset:'named-cultivar-technical',axis:'category',plot:'dot'}],
