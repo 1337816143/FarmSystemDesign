@@ -40,6 +40,7 @@ const DOC={
  "named-cultivar-technical":["椰子与槟榔 · 已命名品种资料","Coconut and areca · named cultivar records"],
  "mango-two-patent-sites":["台农一号芒果 · 两个地方果园","Tainong No. 1 mango · two local orchards"],
  "farmchina-banana-origin-history":["香蕉历年月报 · 补录可比指标","Historical banana bulletins · added comparable measures"],
+ "farmchina-mango-origin-may-ranges":["农垦五月芒果 · 新增产地品种区间","FarmChina May mango · newly added origin price ranges"],
  "rubber-understory-closed-auctions-2026":["海胶林下用地 · 四宗公开竞拍","Rubber understorey land · four public auctions"],
  "rubber-historic-tapping-original-scopes":["橡胶历史割胶记录","Historical rubber tapping records"],
  "hirub-fsc-afforestation-annual":["海胶人工造林 · 年度原表","Hainan Rubber afforestation · annual figures"],

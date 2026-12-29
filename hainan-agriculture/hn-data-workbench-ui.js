@@ -241,6 +241,9 @@ export function mountWorkbench(model,X){
     return false;
    };
    const countAt=new Map(),totalBars=new Map(),dotAt=new Map();
+   const mangoRanges=new Map();
+   for(const r of plotted){if(r.dataset!=='farmchina-mango-origin-may-ranges'||r.state!=='interval')continue;const k=idOf(r);if(!mangoRanges.has(k))mangoRanges.set(k,[]);mangoRanges.get(k).push(r.id);}
+   if(mangoRanges.size)meta.append(' · ',t(['同月不同品种区间并排显示','Cultivar ranges within the same month are shown side by side']));
    if(conf.plot==='bar'||conf.plot==='combo')for(const r of plotted)if(r.value!==null){const j=xi.get(idOf(r));totalBars.set(j,(totalBars.get(j)??0)+1);}
    [...lines].forEach(([k,ls])=>{
     const p=ls.sort((a,b)=>a.j-b.j), color=signatures[k]||COLORS[0];
@@ -257,6 +260,12 @@ export function mountWorkbench(model,X){
       elem.append(svg('rect',{x:x1+jitter-bw/2,y:Math.min(y0,yw),height:Math.max(1,Math.abs(y0-yw)),width:bw,fill:color,opacity:.73}));
      } else if(yw!==null){
       const n=dotAt.get(j)??0;dotAt.set(j,n+1);const jitter=category&&n>0?((n%7)-3)*1.2:0;elem.append(svg('circle',{cx:x1+jitter,cy:yw,r:8,fill:'transparent'}),svg('circle',{cx:x1+jitter,cy:yw,r:4.6,fill:color,stroke:'#fff','stroke-width':1}));
+     } else if(r.dataset==='farmchina-mango-origin-may-ranges'){
+      const group=mangoRanges.get(idOf(r))||[r.id], step=Math.min(compact?32:38,band/(group.length+1));
+      const xx=x1+(group.indexOf(r.id)-(group.length-1)/2)*step, yHigh=scale(r.high,ar), yLow=scale(r.low,ar), targetWidth=Math.min(28,step*.86);
+      elem.append(svg('rect',{x:xx-targetWidth/2,y:yHigh-5,width:targetWidth,height:Math.abs(yLow-yHigh)+10,fill:'transparent','data-wb-interval-target':''}));
+      elem.append(svg('line',{x1:xx,x2:xx,y1:yLow,y2:yHigh,stroke:color,'stroke-width':4,'stroke-linecap':'round'}));
+      for(const y of [yHigh,yLow])elem.append(svg('line',{x1:xx-5,x2:xx+5,y1:y,y2:y,stroke:color,'stroke-width':2}));
      } else {
       elem.append(svg('line',{x1,x2:x1,y1:scale(r.low,ar),y2:scale(r.high,ar),stroke:color,'stroke-width':3}));
      }
