@@ -73,12 +73,12 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
-import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.104';
-import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.104';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.105';
+import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.105';
 import workbench5103 from './workbench-verified-extension-5103.js?v=5.103';
 import {buildTopicFacts} from './hn-workbench-topic-adapters.js?v=5.103';
 import {specialtySources} from './hn-workbench-specialist-assets-5104.js?v=5.104';
-import {scopedExistingFacts,refreshedCoverage} from './hn-workbench-exact-scopes-5104.js?v=5.104';
+import {scopedExistingFacts,refreshedCoverage} from './hn-workbench-exact-scopes-5104.js?v=5.105';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -1028,20 +1028,64 @@ function start(){
     links(orchard.map((q,i)=>[q['公告'],['独立槟榔园原告','槟榔分宗原告','同宗九月整体公告','幼龄分宗原告','白心番石榴分宗公告'][i],['Standalone areca listing','Areca subparcel listing','September parent listing for same subparcel','Young areca listing','White guava subparcel listing'][i]]))
   ]);
   methods.append(h541Sources);
-  mountRegional542(regional542,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountScope543(evidence543,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountPeriodic593(data593,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountObservations544(observations544,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountTownStage545(observations545,{E,lang,label,heading,link,links,agTab,valLink,hosts,methods,preferredLanguage,watchLanguage});
-  mountRubberStage546(rubberEvidence546,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountQionghaiAreca547(evidence547,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountSourceBoundaries548(stage548,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountArecaPriceBudget549(areca549,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountCropStage551(stage551,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountHistorical552(historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountEstate553(estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountCounties554(counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mountLocal555({...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage,...local576.stage,...local579.stage,...local583.stage,...local586.stage,...local587.stage,...local589.stage,...local590.stage],context:[...local556.context.map(g=>g.id!==local583.qiongzhongClarification.id?g:{...g,rule:g.rule.map((t,i)=>t+" "+local583.qiongzhongClarification.rule[i]),extraSources:[...(g.extraSources||[]),local583.qiongzhongClarification.url],rows:g.rows.map(r=>r.id!==local583.qiongzhongClarification.row?r:{...r,name:local583.qiongzhongClarification.name,loc:local583.qiongzhongClarification.loc})}),...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context,...local572.context,...local574.context,...local575.context,...local576.context,...local577.context,...local578.context,...local580.context,...local581.context,...local582.context,...local584.context,...local586.context,...local587.context,...local589.context,...local591.context,...local592.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r),...local580.reference]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  // Department-specific tables are independent. Update their locale when their mounted section is near the viewport,
+  // without rebuilding unrelated table DOM inside the language-button event.
+  const pendingSpecialLocale=new Map();
+  let specialLocaleTask=0;
+  const inRange=(node)=>{
+    if(!node.isConnected||!node.getClientRects().length)return false;
+    const r=node.getBoundingClientRect();
+    return r.bottom>=-260 && r.top<=innerHeight+260;
+  };
+  const scheduleSpecialLocale=()=>{
+    if(specialLocaleTask||!pendingSpecialLocale.size)return;
+    specialLocaleTask=requestAnimationFrame(()=>setTimeout(()=>{
+      specialLocaleTask=0;
+      let nextJob;
+      for(const [job,mode] of pendingSpecialLocale){
+        if(!job.sections.length||job.sections.some(inRange)){nextJob=[job,mode];break;}
+      }
+      if(!nextJob)return;  // below-fold/closed topics remain queued until revealed
+      const [job,mode]=nextJob;
+      pendingSpecialLocale.delete(job);
+      if(job.applied!==mode){job.applied=mode;job.callback(mode);}
+      scheduleSpecialLocale();
+    },0));
+  };
+  const specialLocaleVisibility='IntersectionObserver' in window?
+    new IntersectionObserver(()=>scheduleSpecialLocale(),{rootMargin:'260px 0px'}):null;
+  const forSpecialSection=(mount,data,deps)=>{
+    const sections=[];
+    const sectionFactory=(...args)=>{const section=agTab(...args);sections.push(section);return section;};
+    const subscribe=(callback)=>{
+      const job={callback,sections,applied:preferredLanguage()};
+      return watchLanguage(next=>{
+        if(job.applied===next){pendingSpecialLocale.delete(job);return;}
+        pendingSpecialLocale.set(job,next);
+        scheduleSpecialLocale();
+      });
+    };
+    mount(data,{...deps,agTab:sectionFactory,watchLanguage:subscribe});
+    sections.forEach(section=>specialLocaleVisibility?.observe(section));
+  };
+  window.addEventListener('hashchange',scheduleSpecialLocale);
+  window.addEventListener('resize',scheduleSpecialLocale,{passive:true});
+  // Scroll also covers browsers without IntersectionObserver; requestAnimationFrame already coalesces callbacks.
+  window.addEventListener('scroll',scheduleSpecialLocale,{passive:true});
+  forSpecialSection(mountRegional542,regional542,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountScope543,evidence543,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountPeriodic593,data593,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountObservations544,observations544,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountTownStage545,observations545,{E,lang,label,heading,link,links,agTab,valLink,hosts,methods,preferredLanguage});
+  forSpecialSection(mountRubberStage546,rubberEvidence546,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountQionghaiAreca547,evidence547,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountSourceBoundaries548,stage548,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountArecaPriceBudget549,areca549,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountCropStage551,stage551,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountHistorical552,historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountEstate553,estate553,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountCounties554,counties554,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mountLocal555,{...local555,county:[...local555.county,...local556.county,...local559.county],stage:[...local555.stage,...local556.stage,...local557.stage,...local558.stage,...local559.stage,...local569.stage,...local570.stage,...local571.stage,...local576.stage,...local579.stage,...local583.stage,...local586.stage,...local587.stage,...local589.stage,...local590.stage],context:[...local556.context.map(g=>g.id!==local583.qiongzhongClarification.id?g:{...g,rule:g.rule.map((t,i)=>t+" "+local583.qiongzhongClarification.rule[i]),extraSources:[...(g.extraSources||[]),local583.qiongzhongClarification.url],rows:g.rows.map(r=>r.id!==local583.qiongzhongClarification.row?r:{...r,name:local583.qiongzhongClarification.name,loc:local583.qiongzhongClarification.loc})}),...local557.context,...local559.context,...local568.context,...local569.context,...local570.context,...local571.context,...local572.context,...local574.context,...local575.context,...local576.context,...local577.context,...local578.context,...local580.context,...local581.context,...local582.context,...local584.context,...local586.context,...local587.context,...local589.context,...local591.context,...local592.context],reference:[...local556.reference,...local557.reference.map(r=>r.id==='cnipa632-three-gis'?{...r,rows:[...r.rows,...local568.giFertilizerAgeRows]}:r),...local580.reference]},{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
 
 
   {
@@ -1062,18 +1106,18 @@ function start(){
     ]));
   }
 
-  mount585(data585,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount560(data560,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount561(data561,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount562(data562,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount563(data563,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount564(data564,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount595(data595,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount596(data596,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount597(data597,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount598(data598,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount599(data599,{E,lang,agTab,valLink,links,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
-  mount5100(data5100,{E,lang,agTab,valLink,links,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  forSpecialSection(mount585,data585,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount560,data560,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount561,data561,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount562,data562,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount563,data563,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount564,data564,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount595,data595,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount596,data596,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount597,data597,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount598,data598,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount599,data599,{E,lang,agTab,valLink,links,sourceTable,hosts,methods,preferredLanguage});
+  forSpecialSection(mount5100,data5100,{E,lang,agTab,valLink,links,sourceTable,hosts,methods,preferredLanguage});
   mountPriceAudit557({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
     heading('h3','三亚产量：官方原表与口径','Sanya output: original tables and definitions'),
@@ -1251,6 +1295,7 @@ function start(){
   function chooseTopic(key){
     topicState.current=key;
     for(const [k,node] of hosts)node.hidden=key!=='all'&&k!==key;
+    scheduleSpecialLocale();
     topicBar.querySelectorAll('[data-hn-topic-choice]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.hnTopicChoice===key)));
   }
   topicBar.addEventListener('click',e=>{
@@ -1301,7 +1346,14 @@ function start(){
     if(mode&&mode!==language)changed(mode);
   }).observe(profileBar,{attributes:true,attributeFilter:['data-mode']});
   // Preserve explicitly authored print behavior while including all chosen visible original panels.
-  window.addEventListener('beforeprint',()=>root.classList.add('hn-is-printing'));
+  window.addEventListener('beforeprint',()=>{
+    // A print has no viewport expansion: complete pending labels so offscreen preserved charts do not print in a stale locale.
+    const pending=[...pendingSpecialLocale];pendingSpecialLocale.clear();
+    for(const [job,next] of pending){
+      if(job.applied!==next){job.applied=next;job.callback(next);}
+    }
+    root.classList.add('hn-is-printing');
+  });
   window.addEventListener('afterprint',()=>root.classList.remove('hn-is-printing'));
 }
 

@@ -21,12 +21,12 @@ export function scopedExistingFacts(I){
  }
  const b545=I.o545;
  for(const [i,[crop,area,val,urlA,urlV]] of b545.townDifferentReport.entries()){
-  const b={id:'o545-shiyuetian-town'+i,crop,region:pair('万宁十月田镇','Shiyuetian township, Wanning'),level:'乡镇报告',source:pair('海南日报经沪农业农村委转载','Hainan Daily as republished by Shanghai agriculture authority'),url:urlA,published:b545.thirdPartyDate,frequency:'非完整年度统计',printedPeriod:'2025当地报道；原面积口径',basis:pair('乡镇种植范围，非本年收获；与现有镇数不拼','Township planted area; not harvested area or merged with another source')};
+  const b={id:'o545-shiyuetian-town'+i,crop,region:pair('昌江十月田镇','Shiyuetian Township, Changjiang'),level:'乡镇报告',source:pair('海南日报经沪农业农村委转载','Hainan Daily as republished by Shanghai agriculture authority'),url:urlA,published:b545.thirdPartyDate,frequency:'非完整年度统计',printedPeriod:'2025当地报道；原面积口径',basis:pair('乡镇种植范围，非本年收获；与现有镇数不拼','Township planted area; not harvested area or merged with another source')};
   add('shiyuetian-reported',b,'area',pair('原报镇种植面积','Reported town planted area'),area,'万亩');
  }
  for(const [i,[v,m,e,u]] of b545.singleGrower.entries()){
   if(i!==0&&i!==2)continue; // near and approximately remain in the exact original card, not as point estimates.
-  const b={id:'o545-grower'+i,crop:'菠萝',region:pair('万宁十月田镇 · 单经营者','One grower, Shiyuetian township, Wanning'),level:'经营户自述',source:pair('海南日报经沪农业农村委转载','Hainan Daily as republished by Shanghai agriculture authority'),url:u,published:b545.thirdPartyDate,printedPeriod:'2025-09-23受访；非年度交易序列',basis:pair('一个经营者的记者报道；非镇均值、实收交易票据或普查','Interview report from one grower; not town mean, sale invoice or census')};
+  const b={id:'o545-grower'+i,crop:'菠萝',region:pair('昌江十月田镇 · 单经营者','One grower, Shiyuetian Township, Changjiang'),level:'经营户自述',source:pair('海南日报经沪农业农村委转载','Hainan Daily as republished by Shanghai agriculture authority'),url:u,published:b545.thirdPartyDate,printedPeriod:'2025-09-23受访；非年度交易序列',basis:pair('一个经营者的记者报道；非镇均值、实收交易票据或普查','Interview report from one grower; not town mean, sale invoice or census')};
   add('shiyuetian-reported',b,i===0?'area':'price',i===0?pair('单经营者所种面积','Area planted by one grower'):pair('单经营者自报平均售价','Average selling price reported by one grower'),v,i===0?'亩':'元/斤');
  }
  const w=I.o546;

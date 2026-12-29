@@ -1,4 +1,4 @@
-import {preferredLanguage,selectLanguage,watchLanguage,displayText} from '../src/display-language.js';
+import {DISPLAY_LANGUAGE_EVENT,preferredLanguage,selectLanguage,watchLanguage,displayText} from '../src/display-language.js';
 
 const labels = new Map(Object.entries({
  '跳到正文':'Skip to content','海南农业结构':'Hainan Agricultural Profile','2016–2025 年海南作物生产与经济贡献对比':'Hainan crop production and economic contribution, 2016–2025',
@@ -34,7 +34,8 @@ const sourceState = new WeakMap();
 const ariaState = new WeakMap();
 const controls = [...document.querySelectorAll('[data-profile-language]')];
 const textIn = node => node.parentElement || node;
-const ignore = node => textIn(node).closest?.('script,style,[data-profile-copy],.profile-bar');
+const localizedBoundary='script,style,[data-profile-copy],.profile-bar';
+const ignore = node => textIn(node).closest?.(localizedBoundary);
 let mode = preferredLanguage();
 const cropNames = [...labels.keys()].filter(s => /^(橡胶|槟榔|芒果|香蕉|椰子|菠萝|胡椒|荔枝|龙眼|火龙果|莲雾|榴莲|稻谷|鲜果|干果|带壳|海南省)$/.test(s));
 const crop = new RegExp(cropNames.join('|'),'g');
@@ -93,10 +94,10 @@ function display(source,context){
 function optionValue(el){
  if(el.tagName==='OPTION'&&!el.hasAttribute('value')&&/[\u3400-\u9fff]/u.test(el.textContent))el.value=el.textContent.trim();
 }
-function localize(node){
+function localize(node,knownVisibleToTraversal=false){
  if(!node) return;
  if(node.nodeType===Node.TEXT_NODE){
-  if(!node.parentElement||ignore(node))return;
+  if(!node.parentElement||(!knownVisibleToTraversal&&ignore(node)))return;
   optionValue(node.parentElement);
   const value=node.nodeValue, prev=sourceState.get(node);
   const source=prev?.display===value?prev.source:value, target=display(source,node.parentElement);
@@ -104,7 +105,7 @@ function localize(node){
   sourceState.set(node,{source,display:target});
   return;
  }
- if(node.nodeType!==Node.ELEMENT_NODE||node.matches('script,style,[data-profile-copy],.profile-bar')||node.closest('script,style,[data-profile-copy],.profile-bar'))return;
+ if(node.nodeType!==Node.ELEMENT_NODE||(knownVisibleToTraversal?node.matches(localizedBoundary):node.closest(localizedBoundary)))return;
  optionValue(node);
  const value=node.getAttribute('aria-label'), prev=ariaState.get(node);
  if(value){
@@ -112,7 +113,7 @@ function localize(node){
    if(target!==value)node.setAttribute('aria-label',target);
    ariaState.set(node,{source,display:target});
  }
- [...node.childNodes].forEach(localize);
+ for(let child=node.firstChild;child;child=child.nextSibling)localize(child,true);
 }
 function render(next){
   mode=next;
@@ -122,11 +123,20 @@ function render(next){
  document.title=mode==="both"?`海南农业数据库 / Hainan agricultural database · ${edition}`:displayText(mode,`海南农业数据库 · ${edition}`,`Hainan agricultural database · ${edition}`);
   document.getElementById('profile-back-label').textContent=displayText(mode,'返回海南图谱','Back to Hainan atlas');
   document.getElementById('profile-back').href='../?lang='+mode+'#atlas';
-  document.querySelectorAll('[data-profile-copy]').forEach(el=>el.hidden=mode!=='both'&&el.dataset.profileCopy!==mode);
+  document.querySelectorAll('[data-profile-copy]').forEach(el=>{const h=mode!=='both'&&el.dataset.profileCopy!==mode;if(el.hidden!==h)el.hidden=h;});
   controls.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.profileLanguage===mode)));
   localize(document.body);
 }
-controls.forEach(btn=>btn.addEventListener('click',()=>{const next=btn.dataset.profileLanguage;if(selectLanguage(next,{link:true}))render(next);}));
+controls.forEach(btn=>btn.addEventListener('click',()=>{
+ const next=btn.dataset.profileLanguage;
+ if(next===mode)return; // Re-clicking the already displayed locale must not mutate the view.
+ // Normally selectLanguage broadcasts synchronously on a storage change. When a URL
+ // override differs from saved storage, returning to the saved locale needs the same
+ // event so chart, workbench, tables and page copy all switch together.
+ if(selectLanguage(next,{link:true})&&mode!==next){
+  globalThis.dispatchEvent(new CustomEvent(DISPLAY_LANGUAGE_EVENT,{detail:{language:next}}));
+ }
+}));
 watchLanguage(next=>{if(next!==mode)render(next);});
 render(mode);
 const observer=new MutationObserver(changes=>{

@@ -29,7 +29,7 @@ const DOC={
  "rubber-industry-awards":["橡胶政策奖励 · 报道原数", "Rubber policy awards · published amount"],
  "official-value-hierarchy":["海南年鉴产值 · 父子分类独立", "Hainan yearbook output value · separate total and components"],
  "areca-fengmu-stand":["屯昌枫木槟榔 · 现场三龄组", "Fengmu areca · three observed stand ages"],
- "shiyuetian-reported":["万宁十月田 · 乡镇报告与单户自述", "Shiyuetian · town report and separate grower"],
+ "shiyuetian-reported":["昌江十月田 · 乡镇报告与单户自述", "Shiyuetian, Changjiang · township report and separate grower"],
  "rubber-domestic-estates-hkex":["海垦控股境内胶园 · 资格面积", "State Farms PRC estates · tapping-eligible area"],
  "rubber-island-headquarters":["海南橡胶本部 · 原胶园与产量", "Hainan Rubber island headquarters · estate and output"],
  "danzhou-pan-observed-plots":["儋州橡胶试验场 · 真实布局与割胶", "Danzhou rubber farm · plot and tapping observations"],

@@ -25,7 +25,7 @@ export function mountWorkbench(model,X){
  const A=(v,url)=>url?E('a',{href:url,'class':'hn-wb-value hn-sole-value','data-wb-source-value':String(v),target:'_blank',rel:'noopener noreferrer'},String(v)):N(v);
  const t=(x)=>makePair(...x);
  const svg=(tag,attrs={},txt='')=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(txt!=='')e.textContent=txt;return e;};
- let mode=preferredLanguage(), suppress=false;
+ let mode=preferredLanguage(), suppress=false, customLocaleDirty=false;
  const str=([z,e])=>mode==='both'&&z!==e?z+' / '+e:mode==='en'?e:z;
  const numFormat=x=>new Intl.NumberFormat(mode==='en'?'en':'zh-CN',{maximumFractionDigits:6}).format(x);
  const localize=(host)=>host?.querySelectorAll('[data-profile-copy]').forEach(e=>{e.hidden=mode!=='both'&&e.dataset.profileCopy!==mode;});
@@ -44,6 +44,7 @@ export function mountWorkbench(model,X){
   if(nativeChart&&nativeHost)(original?nativeStage:nativeHost).prepend(nativeChart);
   nativeStage.hidden=!original;customStage.hidden=original;main.dataset.hnWorkbenchView=original?'native':'custom';
   buttonNative.setAttribute('aria-pressed',String(original));buttonCustom.setAttribute('aria-pressed',String(!original));
+  if(!original&&customLocaleDirty)paintCustomLocale();
  }
  buttonNative.onclick=()=>chooseFront('native');buttonCustom.onclick=()=>chooseFront('custom');
  const legendInfo=E('p',{class:'hn-wb-rule'},t(['不同统计口径不会合成曲线；原表空格不作零，报价不作成交。','Definitions never merge into one line. Source gaps are not zero; quotations are not transactions.']));
@@ -340,6 +341,20 @@ export function mountWorkbench(model,X){
  customStage.append(E('p',{class:'hn-wb-rule hn-wb-custom-intro'},t(['选定作物、来源、时期和图型后，可固定多张图比较。','Choose filters and chart type, then pin more than one comparison.'])),presets,keep,fieldBox,cropDetails,calendar,legendInfo,capacity,current.frame,tbodyDetails,cWrap);
  main.append(methodTabs,nativeStage,customStage,links([['#hn-workbench-methods','数据、口径与来源界面','Datasets, definitions and sources'],['#tenyear','所有原预置图保留：打开多作物图','Original presets remain: open the crop comparison']]));
  dashboard.prepend(main);refresh();chooseFront('native');
- watchLanguage(nextMode=>{mode=nextMode;suppress=true;updateLegacy();cascade();showTable();current.refresh();snapshots.forEach(([,p])=>p.refresh());localize(main);localize(help);suppress=false;});
+ function paintCustomLocale(){
+  customLocaleDirty=false;suppress=true;
+  try{
+   updateLegacy();cascade();showTable();current.refresh();snapshots.forEach(([,p])=>p.refresh());
+  }finally{suppress=false;}
+ }
+ watchLanguage(nextMode=>{
+  if(mode===nextMode)return;
+  mode=nextMode;
+  if(customStage.hidden){
+   // Localize native links now; number formatting for the hidden custom charts is only needed when reopened.
+   customLocaleDirty=true;localize(main);
+  }else{paintCustomLocale();}
+  localize(help);
+ });
  return {chooseFront};
 }
