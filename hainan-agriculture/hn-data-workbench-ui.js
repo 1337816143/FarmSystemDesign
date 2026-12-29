@@ -226,7 +226,22 @@ export function mountWorkbench(model,X){
    band=(W-L-R)/Math.max(1,b-a);
    const nt=compact?2:4;
    const ji=[...new Set([a,b,...Array.from({length:nt},(_,k)=>Math.round(a+(b-a)*(k+1)/(nt+1)))])].sort((u,v)=>u-v);
-   ji.forEach(j=>{const tx=xs[j];if(!tx)return;const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?tx.slice(0,10):tx;SVG.append(svg('text',{x:xAt(j),y:H-11,'text-anchor':'middle'},category?String(j+1):dateTxt));});
+   const compactScrwf=compact&&!category&&!right.length&&plotted.every(r=>r.dataset==='farmchina-scrwf-listed-exchange-history');
+   const tick=j=>{const tx=xs[j];if(!tx)return null;const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?tx.slice(0,10):tx;return svg('text',{x:xAt(j),y:H-11,'text-anchor':'middle'},category?String(j+1):dateTxt);};
+   if(compactScrwf){
+    // Prefer the endpoints and a centered month only if the actual rendered labels leave a gap.
+    const mid=(xAt(a)+xAt(b))/2;
+    const inner=ji.filter(j=>j!==a&&j!==b).sort((j,k)=>Math.abs(xAt(j)-mid)-Math.abs(xAt(k)-mid));
+    const placed=[];
+    for(const j of [...new Set([a,b,...inner])]){
+     if(placed.length===3)break;
+     const label=tick(j);if(!label)continue;
+     label.setAttribute('data-wb-scrwf-mobile-x-tick','');SVG.append(label);
+     const {x,width}=label.getBBox();const end=x+width;
+     if(placed.some(([lo,hi])=>x<hi+10&&end>lo-10))label.remove();
+     else placed.push([x,end]);
+    }
+   }else ji.forEach(j=>{const label=tick(j);if(label)SVG.append(label);});
    if(category)meta.append(' · ',t(['横轴以原分类顺序编号','Horizontal axis uses category order']));
    const lines=new Map();
    for(const [seq,isRight] of [[plotted,false],[right,true]]) for(const r of seq){
