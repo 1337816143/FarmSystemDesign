@@ -72,6 +72,7 @@ import {data596,mount596} from './perennial-yearbook-evidence-596.js?v=5.96';
 import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
+import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -1063,6 +1064,7 @@ function start(){
   mount597(data597,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount598(data598,{E,lang,label,heading,link,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mount599(data599,{E,lang,agTab,valLink,links,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
+  mount5100(data5100,{E,lang,agTab,valLink,links,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   mountPriceAudit557({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage});
   const seasonSources=E('section',{id:'h538-sanya-origins',class:'hn-plate'},[
     heading('h3','三亚产量：官方原表与口径','Sanya output: original tables and definitions'),
