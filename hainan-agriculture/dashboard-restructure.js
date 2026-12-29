@@ -73,6 +73,10 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.103';
+import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.103';
+import workbench5103 from './workbench-verified-extension-5103.js?v=5.103';
+import {buildTopicFacts} from './hn-workbench-topic-adapters.js?v=5.103';
 
 const E=(tag,attrs={},children=[])=>{
   const el=document.createElement(tag);
@@ -1255,6 +1259,9 @@ function start(){
   });
   // Keep the existing interactive comparison before crop data cards, not hidden behind another mode.
   hosts.get('crop').prepend(original('tenyear'));
+  const additionalWorkbenchFacts=buildTopicFacts({regional542,evidence543,observations544,observations545,rubberEvidence546,evidence547,stage548,areca549,stage551,historical552,estate553,counties554,data585,data560,data561,data562,data563,data564,data595,data597,data598,data599,data5100,locatedMeasurements,scopeMeasurements});
+  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:workbench5103.inventory,additional:additionalWorkbenchFacts});
+  mountWorkbench(chartSources,{E,lang,agTab,links,dashboard,methods,preferredLanguage,watchLanguage});
   const panels={dashboard,records,methods};
   function navigate(shouldScroll=true) {
     let id=''; try{id=decodeURIComponent(window.location.hash.slice(1));}catch{}
