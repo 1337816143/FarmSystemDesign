@@ -14,6 +14,7 @@ const DOC={
  retail:['三亚市发改委 · 农贸市场零售','Sanya DRC · retail markets'],
  regional:['儋州乡镇与三亚各区 · 原表','Danzhou towns and Sanya districts · original tables'],
  periodic:['海南省 · 同期官方公报','Hainan province · periodic official release'],
+ 'provincial-six-crop-matched-quarters':['海南省 · 六作同期统计','Hainan province · six crops, matching periods'],
  local:['既有市县公报、地方树龄与现场资料','Existing county bulletins, local stands and field evidence'],
  company:['企业资产、运营与监测原表','Company asset, operating and monitoring tables'],
  research:['原研究、林分与场地专题','Research, stand and field observations'],
@@ -76,11 +77,11 @@ const parseDate=(x)=>{
  let q=String(x);return full.test(q)||y.test(q)||/^\d{4}-(0[1-9]|1[0-2])$/.test(q)?q:'';
 };
 function buildFact(o){
- const ok=legal(o.url), raw=o.raw??null, vi=num(raw), low=num(o.low), high=num(o.high);
+ const ok=legal(o.url), raw=o.raw??null, vi=num(o.plotRaw===undefined?raw:o.plotRaw), low=num(o.low), high=num(o.high);
  const p=parseDate(o.start),e=parseDate(o.end),value=o.state==='blank'?null:vi;
  const state=o.state==='blank'?'blank':value!==null?'value':low!==null&&high!==null?'interval':o.state||'blank';
  const cr=keyPair(o.crop),rg=keyPair(o.region), mt=o.labelOverride||metricCN[o.metric]||sourceAlias(o.metric.replace(/^native:/,''));
- return {id:o.id,dataset:o.dataset,crop:cr,region:rg,level:o.level||'原范围',period:dateLabel(p,e),start:p,end:e,periodAsPrinted:o.printedPeriod||'',frequency:o.frequency||'原频率未明',metric:o.metric,label:mt,basis:sourceAlias(o.basis||mt),unit:o.unit,unitLabel:o.unitLabel||units[o.unit]||l(o.unit),source:sourceAlias(o.source),url:ok?o.url:'',published:o.published||'',publishedAux:o.publishedAux||'',observedWindow:o.observedWindow||'',grade:o.grade||'',evidence:o.evidence||'原报',raw:state==='blank'?o.rawShown??null:raw,value,low,high,state,release:o.release||'',note:o.note||'',marketLayer:o.marketLayer||'',facet:o.facet||'',...(o.rawDisplay?{rawDisplay:o.rawDisplay}:{})};
+ return {id:o.id,dataset:o.dataset,crop:cr,region:rg,level:o.level||'原范围',period:dateLabel(p,e),start:p,end:e,periodAsPrinted:o.printedPeriod||'',frequency:o.frequency||'原频率未明',metric:o.metric,label:mt,basis:sourceAlias(o.basis||mt),unit:o.unit,unitLabel:o.unitLabel||units[o.unit]||l(o.unit),source:sourceAlias(o.source),url:ok?o.url:'',published:o.published||'',publishedAux:o.publishedAux||'',observedWindow:o.observedWindow||'',grade:o.grade||'',evidence:o.evidence||'原报',raw:state==='blank'?o.rawShown??null:raw,value,low,high,state,release:o.release||'',note:o.note||'',marketLayer:o.marketLayer||'',facet:o.facet||'',...(o.rawDisplay?{rawDisplay:o.rawDisplay}:{}),...(o.originalUnit?{originalUnit:o.originalUnit,originalUnitLabel:o.originalUnitLabel,plotRaw:o.plotRaw,sourceStatus:o.sourceStatus,precisionWarning:o.precisionWarning,notePair:o.notePair}:{})};
 }
 function canonicalKey(d){
  return [d.dataset,d.crop[0],d.region[0],d.level,d.period,d.metric,d.basis[0],d.unit,d.frequency,d.grade,d.release,d.source[0],d.url,d.state,String(d.raw),String(d.low),String(d.high)].join('\u0001');

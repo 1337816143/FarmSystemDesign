@@ -1,4 +1,5 @@
 /* Public chart workspace appended before existing instruments. It never rewrites their data or controls. */
+import {quarterlyID,quarterlyBasis} from './official-quarterly-six-crop-5129.js?v=5.129';
 const NS='http://www.w3.org/2000/svg';
 const COLORS=['#176f60','#a8473d','#2c6391','#82519c','#856027','#347b8c','#90576f','#5f7333','#8d5638','#596783','#31714a','#735d91'];
 const OTH=['不限','Any'];
@@ -7,6 +8,7 @@ const PRESETS=[
  ['native',['原多作物预置','Original crop chart'],'#tenyear'],
  ['area',['省域十年收获面积','Annual harvested area'],{dataset:'annual',metric:'harvest',plot:'line'}],
  ['plant',['年鉴年末种植','Year-end planted area'],{dataset:'planted',metric:'plant-end',plot:'line'}],
+ ['six-crop-quarter',['海南六作同期统计','Six Hainan crops, matching periods'],{dataset:quarterlyID,metric:'harvest',basis:quarterlyBasis.Q1[0],unit:'万亩',plot:'line'}],
  ['produce',['十年作物产量','Annual crop production'],{dataset:'annual',metric:'output',unit:'万吨',plot:'line'}],
  ['county',['水果市县年鉴','Fruit yearbook by county'],{dataset:'fruits',metric:'output',geo:'*',mode:'category',plot:'bar'}],
  ['county-perennial-2022',['橡胶椰子槟榔市县','Rubber, coconut and areca by county'],{dataset:'official-2022-perennial-county-yearbook',crop:'椰子',metric:'plant-end',unit:'公顷',axis:'category',plot:'bar'}],
@@ -103,6 +105,7 @@ export function mountWorkbench(model,X){
   return model.get(opts.dataset).filter(r=>matches(r,opts));
  }
  function legalSecond(primary){
+  if(opts.dataset===quarterlyID)return [];
   if(!primary.length||opts.plot!=='combo'||opts.crop==='*'||opts.geo==='*'||opts.unit==='*'||opts.axis!=='time')return [];
   if(new Set(primary.map(r=>r.frequency)).size!==1||primary.some(r=>!r.period||r.marketLayer))return [];
   const b=new Map(primary.filter(numeric).map(r=>[[r.crop[0],r.region[0],r.period,r.frequency,r.source[0],r.release].join('|'),r]));
@@ -138,14 +141,14 @@ export function mountWorkbench(model,X){
   const bm=by.filter(r=>matches(r,opts,['source','basis','unit','grade','frequency']));
   option('source',uniq(bm,r=>[r.source[0],r.source]));
   const bs=bm.filter(r=>matches(r,opts,['basis','unit','grade','frequency']));
-  option('basis',uniq(bs,r=>[r.basis[0],r.basis]));
+  option('basis',uniq(bs,r=>[r.basis[0],r.basis]),opts.dataset!==quarterlyID);
   const bb=bs.filter(r=>matches(r,opts,['unit','grade','frequency']));
   option('unit',uniq(bb,r=>[r.unit,r.unitLabel]),false);
   const bu=bb.filter(r=>matches(r,opts,['grade','frequency']));
   option('grade',uniq(bu,r=>[r.grade,r.grade]));
   option('frequency',sorted(bu.filter(r=>matches(r,opts,['frequency'])).map(r=>r.frequency)).map(x=>[x,({'年':['年','Year'],'日':['日','Daily'],'月':['月','Monthly'],'周':['周','Weekly'],'年内累计':['年内累计','Year-to-date']})[x]||x]));
-  option('plot',PLOT,false);
-  option('axis',[['time',['时期','Time period']],['category',['地区／作物分类','Region or crop']]],false);
+  option('plot',opts.dataset===quarterlyID?PLOT.filter(x=>x[0]!=='combo'):PLOT,false);
+  option('axis',opts.dataset===quarterlyID?[['time',['时期','Time period']]]:[['time',['时期','Time period']],['category',['地区／作物分类','Region or crop']]],false);
   const legal=legalSecond(availablePrimary());option('second',legal.map(x=>[x.k,x.label]));
  }
  function createChart(pinned=false){
@@ -172,8 +175,8 @@ export function mountWorkbench(model,X){
   function shownFact(r,right=false){return !hide.has(sScope(r)+(right?'|right':''));}
   const show=(r)=>{
    info.replaceChildren(t(r.crop),' · ',t(r.region),' · ',N(r.period||r.periodAsPrinted),' · ',t(r.label),' · ',
-    ...(r.state==='interval'?[A(r.low,r.url),'–',A(r.high,r.url)]:[A(r.dataset==='farmchina-banana-origin-history'&&r.metric==='monitor-origin-price'?(r.rawDisplay??r.raw??'…'):(r.raw??'…'),r.url)]),' ',t(r.unitLabel),' · ',t(r.source),
-    ...(r.published?[' · ',t(['公布','Released']),' ',N(r.published)]:[]),...(r.publishedAux&&r.publishedAux!==r.published?[' · ',t(['页面元数据','Page metadata']),' ',N(r.publishedAux)]:[]),...(r.observedWindow?[' · ',N(r.observedWindow)]:[]),...(r.grade?[' · ',r.grade]:[]),...(r.note?[' · ',r.note]:[]));localize(frame);
+    ...(r.state==='interval'?[A(r.low,r.url),'–',A(r.high,r.url)]:[A(r.dataset==='farmchina-banana-origin-history'&&r.metric==='monitor-origin-price'?(r.rawDisplay??r.raw??'…'):(r.raw??'…'),r.url)]),' ',t(r.originalUnitLabel||r.unitLabel),' · ',t(r.source),
+    ...(r.published?[' · ',t(['公布','Released']),' ',N(r.published)]:[]),...(r.publishedAux&&r.publishedAux!==r.published?[' · ',t(['页面元数据','Page metadata']),' ',N(r.publishedAux)]:[]),...(r.observedWindow?[' · ',N(r.observedWindow)]:[]),...(r.grade?[' · ',r.grade]:[]),...(r.note?[' · ',r.note]:[]),...(r.notePair?[' · ',t(r.notePair)]:[]));localize(frame);
    info.dataset.wbFact=r.id;
   };
   function setup(a,b,o){
@@ -224,10 +227,11 @@ export function mountWorkbench(model,X){
    if(!category){const q=xs.map(datetime);if(q.filter(x=>Number.isFinite(x)).length===xs.length&&q[b]>q[a])timeline=q;}
    const xAt=j=>a===b?(W+L-R)/2:L+(W-L-R)*(timeline?(timeline[j]-timeline[a])/(timeline[b]-timeline[a]):(j-a)/(b-a));
    band=(W-L-R)/Math.max(1,b-a);
-   const nt=compact?2:4;
+   const quarterly=conf.dataset===quarterlyID;
+   const nt=quarterly?(compact?1:3):(compact?2:4);
    const ji=[...new Set([a,b,...Array.from({length:nt},(_,k)=>Math.round(a+(b-a)*(k+1)/(nt+1)))])].sort((u,v)=>u-v);
    const compactScrwf=compact&&!category&&!right.length&&plotted.every(r=>r.dataset==='farmchina-scrwf-listed-exchange-history');
-   const tick=j=>{const tx=xs[j];if(!tx)return null;const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?tx.slice(0,10):tx;return svg('text',{x:xAt(j),y:H-11,'text-anchor':'middle'},category?String(j+1):dateTxt);};
+   const tick=j=>{const tx=xs[j];if(!tx)return null;const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?tx.slice(0,10):tx;return svg('text',{x:xAt(j),y:H-11,'text-anchor':'middle'},category?String(j+1):quarterly?tx.slice(0,4):dateTxt);};
    if(compactScrwf){
     // Prefer the endpoints and a centered month only if the actual rendered labels leave a gap.
     const mid=(xAt(a)+xAt(b))/2;
@@ -243,6 +247,7 @@ export function mountWorkbench(model,X){
     }
    }else ji.forEach(j=>{const label=tick(j);if(label)SVG.append(label);});
    if(category)meta.append(' · ',t(['横轴以原分类顺序编号','Horizontal axis uses category order']));
+   if(quarterly)meta.append(' · ',t(data[0].basis),...(plotted.some(r=>r.precisionWarning)?[' · ',t(['† 原同比待核','† Published rate differs; see note'])]:[]));
    const lines=new Map();
    for(const [seq,isRight] of [[plotted,false],[right,true]]) for(const r of seq){
     const k=sScope(r)+(isRight?'|right':''),j=(xi.get(idOf(r))??-1);if(!lines.has(k))lines.set(k,[]);
@@ -250,6 +255,7 @@ export function mountWorkbench(model,X){
    }
    const gap=(left,right)=>{
     if(left.frequency!==right.frequency)return false;
+    if(left.dataset===quarterlyID)return left.basis[0]===right.basis[0]&&+right.start.slice(0,4)===+left.start.slice(0,4)+1;
     if(left.frequency==='年')return +right.start===+left.start+1;
     if(left.frequency==='日')return datetime(right.start)-datetime(left.start)===864e5;
     if(left.frequency==='月'&&/^\d{4}-\d\d$/.test(left.start)&&/^\d{4}-\d\d$/.test(right.start)){const months=t=>+t.slice(0,4)*12+ +t.slice(5);return months(right.start)===months(left.start)+1;}
@@ -267,7 +273,7 @@ export function mountWorkbench(model,X){
      const y0=scale(0,ar),x1=xAt(j),yw=r.value===null?null:scale(r.value,ar);
      const old=p[i-1];
      if(old&&yw!==null&&old.r.value!==null&&!category&&(conf.plot==='line'||(conf.plot==='combo'&&axis))&&gap(old.r,r)){
-      SVG.append(svg('path',{d:'M'+xAt(old.j)+' '+scale(old.r.value,ar)+'L'+x1+' '+yw,stroke:color,'stroke-width':2,fill:'none',class:'hn-wb-line'}));
+      SVG.append(svg('path',{d:'M'+xAt(old.j)+' '+scale(old.r.value,ar)+'L'+x1+' '+yw,stroke:color,'stroke-width':2,fill:'none',class:'hn-wb-line',...(r.dataset===quarterlyID?{'pointer-events':'none'}:{})}));
      }
      const elem=svg('a',{href:r.url,target:'_blank',rel:'noopener noreferrer',tabindex:0,'data-wb-fact':r.id,'data-wb-raw':r.raw??'', 'aria-label':str(r.crop)+' '+str(r.region)+' '+r.period+' '+(r.dataset==='farmchina-banana-origin-history'&&r.metric==='monitor-origin-price'?(r.rawDisplay??r.raw??'…'):(r.raw??[r.low,r.high].join('–')))});
      if(yw!==null&&col){
@@ -284,8 +290,24 @@ export function mountWorkbench(model,X){
      } else {
       elem.append(svg('line',{x1,x2:x1,y1:scale(r.low,ar),y2:scale(r.high,ar),stroke:color,'stroke-width':3}));
      }
+     if(r.precisionWarning){elem.dataset.wbSourceDiscrepancy='published-not-recomputed';elem.append(svg('text',{x:x1+5,y:yw-6,'pointer-events':'none'},'†'));}
      for(const e of ['pointerenter','focus','touchstart'])elem.addEventListener(e,()=>show(r));
-     elem.addEventListener('click',e=>{if(e.pointerType==='touch'||window.matchMedia('(pointer:coarse)').matches){const now=Date.now();if(lastTap!==r.id||now-lastTapAt>3000){e.preventDefault();lastTap=r.id;lastTapAt=now;show(r);}}});
+     elem.addEventListener('click',e=>{
+      if(r.dataset===quarterlyID){
+       // The inline SVG href is retained for accessibility and copying; Chromium does not reliably activate its external target.
+       e.preventDefault();
+       if(e.detail!==0&&(e.pointerType==='touch'||window.matchMedia('(pointer:coarse)').matches)){
+        const now=Date.now();if(lastTap!==r.id||now-lastTapAt>3000){lastTap=r.id;lastTapAt=now;show(r);return;}
+       }
+       window.open(r.url,'_blank','noopener,noreferrer');return;
+      }
+      if(e.pointerType==='touch'||window.matchMedia('(pointer:coarse)').matches){const now=Date.now();if(lastTap!==r.id||now-lastTapAt>3000){e.preventDefault();lastTap=r.id;lastTapAt=now;show(r);}}
+     });
+     if(r.dataset===quarterlyID){
+      // Keep the clicked mark through SVG focus/tooltip changes between physical mouse down and up.
+      elem.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0&&e.isPrimary)elem.setPointerCapture(e.pointerId);});
+      elem.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.open(r.url,'_blank','noopener,noreferrer');}});
+     }
      SVG.append(elem);
     });
    });
@@ -315,12 +337,13 @@ export function mountWorkbench(model,X){
   tBody.replaceChildren(...tableRows.slice(tablePage*35,(tablePage+1)*35).map(r=>E('tr',{'data-wb-table-fact':r.id,'data-wb-state':r.state},[
    E('td',{},N(r.period||r.periodAsPrinted)),E('td',{},t(r.crop)),E('td',{},t(r.region)),E('td',{},t(r.label)),
    E('td',{},r.state==='interval'?[A(r.low,r.url),'–',A(r.high,r.url)]:[A(r.rawDisplay??r.raw??'…',r.url)]),
-   E('td',{},t(r.unitLabel)),E('td',{},N(r.frequency)),E('td',{},t(r.source)),E('td',{},[r.state==='blank'?t(['原报空或不可作报价','Source gap or not a quote']):t(r.basis),...(r.grade?[' · ',r.grade]:[])])
+   E('td',{},t(r.originalUnitLabel||r.unitLabel)),E('td',{},N(r.frequency)),E('td',{},t(r.source)),E('td',{},[r.state==='blank'?(r.dataset===quarterlyID?t(['原表空白','Blank in the report']):t(['原报空或不可作报价','Source gap or not a quote'])):t(r.basis),...(r.grade?[' · ',r.grade]:[]),...(r.precisionWarning?[' · ',t(['† 原同比待核','† Check reported rate'])]:[])])
   ])));localize(main);
  }
  next.onclick=()=>{tablePage++;showTable();};prev.onclick=()=>{tablePage--;showTable();};
  exportCsv.onclick=()=>{
   const cols=['dataset','crop','region','level','start','end','periodAsPrinted','frequency','metric','basis','raw','low','high','unit','state','grade','marketLayer','published','publishedAux','observedWindow','url','release','source'];
+  if(opts.dataset===quarterlyID)cols.push('originalUnit','plotRaw','sourceStatus','precisionWarning');
   const txt=cols.join(',')+'\r\n'+tableRows.map(r=>cols.map(k=>'"'+String(Array.isArray(r[k])?r[k][0]:r[k]??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
   const u=URL.createObjectURL(new Blob(['\uFEFF',txt],{type:'text/csv;charset=utf-8;'}));const a=E('a',{href:u,download:'Hainan_original_data.csv'});a.click();setTimeout(()=>URL.revokeObjectURL(u),600);
  };
@@ -351,6 +374,11 @@ export function mountWorkbench(model,X){
   const b=E('button',{type:'button','data-wb-preset':id},t(label));
   b.onclick=()=>{opts={...opts,crop:'*',cropMulti:[],geo:'*',year:'*',level:'*',dateMin:'',dateMax:'',metric:'',source:'*',basis:'*',unit:'',grade:'*',frequency:'*',plot:'line',axis:how.mode||'time',second:'*',...how};refresh();};presets.append(b);
  }
+ for(const external of dashboard.querySelectorAll('[data-h5129-open-workbench]'))external.addEventListener('click',()=>{
+  const grain=external.dataset.h5129OpenWorkbench;if(!quarterlyBasis[grain])return;
+  chooseFront('custom');
+  opts={...opts,dataset:quarterlyID,crop:'*',cropMulti:[],geo:'*',year:'*',level:'*',dateMin:'',dateMax:'',metric:'harvest',source:'*',basis:quarterlyBasis[grain][0],unit:'万亩',grade:'*',frequency:'*',plot:'line',axis:'time',second:'*'};refresh();
+ });
  function hasNativeLink(how){return typeof how==='string';}
  const catalog=E('ul',{class:'hn-wb-source-list'},model.types.map(ds=>E('li',{},[t(ds.label),' · ',N(ds.count),' ',t(['可筛原槽','queryable source cells']),...(ds.dedupExact?[' · ',N(ds.dedupExact),' ',t(['完全同源重复项不作新事实','identical occurrences excluded from duplicate counts'])]:[])])));
  lower.onchange=()=>{opts.dateMin=lower.value; if(opts.dateMax&&opts.dateMin>opts.dateMax)opts.dateMax=opts.dateMin;refresh();};
