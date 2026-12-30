@@ -79,6 +79,7 @@ import {mountRehabRules5122} from './rubber-rehab-standards-5122.js?v=5.122';
 import {mountTd5123} from './tiandiren-company-filing-5123.js?v=5.123';
 import {mountAreca5124} from './areca-association-bearing-5124.js?v=5.124';
 import {mountHirub5125} from './hirub-replanting-filings-5125.js?v=5.125';
+import {mountLocalOperating5126} from './local-operating-cases-5126.js?v=5.126';
 import {scrwf5119Facts,scrwf5119Coverage,mountSCRWF5119} from './farmchina-scrwf-exchange-5119.js?v=5.119';
 import {origin5118Facts,origin5118Coverage,mountOrigin5118} from './official-origin-banana-mango-5118.js?v=5.118';
 import {fsc5117Facts,fsc5117Coverage,mountFsc5117} from './hirub-fsc-afforestation-5117.js?v=5.117';
@@ -1111,6 +1112,7 @@ function start(){
   mountTd5123({E,lang,label,heading,links,agTab,valLink,hosts,methods});
   mountAreca5124({E,lang,label,heading,links,agTab,valLink,hosts,methods});
   mountHirub5125({E,lang,label,heading,links,agTab,valLink,hosts,methods});
+  mountLocalOperating5126({E,lang,label,heading,links,agTab,valLink,hosts,methods});
   mountHq2025({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountOfficial2022({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   forSpecialSection(mountHistorical552,historical552,{E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage});
