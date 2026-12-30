@@ -231,7 +231,19 @@ export function mountWorkbench(model,X){
    const nt=quarterly?(compact?1:3):(compact?2:4);
    const ji=[...new Set([a,b,...Array.from({length:nt},(_,k)=>Math.round(a+(b-a)*(k+1)/(nt+1)))])].sort((u,v)=>u-v);
    const compactScrwf=compact&&!category&&!right.length&&plotted.every(r=>r.dataset==='farmchina-scrwf-listed-exchange-history');
-   const tick=j=>{const tx=xs[j];if(!tx)return null;const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?tx.slice(0,10):tx;return svg('text',{x:xAt(j),y:H-11,'text-anchor':'middle'},category?String(j+1):quarterly?tx.slice(0,4):dateTxt);};
+   const cropAxis=new Map();
+   const useCropAxis=category&&conf.dataset==='annual'&&conf.metric==='gross'&&xs.length<=4&&xs.every(key=>{
+    const names=new Map(data.filter(row=>idOf(row)===key).map(row=>[row.crop[0],row.crop]));
+    if(names.size!==1)return false;const entry=[...names.values()][0];
+    const short=entry[0]==='橡胶'?['橡胶','Rubber']:entry[0]==='槟榔'?['槟榔','Areca']:entry;
+    if([...cropAxis.values()].some(z=>z[0]===short[0])||short[0].length>5||short[1].length>10)return false;
+    cropAxis.set(key,short);return true;
+   });
+   const tick=j=>{const tx=xs[j];if(!tx)return null;
+    if(useCropAxis){const q=cropAxis.get(tx), align=a===b?'middle':j===a?'start':j===b?'end':'middle', x=xAt(j);
+     const node=svg('text',{x,y:mode==='both'?H-22:H-11,'text-anchor':align,'data-wb-crop-axis':q[0]});
+     node.append(svg('tspan',{x,'data-profile-copy':mode==='en'?'en':'zh'},mode==='en'?q[1]:q[0]));if(mode==='both')node.append(svg('tspan',{x,dy:'1.12em','data-profile-copy':'en'},q[1]));return node;}
+const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?tx.slice(0,10):tx;return svg('text',{x:xAt(j),y:H-11,'text-anchor':'middle'},category?String(j+1):quarterly?tx.slice(0,4):dateTxt);};
    if(compactScrwf){
     // Prefer the endpoints and a centered month only if the actual rendered labels leave a gap.
     const mid=(xAt(a)+xAt(b))/2;
@@ -246,7 +258,7 @@ export function mountWorkbench(model,X){
      else placed.push([x,end]);
     }
    }else ji.forEach(j=>{const label=tick(j);if(label)SVG.append(label);});
-   if(category)meta.append(' · ',t(['横轴以原分类顺序编号','Horizontal axis uses category order']));
+   if(category&&!useCropAxis)meta.append(' · ',t(['横轴以原分类顺序编号','Horizontal axis uses category order']));
    if(quarterly)meta.append(' · ',t(data[0].basis),...(plotted.some(r=>r.precisionWarning)?[' · ',t(['† 原同比待核','† Published rate differs; see note'])]:[]));
    const lines=new Map();
    for(const [seq,isRight] of [[plotted,false],[right,true]]) for(const r of seq){

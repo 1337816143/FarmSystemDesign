@@ -5,6 +5,9 @@ const people2021Originals=new Set(["http://hi.people.com.cn/n2/2022/0524/c231190
 const legal=s=>typeof s==='string'&&(/^https:\/\//.test(s)||people2021Originals.has(s));
 const l=x=>Array.isArray(x)?x:[x||'未报',x||'Not stated'];
 const DOC={
+ 'rubber-estimated-value-2025':['海南橡胶 · 分季估算价值','Hainan rubber · value by quarter'],
+ 'banana-monitor-value-estimates':['海南香蕉 · 主产区监测量价估值','Hainan bananas · value at monitored origin prices'],
+ 'banana-monitor-value-part-year':['海南香蕉 · 量价年内累计','Hainan bananas · monitored value, year to date'],
  'duoyuan-areca-price-2016':['槟榔鲜果 · 2016企业分环节价格','Fresh areca · Duoyuan prices by transaction stage, 2016'],
  'duoyuan-areca-reported-gross-2017':['海南槟榔 · 种植与采摘产值','Hainan areca · growing and picking value'],
  'duoyuan-areca-industry-gross':['槟榔行业产值 · 全国市场背景','Areca industry value · national market context'],
