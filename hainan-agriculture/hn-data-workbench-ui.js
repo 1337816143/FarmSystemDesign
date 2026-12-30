@@ -19,7 +19,7 @@ const PRESETS=[
  ['retail',['三亚零售','Sanya retail'],{dataset:'retail',crop:'芒果',metric:'price',unit:'元/500克',plot:'dot'}],
  ['compare-area',['橡胶＋槟榔 · 年末种植','Rubber + areca · year-end area'],{dataset:'planted',cropMulti:['橡胶','槟榔'],metric:'plant-end',unit:'公顷',plot:'line'}],
  ['compare-output',['橡胶＋槟榔 · 产量','Rubber + areca · production'],{dataset:'annual',cropMulti:['橡胶','槟榔'],metric:'output',unit:'万吨',plot:'dot'}],
- ['compare-value',['橡胶＋槟榔 · 同源产值','Rubber + areca · same-source value'],{dataset:'annual',cropMulti:['橡胶','槟榔'],metric:'gross',unit:'亿元',year:'2021',source:'海南省农业农村厅·热带特色高效农业发布会',plot:'bar',axis:'category'}]
+ ['compare-value',['橡胶＋槟榔 · 同源产值','Rubber + areca · same-source value'],{dataset:'annual',cropMulti:['橡胶','槟榔'],metric:'gross',unit:'亿元',year:'2021',source:'人民网·海南省农业农村厅发布会现场报道',plot:'bar',axis:'category'}]
 ];
 const sScope=r=>[r.dataset,r.region[0],r.level,r.crop[0],r.grade,r.frequency,r.basis[0],r.unit,r.source[0],r.release].join('\u0001');
 const uniq=(arr,fn)=>{const p=new Map();for(const r of arr){let [key,l]=fn(r); if(key&&!p.has(key))p.set(key,l);}return [...p];};

@@ -1,7 +1,8 @@
 /* Source adapters for the public Hainan database. Existing views retain ownership of their originals. */
 const y=/^\d{4}$/, full=/^\d{4}-\d{2}-\d{2}$/;
 const num=s=>typeof s==='number'&&Number.isFinite(s)?s:typeof s==='string'&&/^[-+]?\d+(?:\.\d+)?$/.test(s.trim().replaceAll(',',''))?+s.trim().replaceAll(',',''):null;
-const legal=s=>typeof s==='string'&&/^https:\/\//.test(s);
+const people2021Originals=new Set(["http://hi.people.com.cn/n2/2022/0524/c231190-35284064.html#:~:text=%E4%BA%A7%E5%80%BC%E7%BA%A62.89%E4%BA%BF%E5%85%83","http://hi.people.com.cn/n2/2022/0524/c231190-35284064.html#:~:text=%E4%BA%A7%E5%80%BC210%E4%BA%BF%E5%85%83","http://hi.people.com.cn/n2/2022/0524/c231190-35284064.html#:~:text=%E4%BA%A7%E5%80%BC42.3%E4%BA%BF%E5%85%83"]);
+const legal=s=>typeof s==='string'&&(/^https:\/\//.test(s)||people2021Originals.has(s));
 const l=x=>Array.isArray(x)?x:[x||'未报',x||'Not stated'];
 const DOC={
  'duoyuan-areca-price-2016':['槟榔鲜果 · 2016企业分环节价格','Fresh areca · Duoyuan prices by transaction stage, 2016'],

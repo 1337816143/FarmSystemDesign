@@ -73,7 +73,7 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
-import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.133';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.133.1';
 import {cars5121Facts,cars5121Coverage,mountCars5121} from './cars31-annual-facts-5121.js?v=5.121';
 import {mountRehabRules5122} from './rubber-rehab-standards-5122.js?v=5.122';
 import {mountTd5123} from './tiandiren-company-filing-5123.js?v=5.123';
@@ -91,7 +91,7 @@ import {rubber5130Facts,rubber5130Coverage,mountRubber5130} from './rubber-histo
 import {history5116Facts,history5116Coverage,mountHistory5116} from './rubber-historic-tapping-scopes-5116.js?v=5.116';
 import {auction5115Facts,auction5115Coverage,mountAuction5115} from './closed-rubber-understory-auctions-5115.js?v=5.115';
 import {originHistory5113Facts,originHistory5113Coverage,mountOriginHistory5113} from './official-origin-monthly-history-5113.js?v=5.114';
-import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.129';
+import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.133.1';
 import {stage5106,stage5106Coverage,stage5106WorkbenchFacts} from './cultivar-mango-verified-source-5106.js?v=5.106';
 import {mountStage5106} from './cultivar-mango-verified-ui-5106.js?v=5.106';
 import {companyHistory5107Facts,companyHistory5107Coverage,mountCompanyHistory5107} from './company-historic-tapping-sources-5107.js?v=5.107';
