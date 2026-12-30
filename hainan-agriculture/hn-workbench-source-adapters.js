@@ -4,6 +4,10 @@ const num=s=>typeof s==='number'&&Number.isFinite(s)?s:typeof s==='string'&&/^[-
 const legal=s=>typeof s==='string'&&/^https:\/\//.test(s);
 const l=x=>Array.isArray(x)?x:[x||'未报',x||'Not stated'];
 const DOC={
+ 'duoyuan-areca-price-2016':['槟榔鲜果 · 2016企业分环节价格','Fresh areca · Duoyuan prices by transaction stage, 2016'],
+ 'duoyuan-areca-reported-gross-2017':['海南槟榔 · 种植与采摘产值','Hainan areca · growing and picking value'],
+ 'duoyuan-areca-industry-gross':['槟榔行业产值 · 全国市场背景','Areca industry value · national market context'],
+
  all:'海南统计资料 / Hainan statistics',
  annual:['海南全省 · 原多年比较','Hainan province · original annual series'],
  planted:['官方年鉴 · 年末面积视图','Official yearbooks · year-end planted area'],
