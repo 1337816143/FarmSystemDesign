@@ -48,6 +48,8 @@ const DOC={
  "farmchina-scrwf-listed-exchange-history":["海南国产标准胶 · 电商成交","Hainan standard rubber · electronic exchange transactions"],
  "cars31-hainan-annual-banana-monitor":["香蕉产业体系 · 海南年度监测","Banana industry system · Hainan annual monitoring"],
  "rubber-understory-closed-auctions-2026":["海胶林下用地 · 四宗公开竞拍","Rubber understorey land · four public auctions"],
+ "historic-rubber-industry-tapping-area-2013-14":["橡胶种植与开割 · 历史行业统计","Rubber planting and tapping · historical industry data"],
+ "provincial-rubber-garden-implementation":["橡胶胶园 · 省级执行事项","Rubber plantations · provincial implementation"],
  "rubber-historic-tapping-original-scopes":["橡胶历史割胶记录","Historical rubber tapping records"],
  "hirub-fsc-afforestation-annual":["海胶人工造林 · 年度原表","Hainan Rubber afforestation · annual figures"],
  "hirub-fsc-afforestation-reported-totals":["海胶人工造林 · 单独累计","Hainan Rubber afforestation · cumulative totals (separate)"],
