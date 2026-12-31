@@ -363,7 +363,19 @@ const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?t
  };
  const tbodyDetails=E('details',{},[E('summary',{},t(['查看筛选后的原数表与下载','Open filtered originals and download'])),E('div',{class:'hn-wb-pager'},[prev,status,next,exportCsv]),E('div',{class:'hn-wb-scroll',tabindex:'0',role:'region','aria-label':'筛选后原表 / Filtered originals'},table)]);
  function getSecond(a){return legalSecond(a).find(x=>x.k===opts.second)?.rs??[];}
+ let priceWaitId=0;
+ const needsPrice=()=>['market','drc'].includes(opts.dataset)&&!window.hnPriceSourceReady();
+ function priceNotice(error){
+  const msg=error?['价格原表未载入。','Price records could not be loaded.']:['正在读取价格原表…','Loading original price records…'];
+  capacity.replaceChildren(t(msg));if(error){const b=E('button',{type:'button','data-wb-retry-prices':''},t(['重试','Retry']));b.onclick=refresh;capacity.append(' ',b);}
+  fields.dataset.value=opts.dataset;current.frame.hidden=true;tbodyDetails.hidden=true;cropDetails.hidden=true;calendar.hidden=true;
+  Object.entries(fields).forEach(([k,f])=>{if(k!=='dataset')f.disabled=true;});
+  capacity.dataset.priceLoad=error?'failed':'loading';capacity.setAttribute('aria-busy',String(!error));localize(capacity);
+ }
  function refresh(){
+  const activeRequest=++priceWaitId;
+  if(needsPrice()){priceNotice(false);window.hnEnsurePriceSource().then(()=>{if(activeRequest===priceWaitId)refresh();},()=>{if(activeRequest===priceWaitId)priceNotice(true);});return;}
+  if(capacity.dataset.priceLoad){delete capacity.dataset.priceLoad;capacity.removeAttribute('aria-busy');current.frame.hidden=false;tbodyDetails.hidden=false;cropDetails.hidden=false;calendar.hidden=false;Object.values(fields).forEach(f=>{f.disabled=false});}
   fieldBox.closest('#hn-wb-custom-stage')?.toggleAttribute('data-h5107-company-filters',(opts.dataset==='company-historical-tapping-reports'||opts.dataset==='company-headquarters-rubber-2025-disclosure'));lower.value=opts.dateMin||'';upper.value=opts.dateMax||'';cascade();const primary=availablePrimary(), secondary=getSecond(primary);const vis=primary.filter(numeric);const thresholds=primary.filter(r=>r.state==='threshold').length;
   tableRows=[...primary,...secondary].sort((a,b)=>a.period.localeCompare(b.period)||a.region[0].localeCompare(b.region[0]));tablePage=0;showTable();
   current.setup(primary,secondary,opts);
@@ -417,7 +429,7 @@ const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?t
  function paintCustomLocale(){
   customLocaleDirty=false;suppress=true;
   try{
-   updateLegacy();cascade();showTable();current.refresh();snapshots.forEach(([,p])=>p.refresh());
+   updateLegacy();if(needsPrice()){priceNotice(capacity.dataset.priceLoad==='failed');}else{cascade();showTable();current.refresh();}snapshots.forEach(([,p])=>p.refresh());
   }finally{suppress=false;}
  }
  watchLanguage(nextMode=>{
