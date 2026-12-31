@@ -4,7 +4,8 @@ const num=s=>typeof s==='number'&&Number.isFinite(s)?s:typeof s==='string'&&/^[-
 const people2021Originals=new Set(["http://hi.people.com.cn/n2/2022/0524/c231190-35284064.html#:~:text=%E4%BA%A7%E5%80%BC%E7%BA%A62.89%E4%BA%BF%E5%85%83","http://hi.people.com.cn/n2/2022/0524/c231190-35284064.html#:~:text=%E4%BA%A7%E5%80%BC210%E4%BA%BF%E5%85%83","http://hi.people.com.cn/n2/2022/0524/c231190-35284064.html#:~:text=%E4%BA%A7%E5%80%BC42.3%E4%BA%BF%E5%85%83"]);
 const legal=s=>typeof s==='string'&&(/^https:\/\//.test(s)||people2021Originals.has(s));
 const l=x=>Array.isArray(x)?x:[x||'未报',x||'Not stated'];
-const DOC={
+import {datasets5135} from './crop-evidence-5135.js?v=5.135';
+const DOC={...datasets5135,
  'rubber-estimated-value-2025':['海南橡胶 · 分季估算价值','Hainan rubber · value by quarter'],
  'banana-monitor-value-estimates':['海南香蕉 · 主产区监测量价估值','Hainan bananas · value at monitored origin prices'],
  'banana-monitor-value-part-year':['海南香蕉 · 量价年内累计','Hainan bananas · monitored value, year to date'],
