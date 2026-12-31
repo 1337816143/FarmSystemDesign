@@ -1,3 +1,4 @@
+import {datasets5137} from './yearbook-comparison-5137.js?v=5.137';
 import {datasets5136} from './areca-case-5136.js?v=5.136';
 /* Source adapters for the public Hainan database. Existing views retain ownership of their originals. */
 const y=/^\d{4}$/, full=/^\d{4}-\d{2}-\d{2}$/;
@@ -6,7 +7,7 @@ const people2021Originals=new Set(["http://hi.people.com.cn/n2/2022/0524/c231190
 const legal=s=>typeof s==='string'&&(/^https:\/\//.test(s)||people2021Originals.has(s));
 const l=x=>Array.isArray(x)?x:[x||'未报',x||'Not stated'];
 import {datasets5135} from './crop-evidence-5135.js?v=5.135';
-const DOC={...datasets5135,...datasets5136,
+const DOC={...datasets5135,...datasets5136,...datasets5137,
  'rubber-estimated-value-2025':['海南橡胶 · 分季估算价值','Hainan rubber · value by quarter'],
  'banana-monitor-value-estimates':['海南香蕉 · 主产区监测量价估值','Hainan bananas · value at monitored origin prices'],
  'banana-monitor-value-part-year':['海南香蕉 · 量价年内累计','Hainan bananas · monitored value, year to date'],
