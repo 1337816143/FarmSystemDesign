@@ -1,6 +1,6 @@
 /* Source-only readback and price navigation. Main plot uses the native price chart and same-day canonical rows. */
 export function mountPriceAudit557({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods,preferredLanguage,watchLanguage}){
-  const M=JSON.parse(document.getElementById('hnprice-data').textContent);
+  const M=window.hnReadOriginalJSON('hnprice-audit-subset-5136');
   const D=M.sanya_audit_557;
   const L=(z,e)=>E('span',{},lang(z,e));
   const N=v=>E('span',{class:'hn-sole-value'},String(v));

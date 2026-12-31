@@ -1,3 +1,4 @@
+import {datasets5136} from './areca-case-5136.js?v=5.136';
 /* Source adapters for the public Hainan database. Existing views retain ownership of their originals. */
 const y=/^\d{4}$/, full=/^\d{4}-\d{2}-\d{2}$/;
 const num=s=>typeof s==='number'&&Number.isFinite(s)?s:typeof s==='string'&&/^[-+]?\d+(?:\.\d+)?$/.test(s.trim().replaceAll(',',''))?+s.trim().replaceAll(',',''):null;
@@ -5,7 +6,7 @@ const people2021Originals=new Set(["http://hi.people.com.cn/n2/2022/0524/c231190
 const legal=s=>typeof s==='string'&&(/^https:\/\//.test(s)||people2021Originals.has(s));
 const l=x=>Array.isArray(x)?x:[x||'未报',x||'Not stated'];
 import {datasets5135} from './crop-evidence-5135.js?v=5.135';
-const DOC={...datasets5135,
+const DOC={...datasets5135,...datasets5136,
  'rubber-estimated-value-2025':['海南橡胶 · 分季估算价值','Hainan rubber · value by quarter'],
  'banana-monitor-value-estimates':['海南香蕉 · 主产区监测量价估值','Hainan bananas · value at monitored origin prices'],
  'banana-monitor-value-part-year':['海南香蕉 · 量价年内累计','Hainan bananas · monitored value, year to date'],
@@ -104,7 +105,7 @@ export function buildWorkbenchSources({periodic,regional,perennial,local,extensi
   if(!by.has(dataset)){by.set(dataset,new Map());counts[dataset]=0;fp[dataset]=0;}
   const ds=by.get(dataset),k=canonicalKey(d);if(ds.has(k)){fp[dataset]++;return;}ds.set(k,d);counts[dataset]++;
  };
- const read=id=>JSON.parse(document.getElementById(id).textContent);
+ const read=id=>window.hnReadOriginalJSON(id);
  const Ann=read('v3-data').rows;
  Ann.forEach((r,i)=>f('annual',{id:formatID('annual',i),crop:r[0],region:'海南省',level:'省',start:r[2],frequency:'年',metric:r[1]==='output'?'output':r[1]==='value'?'gross':sourceMetric(r[5]),raw:r[3],unit:r[4],basis:r[5],url:r[6],source:r[7],note:r[8],release:r[7]}));
  read('v4-official-planted-5102').forEach((r,i)=>f('planted',{id:formatID('planted',i),crop:r[0],region:'海南省',level:'省',start:r[2],frequency:'年',metric:'plant-end',raw:r[9],unit:'公顷',basis:'正式年鉴原列年末面积',url:r[6],source:r[7],release:r[7],note:r[8]}));
@@ -113,7 +114,7 @@ export function buildWorkbenchSources({periodic,regional,perennial,local,extensi
  }
  const data=extension??{};const metrics=['plant-end','plant-new','harvest','output'];
  for(const x of data.yearbook??[]){f('fruits',{id:x[11],crop:x[1],region:[x[4],x[5]],level:x[2]==='province'?'省':'市县',start:x[3],frequency:'年',metric:metrics[x[6]],raw:x[7],unit:x[6]===3?'吨':'公顷',basis:metricCN[metrics[x[6]]],source:'海南统计年鉴2025 表12-12',release:'2025',url:x[8],state:x[7]===null?'blank':undefined,note:({new:'该统计键未见前版等义值',variant:'同指标存在另一原版本；不覆盖',equal:'同前版原值，保原来源链接',rounded:'与另一发布的舍入值相容；不覆盖',blank:'原表空，不作0'})[x[9]]});}
- const rawPrice=read('hnprice-data'), authority=new Map(rawPrice.sources.map(r=>[r[0],[r[1],r[0]]]));
+ const deferredCounts={"market": [3323, 0], "drc": [15900, 0]};const lazy={market:()=>{const rawPrice=read('hnprice-data'), authority=new Map(rawPrice.sources.map(r=>[r[0],[r[1],r[4]||({xa:'Xinhua · Hainan weighted fresh areca',xhb:'Xinhua · Hainan ordinary bananas',xhc:'Xinhua · Chengmai emperor bananas'}[r[0]])||r[0]]]));
  for(const [key,seq] of Object.entries(rawPrice)){
   if(!Array.isArray(seq)||!(key==='rows'||key==='sanya_mango_today_557'||key==='sanya_mango_explicit_previous_599'||key.startsWith('price_append_')))continue;
   for(const [i,r] of seq.entries()){
@@ -121,10 +122,13 @@ export function buildWorkbenchSources({periodic,regional,perennial,local,extensi
    f('market',{id:formatID(key,i),crop:r.item,region:[r.area,r.area_en||r.area],start:r.date,end:r.end,frequency:r.grain,metric:'price',raw:r.raw_price??r.value,low:r.lo,high:r.hi,unit:r.unit,grade:r.grade,basis:distinctPrice(r,r.grain==='年'?r.note:null),source:authority.get(r.id)||r.id,url:r.url,published:r.source_published_at,marketLayer:layer,release:r.id,note:r.note});
   }
  }
+ },drc:()=>{const rawPrice=read('hnprice-data');
  for(const [i,r] of rawPrice.drc_compact_rows.entries()){
   const doc=rawPrice.drc_official_docs[r[0]];if(!doc)continue;
   f('drc',{id:formatID('drc',i),crop:r[4],region:r[6],level:r[14]==='county'?'市县':r[14]==='provincial'?'省':'监测区域',start:r[2],frequency:r[3],metric:'price',raw:r[8]===null?null:r[12]||r[8],rawShown:r[12],unit:r[7],grade:r[5],basis:r[5],state:r[11]==='published_purchase_price'?undefined:'blank',note:r[9],publishedAux:doc[2],source:['海南省发展和改革委员会 · '+r[1],'Hainan DRC · '+r[1]],url:doc[0],published:doc[1],marketLayer:'官方采购监测',release:r[1]});
  }
+ }};
+ const cached=new Map();function getRows(id){if(cached.has(id))return cached.get(id);if(lazy[id]){lazy[id]();delete lazy[id];if(counts[id]!==deferredCounts[id][0]||fp[id]!==deferredCounts[id][1])throw Error('Price source manifest mismatch '+id);}const rows=[...(by.get(id)?.values()??[])];cached.set(id,rows);return rows;}
  for(const x of data.retail??[])f('retail',{id:x[11],crop:x[4],region:x[6],level:'农贸市场',start:x[0],frequency:'日',metric:'price',grade:x[5],raw:x[9]===null?null:x[8],rawShown:x[8],unit:x[7],basis:'农贸市场零售监测',source:['三亚市发展和改革委员会','Sanya DRC'],url:x[10]+'#:~:text='+encodeURIComponent(x[5]),observedWindow:x[1],published:x[2],publishedAux:x[3],marketLayer:'零售',state:x[9]===null?'blank':undefined,note:'原表序号 '+x[12]});
  for(const [i,r] of regional.danzhou.entries()){
   for(const [j,[m,u]] of [['plant-end','亩'],['plant-new','亩'],['harvest','亩'],['output',r[6]]].entries()){
@@ -156,5 +160,5 @@ export function buildWorkbenchSources({periodic,regional,perennial,local,extensi
   }
  }
  for(const [k,x] of additional)f(k,x);
- return {get:id=>[...(by.get(id)?.values()??[])],types:Object.keys(DOC).filter(x=>x!=='all'&&counts[x]).map(id=>({id,label:DOC[id],count:counts[id],dedupExact:fp[id],facts:by.get(id)})),inventory,units,metricCN};
+ return {get:getRows,types:Object.keys(DOC).filter(id=>id!=='all'&&(counts[id]||deferredCounts[id])).map(id=>({id,label:DOC[id],count:counts[id]??deferredCounts[id][0],dedupExact:fp[id]??deferredCounts[id]?.[1]??0,get facts(){getRows(id);return by.get(id)}})),inventory,units,metricCN};
 }

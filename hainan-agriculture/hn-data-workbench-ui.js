@@ -386,7 +386,7 @@ const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?t
   const b=E('button',{type:'button','data-wb-preset':id},t(label));
   b.onclick=()=>{opts={...opts,crop:'*',cropMulti:[],geo:'*',year:'*',level:'*',dateMin:'',dateMax:'',metric:'',source:'*',basis:'*',unit:'',grade:'*',frequency:'*',plot:'line',axis:how.mode||'time',second:'*',...how};refresh();};presets.append(b);
  }
- for(const external of dashboard.querySelectorAll('[data-h5129-open-workbench]'))external.addEventListener('click',()=>{
+ dashboard.addEventListener('click',ev=>{const external=ev.target.closest?.('[data-h5129-open-workbench]');if(!external)return;
   const grain=external.dataset.h5129OpenWorkbench;if(!quarterlyBasis[grain])return;
   chooseFront('custom');
   opts={...opts,dataset:quarterlyID,crop:'*',cropMulti:[],geo:'*',year:'*',level:'*',dateMin:'',dateMax:'',metric:'harvest',source:'*',basis:quarterlyBasis[grain][0],unit:'万亩',grade:'*',frequency:'*',plot:'line',axis:'time',second:'*'};refresh();
@@ -395,7 +395,8 @@ const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?t
  const catalog=E('ul',{class:'hn-wb-source-list'},model.types.map(ds=>E('li',{},[t(ds.label),' · ',N(ds.count),' ',t(['可筛原槽','queryable source cells']),...(ds.dedupExact?[' · ',N(ds.dedupExact),' ',t(['完全同源重复项不作新事实','identical occurrences excluded from duplicate counts'])]:[])])));
  lower.onchange=()=>{opts.dateMin=lower.value; if(opts.dateMax&&opts.dateMin>opts.dateMax)opts.dateMax=opts.dateMin;refresh();};
  upper.onchange=()=>{opts.dateMax=upper.value; if(opts.dateMin&&opts.dateMin>opts.dateMax)opts.dateMin=opts.dateMax;refresh();};
- const oldAnchors=[...dashboard.querySelectorAll('section[id]')].flatMap(e=>{
+ let oldAnchors=[];const scanAnchors=()=>[...dashboard.querySelectorAll('section[id]')].filter(e=>e.id==='tenyear'||!e.closest('#hn-data-workbench')).flatMap(e=>{
+  if(e.id==='tenyear')return [[e.id,['十年多作物比较','Ten-year crop comparison']]];
   const h=e.querySelector(':scope>h2,:scope>h3,:scope>div>h3'); if(!h||!e.id)return [];
   const zh=h.querySelector('[data-profile-copy="zh"]')?.textContent?.trim()||h.textContent?.trim(),en=h.querySelector('[data-profile-copy="en"]')?.textContent?.trim()||zh;
   return zh?[[e.id,[zh,en]]]:[];
@@ -403,7 +404,7 @@ const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?t
  const legacyCatalog=E('select',{id:'hn-wb-original-preset','aria-label':'全部原预置图表 / All original chart presets'});
  const showOld=E('button',{id:'hn-wb-open-original',type:'button'},t(['打开原预置','Open preset']));showOld.onclick=()=>{if(legacyCatalog.value)location.hash=legacyCatalog.value;};
  const updateLegacy=()=>{const current=legacyCatalog.value;legacyCatalog.replaceChildren(...oldAnchors.map(([id,l])=>E('option',{value:id},str(l))));if(oldAnchors.some(([x])=>x===current))legacyCatalog.value=current;else if(oldAnchors.some(([x])=>x==='tenyear'))legacyCatalog.value='tenyear';};
- updateLegacy();
+ const syncLegacy=()=>{oldAnchors=scanAnchors();updateLegacy();};syncLegacy();
  const keep=E('div',{class:'hn-wb-filter hn-wb-legacy'},[E('label',{for:legacyCatalog.id},[t(['全部原预置和原表','All original presets and tables']),legacyCatalog]),showOld]);
  const marketBoundary=E('p',{class:'hn-wb-rule'},[t(['万宁年度市场销售口径','Wanning annual market-sales scope']),': ',E('a',{href:'https://www.chinaqw.com/qx/2017/02-13/126077.shtml#:~:text=槟榔鲜果销售综合平均价格为8.13元/斤',rel:'noopener noreferrer',target:'_blank'},t(['鲜果、干果及子类原报','Reported fresh/dry fruit and grades'])),' · ',t(['保原销售综合均价，不用金额除销量替换。市场交易含市外货源，非本地一产。干果总项和白果、黑果分开，不合计；日收购价另筛。','Retain reported mean prices without replacing them with revenue divided by volume. Transactions include supplies from outside Wanning and do not measure local output. Dry total and white/black grades are not additive; daily purchases stay separate.'])]);
  const audit=E('details',{},[E('summary',{},t(['现有资产与适配清单','Asset inventory and adapter coverage'])),E('ul',{class:'hn-wb-source-list'},(model.inventory??[]).map(r=>E('li',{},[N(r.file),' · ',t(r.family),' · ',t(r.state)])))]);
@@ -426,5 +427,5 @@ const dateTxt=compact&&/^\d{4}-\d\d-\d\d/.test(tx)?tx.slice(2,10):tx.length>14?t
   }else{paintCustomLocale();}
   localize(help);
  });
- return {chooseFront};
+ return {chooseFront,syncLegacy};
 }
