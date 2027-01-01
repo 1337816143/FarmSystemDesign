@@ -5,7 +5,8 @@ export const retailSources5140=tables.map(d=>d[4]);
 export const coverage5140=[{file:'hainan-agriculture/sanya-retail-archive-5140.js',family:['三亚水果单日分市场零售价','Daily Sanya fruit prices by market'],state:['原表逐格；缺报留空','Original market cells; missing quotes retained']}];
 export const retail5140=tables.flatMap(([date,window,pub,pub2,url,mk,rows])=>rows.flatMap(([n,crop,grade,unit,printed])=>printed.map((raw,j)=>[date,window,pub,pub2,crop,grade,mk[j],unit,raw,/^[.…。\s]*$/.test(raw)?null:Number(raw),url,'sanya-ret:'+date+':'+n+':'+(j+5),String(n)])));
 export const fieldNames5140=Object.fromEntries(Object.entries(dictionary).map(([k,v])=>[k,[k,v]]));
-export function mountRetail5140({E,lang,agTab,hosts,valLink,sourceTable,preferredLanguage,watchLanguage}){
+export function mountRetail5140({E,lang,agTab,hosts,valLink,sourceTable,preferredLanguage,watchLanguage,extraDays=[]}){
+const displayTables=[...tables,...extraDays];
  const panel=agTab('三亚水果市场零售价','Retail fruit prices in Sanya','sanya-daily-retail-archive','选择监测日和水果，对照各市场、各品规的实际报价。市场和品规沿用当日原表。','Choose a survey date and a fruit to compare quoted prices across markets. Grades and markets follow the original bulletin.');
  const tz=E('select',{id:'retail-archive-day'}),cz=E('select',{id:'retail-archive-crop'}),note=E('p',{class:'hn-subnotes'}),table=E('div',{class:'hn-retail-date-grid'}),jump=E('p',{class:'hn-subnotes'});
  const label=(z,e,el)=>E('label',{style:'display:inline-flex;gap:.5rem;align-items:center;margin:.25rem 1rem .5rem 0'},[...lang(z,e),el]);panel.append(label('日期','Date',tz),label('水果','Fruit',cz),note,table,jump);
@@ -16,7 +17,7 @@ export function mountRetail5140({E,lang,agTab,hosts,valLink,sourceTable,preferre
  const cell=(...a)=>E('td',{},a);
  const applied=()=>panel.querySelectorAll('[data-profile-copy]').forEach(x=>x.hidden=mode()!=='both'&&x.dataset.profileCopy!==mode());
  const opt=(id,text)=>E('option',{value:id},text);
- function update(){const d=tables.find(b=>b[0]===date),[,window,pub,,url,markets,rows]=d; tz.replaceChildren(...tables.map(b=>opt(b[0],b[0])));tz.value=date;
+ function update(){const d=displayTables.find(b=>b[0]===date),[,window,pub,,url,markets,rows]=d; tz.replaceChildren(...displayTables.map(b=>opt(b[0],b[0])));tz.value=date;
   const kinds=[...new Set(rows.map(r=>r[1]))];if(!kinds.includes(crop))crop=kinds[0];cz.replaceChildren(...kinds.map(z=>opt(z,translated(z))));cz.value=crop;
   const hr=[['规格与产地','Grade or origin'],['原单位','Published unit'],...markets.map(z=>[z,en(z)])];
   const t=sourceTable(hr,rows.filter(r=>r[1]===crop).map(([n,c,g,u,vs])=>E('tr',{'data-source-row':n},[cell(translated(g)),cell(mode()==='both'&&u==='元/500克'?'元（CNY）/ 500 g':mode()==='both'&&u==='元/个'?'元（CNY）/ 个（fruit）':translated(u)),...vs.map(x=>cell(/^[.…。\s]*$/.test(x)?E('span',{title:mode()==='en'?'No quote published':'原表无报价'},'—'):valLink(url+'#:~:text='+encodeURIComponent(g),String(x))))])));table.replaceChildren(t);

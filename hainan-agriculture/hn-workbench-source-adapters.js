@@ -1,3 +1,4 @@
+import {quoteDelta,retailDelta,workbenchMonthly5141} from './sanya-december-2026-5141.js?v=5.141';
 import {retail5140,fieldNames5140} from './sanya-retail-archive-5140.js?v=5.140';
 import {datasets5137} from './yearbook-comparison-5137.js?v=5.139';
 import {datasets5136} from './areca-case-5136.js?v=5.136';
@@ -116,14 +117,15 @@ export function buildWorkbenchSources({periodic,regional,perennial,local,extensi
  }
  const data=extension??{};const metrics=['plant-end','plant-new','harvest','output'];
  for(const x of data.yearbook??[]){f('fruits',{id:x[11],crop:x[1],region:[x[4],x[5]],level:x[2]==='province'?'省':'市县',start:x[3],frequency:'年',metric:metrics[x[6]],raw:x[7],unit:x[6]===3?'吨':'公顷',basis:metricCN[metrics[x[6]]],source:'海南统计年鉴2025 表12-12',release:'2025',url:x[8],state:x[7]===null?'blank':undefined,note:({new:'该统计键未见前版等义值',variant:'同指标存在另一原版本；不覆盖',equal:'同前版原值，保原来源链接',rounded:'与另一发布的舍入值相容；不覆盖',blank:'原表空，不作0'})[x[9]]});}
- const deferredCounts={"market": [3382, 0], "drc": [16432, 0]};const lazy={market:()=>{const rawPrice=read('hnprice-data'), authority=new Map(rawPrice.sources.map(r=>[r[0],[r[1],r[4]||({xa:'Xinhua · Hainan weighted fresh areca',xhb:'Xinhua · Hainan ordinary bananas',xhc:'Xinhua · Chengmai emperor bananas'}[r[0]])||r[0]]]));
- for(const [key,seq] of Object.entries(rawPrice)){
+ const deferredCounts={"market": [3394, 0], "drc": [16432, 0]};const lazy={market:()=>{const rawPrice=read('hnprice-data'), authority=new Map(rawPrice.sources.map(r=>[r[0],[r[1],r[4]||({xa:'Xinhua · Hainan weighted fresh areca',xhb:'Xinhua · Hainan ordinary bananas',xhc:'Xinhua · Chengmai emperor bananas'}[r[0]])||r[0]]]));
+ for(const [key,seq] of Object.entries({...rawPrice,price_append_5141:quoteDelta})){
   if(!Array.isArray(seq)||!(key==='rows'||key==='sanya_mango_today_557'||key==='sanya_mango_explicit_previous_599'||key.startsWith('price_append_')))continue;
   for(const [i,r] of seq.entries()){
    const layer=r.id==='sm'?'三亚监测；按原表价格层级':r.id==='xa'?'汇总监测':r.id==='h5101wanningmarket'?'市场销售均价':'按原来源地区和品规';
    f('market',{id:formatID(key,i),crop:r.item,region:[r.area,r.area_en||r.area],start:r.date,end:r.end,frequency:r.grain,metric:'price',raw:r.raw_price??r.value,low:r.lo,high:r.hi,unit:r.unit,grade:r.grade,basis:distinctPrice(r,r.grain==='年'?r.note:null),source:authority.get(r.id)||r.id,url:r.url,published:r.source_published_at,marketLayer:layer,release:r.id,note:r.note});
   }
  }
+ for(const row of workbenchMonthly5141)f('market',row);
  },drc:()=>{const rawPrice=read('hnprice-data');
  for(const [i,r] of rawPrice.drc_compact_rows.entries()){
   const doc=rawPrice.drc_official_docs[r[0]];if(!doc)continue;
@@ -131,7 +133,7 @@ export function buildWorkbenchSources({periodic,regional,perennial,local,extensi
  }
  }};
  const cached=new Map();function getRows(id){if(cached.has(id))return cached.get(id);if(lazy[id]){lazy[id]();delete lazy[id];if(counts[id]!==deferredCounts[id][0]||fp[id]!==deferredCounts[id][1])throw Error('Price source manifest mismatch '+id);}const rows=[...(by.get(id)?.values()??[])];cached.set(id,rows);return rows;}
- for(const x of [...(data.retail??[]),...retail5140])f('retail',{id:x[11],crop:x[4],region:x[6],level:'农贸市场',start:x[0],frequency:'日',metric:'price',grade:x[5],raw:x[9]===null?null:x[8],rawShown:x[8],unit:x[7],basis:'农贸市场零售监测',source:['三亚市发展和改革委员会','Sanya DRC'],url:x[10]+'#:~:text='+encodeURIComponent(x[5]),observedWindow:x[1],published:x[2],publishedAux:x[3],marketLayer:'零售',state:x[9]===null?'blank':undefined,note:'原表序号 '+x[12]});
+ for(const x of [...(data.retail??[]),...retail5140,...retailDelta])f('retail',{id:x[11],crop:x[4],region:x[6],level:'农贸市场',start:x[0],frequency:'日',metric:'price',grade:x[5],raw:x[9]===null?null:x[8],rawShown:x[8],unit:x[7],basis:'农贸市场零售监测',source:['三亚市发展和改革委员会','Sanya DRC'],url:x[10]+'#:~:text='+encodeURIComponent(x[5]),observedWindow:x[1],published:x[2],publishedAux:x[3],marketLayer:'零售',state:x[9]===null?'blank':undefined,note:'原表序号 '+x[12]});
  for(const [i,r] of regional.danzhou.entries()){
   for(const [j,[m,u]] of [['plant-end','亩'],['plant-new','亩'],['harvest','亩'],['output',r[6]]].entries()){
       f('regional',{id:formatID('danzhou',i+'-'+j),crop:r[1],region:r[0],level:r[0].includes('全市')?'市':'乡镇',start:'2024',frequency:'年',metric:m,raw:r[j+2]||null,unit:u,basis:metricCN[m],source:'儋州市统计年鉴原表',url:r[7],note:'橡胶或果园的期末面积不等于实际开割或采收阶段'});
