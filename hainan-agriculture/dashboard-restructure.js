@@ -1,3 +1,4 @@
+import {facts5148,coverage5148,mount5148} from './parity-price-sensitivity-5148.js?v=5.148';
 import {facts5146,coverage5146,mount5146} from './mango-market-5146.js?v=5.146';
 import {facts5145,coverage5145,mount5145} from './planning-evidence-5145.js?v=5.145';
 import {facts5144,coverage5144,mount5144} from './orchard-output-5144.js?v=5.144';
@@ -82,7 +83,7 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
-import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.147';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.148';
 import {cars5121Facts,cars5121Coverage,mountCars5121} from './cars31-annual-facts-5121.js?v=5.121';
 import {mountRehabRules5122} from './rubber-rehab-standards-5122.js?v=5.122';
 import {mountTd5123} from './tiandiren-company-filing-5123.js?v=5.123';
@@ -292,7 +293,7 @@ async function start(){
   // Keep the existing interactive comparison before crop data cards, not hidden behind another mode.
   hosts.get('crop').prepend(original('tenyear'));
   const additionalWorkbenchFacts=buildTopicFacts({regional542,evidence543,observations544,observations545,rubberEvidence546,evidence547,stage548,areca549,stage551,historical552,estate553,counties554,data585,data560,data561,data562,data563,data564,data595,data597,data598,data599,data5100,locatedMeasurements,scopeMeasurements});
-  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:[...refreshedCoverage(workbench5103.inventory),...stage5106Coverage,...companyHistory5107Coverage,...hq2025Coverage,...official2022Coverage,...originHistory5113Coverage,...auction5115Coverage,...history5116Coverage,...fsc5117Coverage,...origin5118Coverage,...scrwf5119Coverage,...cars5121Coverage,...field5127Coverage,...quarter5129Coverage,...rubber5130Coverage,...duoyuan5133Coverage,...banana5134Coverage,...rubber5134Coverage,...coverage5135,...coverage5136,...coverage5137,...coverage5140,...coverage5141,...coverage5142,...coverage5143,...coverage5144,...coverage5145,...coverage5146],additional:[...facts5146(),...facts5145(),...facts5144(),...facts5143(),...facts5142(),...facts5137(),...facts5136(),...rubber5134Facts(),...facts5135(),...banana5134Facts(),...duoyuan5133Facts(),...quarter5129Facts(local582,data593),...rubber5130Facts(),...cars5121Facts(),...field5127Facts(),...scrwf5119Facts(),...origin5118Facts(),...fsc5117Facts(),...history5116Facts(),...auction5115Facts(),...originHistory5113Facts(),...official2022Facts(),...additionalWorkbenchFacts,...stage5106WorkbenchFacts(),...companyHistory5107Facts(),...hq2025Facts(),...specialtySources({areca549,data5100,data598,data585,evidence547,evidence543,data599,data560}),...scopedExistingFacts({o544:observations544,o545:observations545,o546:rubberEvidence546,located:locatedMeasurements,l580:local580})]});
+  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:[...refreshedCoverage(workbench5103.inventory),...stage5106Coverage,...companyHistory5107Coverage,...hq2025Coverage,...official2022Coverage,...originHistory5113Coverage,...auction5115Coverage,...history5116Coverage,...fsc5117Coverage,...origin5118Coverage,...scrwf5119Coverage,...cars5121Coverage,...field5127Coverage,...quarter5129Coverage,...rubber5130Coverage,...duoyuan5133Coverage,...banana5134Coverage,...rubber5134Coverage,...coverage5135,...coverage5136,...coverage5137,...coverage5140,...coverage5141,...coverage5142,...coverage5143,...coverage5144,...coverage5145,...coverage5146,...coverage5148],additional:[...facts5148(),...facts5146(),...facts5145(),...facts5144(),...facts5143(),...facts5142(),...facts5137(),...facts5136(),...rubber5134Facts(),...facts5135(),...banana5134Facts(),...duoyuan5133Facts(),...quarter5129Facts(local582,data593),...rubber5130Facts(),...cars5121Facts(),...field5127Facts(),...scrwf5119Facts(),...origin5118Facts(),...fsc5117Facts(),...history5116Facts(),...auction5115Facts(),...originHistory5113Facts(),...official2022Facts(),...additionalWorkbenchFacts,...stage5106WorkbenchFacts(),...companyHistory5107Facts(),...hq2025Facts(),...specialtySources({areca549,data5100,data598,data585,evidence547,evidence543,data599,data560}),...scopedExistingFacts({o544:observations544,o545:observations545,o546:rubberEvidence546,located:locatedMeasurements,l580:local580})]});
   performance.mark("hn-source-model-ready");
   const frontWorkbench=mountWorkbench(chartSources,{E,lang,agTab,links,dashboard,methods,preferredLanguage,watchLanguage,nativeChart:original('tenyear'),nativeHost:hosts.get('crop')});
   performance.mark('hn-workbench-first-interaction-ready');
@@ -1137,6 +1138,7 @@ async function start(){
   mount5142({E,lang,agTab,hosts,methods,valLink,sourceTable,preferredLanguage,watchLanguage});
   mount5145({E,lang,agTab,hosts,methods,valLink,sourceTable,preferredLanguage,watchLanguage});
   mount5146({E,lang,valLink,sourceTable,preferredLanguage,watchLanguage,methods});
+  mount5148({E,lang,valLink,sourceTable,preferredLanguage,watchLanguage,methods});
   mount5144({E,lang,agTab,hosts,methods,valLink,sourceTable,preferredLanguage,watchLanguage});
   mount5136({E,lang,agTab,hosts,methods,valLink,sourceTable,preferredLanguage,watchLanguage});
   mount5135({E,lang,agTab,hosts,methods,valLink,sourceTable,preferredLanguage,watchLanguage});
