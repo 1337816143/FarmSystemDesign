@@ -1,3 +1,4 @@
+import {datasets5150} from './harvest-status-5150.js?v=5.150';
 import {datasets5149} from './provincial-quarterly-originals-5149.js?v=5.149';
 import {datasets5148} from './parity-price-sensitivity-5148.js?v=5.148';
 import {datasets5146} from './mango-market-5146.js?v=5.146';
@@ -16,7 +17,7 @@ const people2021Originals=new Set(["http://hi.people.com.cn/n2/2022/0524/c231190
 const legal=s=>typeof s==='string'&&(/^https:\/\//.test(s)||people2021Originals.has(s));
 const l=x=>Array.isArray(x)?x:[x||'未报',x||'Not stated'];
 import {datasets5135} from './crop-evidence-5135.js?v=5.135';
-const DOC={...datasets5149,...datasets5148,...datasets5146,...datasets5145,...datasets5144,...datasets5143,...datasets5142,...datasets5135,...datasets5136,...datasets5137,
+const DOC={...datasets5150,...datasets5149,...datasets5148,...datasets5146,...datasets5145,...datasets5144,...datasets5143,...datasets5142,...datasets5135,...datasets5136,...datasets5137,
  'rubber-estimated-value-2025':['海南橡胶 · 分季估算价值','Hainan rubber · value by quarter'],
  'banana-monitor-value-estimates':['海南香蕉 · 主产区监测量价估值','Hainan bananas · value at monitored origin prices'],
  'banana-monitor-value-part-year':['海南香蕉 · 量价年内累计','Hainan bananas · monitored value, year to date'],
