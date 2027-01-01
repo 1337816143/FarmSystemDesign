@@ -1,3 +1,4 @@
+import {datasets5144} from './orchard-output-5144.js?v=5.144';
 import {datasets5143} from './sanya-yearbook-5143.js?v=5.143';
 import {datasets5142} from './stand-decision-5142.js?v=5.142';
 import {quoteDelta,retailDelta,workbenchMonthly5141} from './sanya-december-2026-5141.js?v=5.141';
@@ -11,7 +12,7 @@ const people2021Originals=new Set(["http://hi.people.com.cn/n2/2022/0524/c231190
 const legal=s=>typeof s==='string'&&(/^https:\/\//.test(s)||people2021Originals.has(s));
 const l=x=>Array.isArray(x)?x:[x||'未报',x||'Not stated'];
 import {datasets5135} from './crop-evidence-5135.js?v=5.135';
-const DOC={...datasets5143,...datasets5142,...datasets5135,...datasets5136,...datasets5137,
+const DOC={...datasets5144,...datasets5143,...datasets5142,...datasets5135,...datasets5136,...datasets5137,
  'rubber-estimated-value-2025':['海南橡胶 · 分季估算价值','Hainan rubber · value by quarter'],
  'banana-monitor-value-estimates':['海南香蕉 · 主产区监测量价估值','Hainan bananas · value at monitored origin prices'],
  'banana-monitor-value-part-year':['海南香蕉 · 量价年内累计','Hainan bananas · monitored value, year to date'],
