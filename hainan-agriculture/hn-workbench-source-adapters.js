@@ -1,4 +1,4 @@
-import {datasets5137} from './yearbook-comparison-5137.js?v=5.137';
+import {datasets5137} from './yearbook-comparison-5137.js?v=5.139';
 import {datasets5136} from './areca-case-5136.js?v=5.136';
 /* Source adapters for the public Hainan database. Existing views retain ownership of their originals. */
 const y=/^\d{4}$/, full=/^\d{4}-\d{2}-\d{2}$/;

@@ -1,4 +1,4 @@
-import {facts5137,coverage5137,mount5137} from './yearbook-comparison-5137.js?v=5.137';
+import {facts5137,coverage5137,mount5137} from './yearbook-comparison-5137.js?v=5.139';
 import {facts5136,coverage5136,mount5136} from './areca-case-5136.js?v=5.136';
 /* Data-first navigation over the existing public v5.32 source of truth. No chart is regenerated from a translated copy. */
 import {preferredLanguage,watchLanguage} from '../src/display-language.js';
@@ -75,7 +75,7 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
-import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.138';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.139';
 import {cars5121Facts,cars5121Coverage,mountCars5121} from './cars31-annual-facts-5121.js?v=5.121';
 import {mountRehabRules5122} from './rubber-rehab-standards-5122.js?v=5.122';
 import {mountTd5123} from './tiandiren-company-filing-5123.js?v=5.123';
