@@ -1,3 +1,4 @@
+import {coverage5140,mountRetail5140} from './sanya-retail-archive-5140.js?v=5.140';
 import {facts5137,coverage5137,mount5137} from './yearbook-comparison-5137.js?v=5.139';
 import {facts5136,coverage5136,mount5136} from './areca-case-5136.js?v=5.136';
 /* Data-first navigation over the existing public v5.32 source of truth. No chart is regenerated from a translated copy. */
@@ -75,7 +76,7 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
-import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.139';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.140';
 import {cars5121Facts,cars5121Coverage,mountCars5121} from './cars31-annual-facts-5121.js?v=5.121';
 import {mountRehabRules5122} from './rubber-rehab-standards-5122.js?v=5.122';
 import {mountTd5123} from './tiandiren-company-filing-5123.js?v=5.123';
@@ -96,7 +97,7 @@ import {rubber5130Facts,rubber5130Coverage,mountRubber5130} from './rubber-histo
 import {history5116Facts,history5116Coverage,mountHistory5116} from './rubber-historic-tapping-scopes-5116.js?v=5.116';
 import {auction5115Facts,auction5115Coverage,mountAuction5115} from './closed-rubber-understory-auctions-5115.js?v=5.115';
 import {originHistory5113Facts,originHistory5113Coverage,mountOriginHistory5113} from './official-origin-monthly-history-5113.js?v=5.114';
-import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.138';
+import {mountWorkbench} from './hn-data-workbench-ui.js?v=5.140';
 import {stage5106,stage5106Coverage,stage5106WorkbenchFacts} from './cultivar-mango-verified-source-5106.js?v=5.106';
 import {mountStage5106} from './cultivar-mango-verified-ui-5106.js?v=5.106';
 import {companyHistory5107Facts,companyHistory5107Coverage,mountCompanyHistory5107} from './company-historic-tapping-sources-5107.js?v=5.107';
@@ -285,7 +286,7 @@ async function start(){
   // Keep the existing interactive comparison before crop data cards, not hidden behind another mode.
   hosts.get('crop').prepend(original('tenyear'));
   const additionalWorkbenchFacts=buildTopicFacts({regional542,evidence543,observations544,observations545,rubberEvidence546,evidence547,stage548,areca549,stage551,historical552,estate553,counties554,data585,data560,data561,data562,data563,data564,data595,data597,data598,data599,data5100,locatedMeasurements,scopeMeasurements});
-  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:[...refreshedCoverage(workbench5103.inventory),...stage5106Coverage,...companyHistory5107Coverage,...hq2025Coverage,...official2022Coverage,...originHistory5113Coverage,...auction5115Coverage,...history5116Coverage,...fsc5117Coverage,...origin5118Coverage,...scrwf5119Coverage,...cars5121Coverage,...field5127Coverage,...quarter5129Coverage,...rubber5130Coverage,...duoyuan5133Coverage,...banana5134Coverage,...rubber5134Coverage,...coverage5135,...coverage5136,...coverage5137],additional:[...facts5137(),...facts5136(),...rubber5134Facts(),...facts5135(),...banana5134Facts(),...duoyuan5133Facts(),...quarter5129Facts(local582,data593),...rubber5130Facts(),...cars5121Facts(),...field5127Facts(),...scrwf5119Facts(),...origin5118Facts(),...fsc5117Facts(),...history5116Facts(),...auction5115Facts(),...originHistory5113Facts(),...official2022Facts(),...additionalWorkbenchFacts,...stage5106WorkbenchFacts(),...companyHistory5107Facts(),...hq2025Facts(),...specialtySources({areca549,data5100,data598,data585,evidence547,evidence543,data599,data560}),...scopedExistingFacts({o544:observations544,o545:observations545,o546:rubberEvidence546,located:locatedMeasurements,l580:local580})]});
+  const chartSources=buildWorkbenchSources({periodic:data593,regional:regional542,perennial:data596,local:[local555,local556,local557,local558,local559,local568,local569,local570,local571,local572,local574,local575,local576,local577,local578,local579,local580,local581,local582,local583,local584,local586,local587,local589,local590,local591,local592],extension:workbench5103,inventory:[...refreshedCoverage(workbench5103.inventory),...stage5106Coverage,...companyHistory5107Coverage,...hq2025Coverage,...official2022Coverage,...originHistory5113Coverage,...auction5115Coverage,...history5116Coverage,...fsc5117Coverage,...origin5118Coverage,...scrwf5119Coverage,...cars5121Coverage,...field5127Coverage,...quarter5129Coverage,...rubber5130Coverage,...duoyuan5133Coverage,...banana5134Coverage,...rubber5134Coverage,...coverage5135,...coverage5136,...coverage5137,...coverage5140],additional:[...facts5137(),...facts5136(),...rubber5134Facts(),...facts5135(),...banana5134Facts(),...duoyuan5133Facts(),...quarter5129Facts(local582,data593),...rubber5130Facts(),...cars5121Facts(),...field5127Facts(),...scrwf5119Facts(),...origin5118Facts(),...fsc5117Facts(),...history5116Facts(),...auction5115Facts(),...originHistory5113Facts(),...official2022Facts(),...additionalWorkbenchFacts,...stage5106WorkbenchFacts(),...companyHistory5107Facts(),...hq2025Facts(),...specialtySources({areca549,data5100,data598,data585,evidence547,evidence543,data599,data560}),...scopedExistingFacts({o544:observations544,o545:observations545,o546:rubberEvidence546,located:locatedMeasurements,l580:local580})]});
   performance.mark("hn-source-model-ready");
   const frontWorkbench=mountWorkbench(chartSources,{E,lang,agTab,links,dashboard,methods,preferredLanguage,watchLanguage,nativeChart:original('tenyear'),nativeHost:hosts.get('crop')});
   performance.mark('hn-workbench-first-interaction-ready');
@@ -1124,6 +1125,7 @@ async function start(){
   mountRubber5130({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mountDuoyuan5133({E,lang,label,heading,links,agTab,valLink,sourceTable,hosts,methods});
   mount5137({E,lang,agTab,hosts,methods,valLink,sourceTable,preferredLanguage,watchLanguage});
+  mountRetail5140({E,lang,agTab,hosts,valLink,sourceTable,preferredLanguage,watchLanguage});
   mount5136({E,lang,agTab,hosts,methods,valLink,sourceTable,preferredLanguage,watchLanguage});
   mount5135({E,lang,agTab,hosts,methods,valLink,sourceTable,preferredLanguage,watchLanguage});
   mountRubber5134({E,lang,agTab,hosts,valLink,sourceTable});

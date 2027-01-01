@@ -1,3 +1,4 @@
+import {retail5140,fieldNames5140} from './sanya-retail-archive-5140.js?v=5.140';
 import {datasets5137} from './yearbook-comparison-5137.js?v=5.139';
 import {datasets5136} from './areca-case-5136.js?v=5.136';
 /* Source adapters for the public Hainan database. Existing views retain ownership of their originals. */
@@ -79,7 +80,7 @@ function sourceMetric(x){
  if(/面积/.test(x))return 'area-other';
  return 'native:'+x;
 }
-const ENDICT={...crops,'第一农贸市场':['第一农贸市场','No. 1 Farmers Market'],'第二农贸市场':['第二农贸市场','No. 2 Farmers Market'],'第三农贸市场':['第三农贸市场','No. 3 Farmers Market'],'港门村市场':['港门村市场','Gangmen Village Market'],'鸿港新贸城':['鸿港新贸城','Honggang Trade Center'],'海南省':['海南省','Hainan Province'],'三亚市':['三亚市','Sanya'],'儋州市':['儋州市','Danzhou'],'海口市':['海口市','Haikou']};
+const ENDICT={...crops,...fieldNames5140,'第一农贸市场':['第一农贸市场','No. 1 Farmers Market'],'第二农贸市场':['第二农贸市场','No. 2 Farmers Market'],'第三农贸市场':['第三农贸市场','No. 3 Farmers Market'],'港门村市场':['港门村市场','Gangmen Village Market'],'鸿港新贸城':['鸿港新贸城','Honggang Trade Center'],'海南省':['海南省','Hainan Province'],'三亚市':['三亚市','Sanya'],'儋州市':['儋州市','Danzhou'],'海口市':['海口市','Haikou']};
 const keyPair=z=>Array.isArray(z)?z:ENDICT[z]||l(z);
 const distinctPrice=(r,m)=>r.grain==='日'&&r.end&&r.date!==r.end?'原报区间／范围':m||r.note||r.grade||'原报价格';
 const dateLabel=(s,e)=>s===e||!e?s:s+'–'+e;
@@ -130,7 +131,7 @@ export function buildWorkbenchSources({periodic,regional,perennial,local,extensi
  }
  }};
  const cached=new Map();function getRows(id){if(cached.has(id))return cached.get(id);if(lazy[id]){lazy[id]();delete lazy[id];if(counts[id]!==deferredCounts[id][0]||fp[id]!==deferredCounts[id][1])throw Error('Price source manifest mismatch '+id);}const rows=[...(by.get(id)?.values()??[])];cached.set(id,rows);return rows;}
- for(const x of data.retail??[])f('retail',{id:x[11],crop:x[4],region:x[6],level:'农贸市场',start:x[0],frequency:'日',metric:'price',grade:x[5],raw:x[9]===null?null:x[8],rawShown:x[8],unit:x[7],basis:'农贸市场零售监测',source:['三亚市发展和改革委员会','Sanya DRC'],url:x[10]+'#:~:text='+encodeURIComponent(x[5]),observedWindow:x[1],published:x[2],publishedAux:x[3],marketLayer:'零售',state:x[9]===null?'blank':undefined,note:'原表序号 '+x[12]});
+ for(const x of [...(data.retail??[]),...retail5140])f('retail',{id:x[11],crop:x[4],region:x[6],level:'农贸市场',start:x[0],frequency:'日',metric:'price',grade:x[5],raw:x[9]===null?null:x[8],rawShown:x[8],unit:x[7],basis:'农贸市场零售监测',source:['三亚市发展和改革委员会','Sanya DRC'],url:x[10]+'#:~:text='+encodeURIComponent(x[5]),observedWindow:x[1],published:x[2],publishedAux:x[3],marketLayer:'零售',state:x[9]===null?'blank':undefined,note:'原表序号 '+x[12]});
  for(const [i,r] of regional.danzhou.entries()){
   for(const [j,[m,u]] of [['plant-end','亩'],['plant-new','亩'],['harvest','亩'],['output',r[6]]].entries()){
       f('regional',{id:formatID('danzhou',i+'-'+j),crop:r[1],region:r[0],level:r[0].includes('全市')?'市':'乡镇',start:'2024',frequency:'年',metric:m,raw:r[j+2]||null,unit:u,basis:metricCN[m],source:'儋州市统计年鉴原表',url:r[7],note:'橡胶或果园的期末面积不等于实际开割或采收阶段'});

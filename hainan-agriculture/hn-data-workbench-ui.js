@@ -1,3 +1,4 @@
+import {fieldNames5140} from './sanya-retail-archive-5140.js?v=5.140';
 /* Public chart workspace appended before existing instruments. It never rewrites their data or controls. */
 import {quarterlyID,quarterlyBasis} from './official-quarterly-six-crop-5129.js?v=5.129';
 const NS='http://www.w3.org/2000/svg';
@@ -33,7 +34,7 @@ export function mountWorkbench(model,X){
  const t=(x)=>makePair(...x);
  const svg=(tag,attrs={},txt='')=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(txt!=='')e.textContent=txt;return e;};
  let mode=preferredLanguage(), suppress=false, customLocaleDirty=false;
- const gradePair=r=>r.dataset.startsWith('areca-yearbook-x-')?({tropical:['热带作物表','Tropical crops table'],medicinal:['南药表','Medicinal crops table']}[r.grade]||null):null;
+ const gradePair=r=>r.dataset==='retail'?(fieldNames5140[r.grade]||null):r.dataset.startsWith('areca-yearbook-x-')?({tropical:['热带作物表','Tropical crops table'],medicinal:['南药表','Medicinal crops table']}[r.grade]||null):null;
  const gradeDisplay=r=>gradePair(r)?t(gradePair(r)):r.grade;
  const str=([z,e])=>mode==='both'&&z!==e?z+' / '+e:mode==='en'?e:z;
  const numFormat=x=>new Intl.NumberFormat(mode==='en'?'en':'zh-CN',{maximumFractionDigits:6}).format(x);
@@ -178,7 +179,7 @@ export function mountWorkbench(model,X){
   const show=(r)=>{
    info.replaceChildren(t(r.crop),' · ',t(r.region),' · ',N(r.period||r.periodAsPrinted),' · ',t(r.label),' · ',
     ...(r.state==='interval'?[A(r.low,r.url),'–',A(r.high,r.url)]:[A(r.dataset==='farmchina-banana-origin-history'&&r.metric==='monitor-origin-price'?(r.rawDisplay??r.raw??'…'):(r.raw??'…'),r.url)]),' ',t(r.originalUnitLabel||r.unitLabel),' · ',t(r.source),
-    ...(r.published?[' · ',t(['公布','Released']),' ',N(r.published)]:[]),...(r.publishedAux&&r.publishedAux!==r.published?[' · ',t(['页面元数据','Page metadata']),' ',N(r.publishedAux)]:[]),...(r.observedWindow?[' · ',N(r.observedWindow)]:[]),...(r.grade?[' · ',gradeDisplay(r)]:[]),...(r.note?[' · ',r.note]:[]),...(r.notePair?[' · ',t(r.notePair)]:[]));localize(frame);
+    ...(r.published?[' · ',t(['公布','Released']),' ',N(r.published)]:[]),...(r.publishedAux&&r.publishedAux!==r.published?[' · ',t(['页面元数据','Page metadata']),' ',N(r.publishedAux)]:[]),...(r.observedWindow?[' · ',N(r.observedWindow)]:[]),...(r.grade?[' · ',gradeDisplay(r)]:[]),...(r.note?[' · ',...(r.dataset==='retail'&&/^原表序号 (\d+)$/.test(r.note)?[t(['原表行号','Source row']),' ',N(r.note.split(' ').pop())]:[r.note])]:[]),...(r.notePair?[' · ',t(r.notePair)]:[]));localize(frame);
    info.dataset.wbFact=r.id;
   };
   function setup(a,b,o){
