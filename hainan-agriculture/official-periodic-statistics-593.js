@@ -873,6 +873,9 @@ export function mountPeriodic593(D,{E,lang,label,heading,links,agTab,valLink,sou
   const m={area:['收获面积（万亩）','Harvested area (10,000 mu)'],tonnes:['总产量（万吨）','Total output (10,000 tonnes)'],coconut:['椰子产量（万个）','Coconut output (10,000 fruits)'],areaYoY:['收获面积：比上年同期增减（%）','Harvested area: year-on-year change (%)'],outputYoY:['总产量：比上年同期增减（%）','Output: year-on-year change (%)']};
   const period=agTab('省域农业生产：三期官方统计月报','Provincial crop production: three official statistical periods','h593-official-periods','三期原报收获面积、总产量及各自同比；可选相同累计长度的两年前三季度对照，不将上半年连接成年际趋势。','Published harvested area, output and year-on-year changes. Compare matching nine-month periods separately; do not turn the half-year into an annual trend.');
   period.classList.add('hn-542-scope','hn-543-scope');
+  const guidance=E('details',{id:'h593-area-label-history'},[E('summary',{},lang('面积指标更正记录','Area-label correction')),
+    label('原表各作物的面积列表头均为“收获面积”。工作台此前把蔬菜列作“播种面积”，其他作物仅标作“原报面积”；现已统一采用原表名称。各项数字、单位和原表链接沿用原记录。','All three bulletins label this column “harvested area”. The workbench formerly called it “sown area” for vegetables and used a generic label for other crops. The values, units and original source links are unchanged.'),
+    E('div',{class:'hn-sources'},D.periods.map(p=>ref(p.url,...p.name)))]);
   const pvals=D.periods.map(p=>[p.id,...p.name]);const [pc,pick]=form('h593-period','报告期','Reporting period',[...pvals,['q3pair','两年前三季度（同累计期对照）','Matching January–September periods'],['both','三期分列（不接不同累计长度）','All three periods, separately']],draw);
   const [mc,metric]=form('h593-metric','图表指标','Chart measure',Object.entries(m).map(([k,v])=>[k,...v]),draw);
   const [vc,view]=form('h593-view','数据视图','Data view',[['plot','图表','Chart'],['table','完整原表字段','All reported fields']],draw);
@@ -905,7 +908,7 @@ export function mountPeriodic593(D,{E,lang,label,heading,links,agTab,valLink,sou
       box.append(links([[p.url,'原统计表（精确PDF页）','Original statistical table (exact PDF page)'],['#h593-methods','口径与来源','Definitions and source notes']]));content.append(box);
     }if(pick.value==='q3pair'||pick.value==='both')content.append(auditTable());visible(content);
   }
-  period.append(E('div',{class:'hn-542-controls'},[pc,mc,vc]),content,label('水果合计含果用瓜与园林水果，后者下列具体水果；不重复加总。收获面积不是实际开割或树龄阶段。','Fruit totals include melons and orchard fruits; individual fruits are nested under orchard fruits. Do not add these hierarchy levels. Harvested area is not actual tapping or an age stage.','hn-subnotes'));
+  period.append(E('div',{class:'hn-542-controls'},[pc,mc,vc]),content,guidance,label('水果合计含果用瓜与园林水果，后者下列具体水果；不重复加总。收获面积不是实际开割或树龄阶段。','Fruit totals include melons and orchard fruits; individual fruits are nested under orchard fruits. Do not add these hierarchy levels. Harvested area is not actual tapping or an age stage.','hn-subnotes'));
   hosts.get('crop').prepend(period);
   const sector=agTab('省域种植业产值：累计期背景','Provincial crop-sector output: period context','h593-planting-sector','现价绝对数和可比价同比均为种植业整体，非单个作物一产，两个累计期不可直接比较。','Absolute output is at current prices; growth is at comparable prices. This is aggregate crop-sector context, not individual-crop primary-production value. The durations differ.');
   sector.classList.add('hn-542-scope','hn-543-scope');

@@ -149,8 +149,8 @@ export function buildWorkbenchSources({periodic,regional,perennial,local,extensi
   const a=p.id.match(/^(\d{4})-(H1|Jan–Sep|Q1|Q3|Q4)$/);if(!a)continue;
   const start=a[1]+'-01-01',end=a[1]+'-'+({H1:'06-30',Q1:'03-31',Q3:'09-30','Jan–Sep':'09-30',Q4:'12-31'}[a[2]]);
   for(const r of p.rows){
-   const z=r.kind==='vegetables'?'播种面积':'原报面积';
-   for(const [q,v,u,b] of [['area',r.area,'万亩',z],['output',r.output,r.outputUnit,'原报产量']])if(u)f('periodic',{id:formatID(p.id,r.id+'-'+q),crop:r.name,region:'海南省',level:'省',start,end,frequency:'年内累计',metric:q==='output'?'output':sourceMetric(z),raw:v,unit:u,basis:[b+' · '+a[2],'Source measure · '+a[2]],source:p.sourceLabel,url:p.url,published:p.published,release:p.id,note:p.scope[0]});
+   const z='收获面积'; // The printed area header is identical for vegetables and all other crops in these three bulletins.
+   for(const [q,v,u,b] of [['area',r.area,'万亩',z],['output',r.output,r.outputUnit,'原报产量']])if(u)f('periodic',{id:formatID(p.id,r.id+'-'+q),crop:r.name,region:'海南省',level:'省',start,end,frequency:'年内累计',metric:q==='output'?'output':sourceMetric(z),raw:v,unit:u,basis:[b+' · '+a[2],(q==='area'?'Harvested area':'Total output')+' · '+a[2]],source:p.sourceLabel,url:p.url,published:p.published,release:p.id,note:p.scope[0]});
   }
  }
  for(const pack of local){
