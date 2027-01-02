@@ -1,7 +1,7 @@
 import {facts5150,coverage5150,mount5150} from './harvest-status-5150.js?v=5.150';
 import {facts5149,coverage5149,mount5149} from './provincial-quarterly-originals-5149.js?v=5.149';
 import {facts5148,coverage5148,mount5148} from './parity-price-sensitivity-5148.js?v=5.148';
-import {facts5146,coverage5146,mount5146} from './mango-market-5146.js?v=5.146';
+import {facts5146,coverage5146,mount5146} from './mango-market-5146.js?v=5.151';
 import {facts5145,coverage5145,mount5145} from './planning-evidence-5145.js?v=5.145';
 import {facts5144,coverage5144,mount5144} from './orchard-output-5144.js?v=5.144';
 import {facts5143,coverage5143,mount5143} from './sanya-yearbook-5143.js?v=5.143';
@@ -85,7 +85,7 @@ import {data597,mount597} from './local-stage-sources-597.js?v=5.97';
 import {data598,mount598} from './historical-areca-company-598.js?v=5.98';
 import {data599,mount599} from './rubber-company-awards-599.js?v=5.99';
 import {data5100,mount5100} from './banana-cohorts-yearbook-rubber-5100.js?v=5.100';
-import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.150';
+import {buildWorkbenchSources} from './hn-workbench-source-adapters.js?v=5.151';
 import {cars5121Facts,cars5121Coverage,mountCars5121} from './cars31-annual-facts-5121.js?v=5.121';
 import {mountRehabRules5122} from './rubber-rehab-standards-5122.js?v=5.122';
 import {mountTd5123} from './tiandiren-company-filing-5123.js?v=5.123';
